@@ -20,7 +20,7 @@ type commandTarget struct {
 // Provision owns the delivered asset membership and the last verified access context.
 // Use the newest publication for each asset in the requested scope.
 const commandTargetsSQL = `
- SELECT DISTINCT ON (t.asset_id) t.asset_id,t.display_name,host(t.report_address),
+ SELECT DISTINCT ON (t.asset_id) t.asset_id,t.display_name,coalesce(t.config->>'implementation_management_address',host(t.report_address)),
    access.dispatch->'options'->>'username' AS username,
    (access.dispatch->'options'->>'port')::int AS port
  FROM provision.delivery d

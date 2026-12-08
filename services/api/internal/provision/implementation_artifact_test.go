@@ -39,10 +39,23 @@ for stage, source in data["scripts"].items():
     exec(compile(source, stage + ".py", "exec"), context)
     for owner, action in {"os":"approved_packages", "network":"apply_network_group", "disk":"volume_action", "post":"startup_action"}.items():
         assert (action in context) == (stage == owner), (stage, action)
+    if stage == "post":
+        context["execute_argv"] = lambda *argv: "ActiveState=active\nUnitFileState=enabled"
+        step = {"kind":"service", "arguments":["nvidia-dcgm.service","start","enable","dcgm"], "readback":[]}
+        context["probe"] = lambda *argv: ("0 GPUs found", "")
+        assert context["implementation_action"](step, False)["status"] == "drift"
+        context["probe"] = lambda *argv: ("8 GPUs found", "")
+        assert context["implementation_action"](step, False)["status"] == "aligned"
+        step["arguments"][3] = "containerd"
+        context["probe"] = lambda *argv: ("Client: present", "")
+        assert context["implementation_action"](step, False)["status"] == "drift"
+        context["probe"] = lambda *argv: ("Client: present\nServer: available", "")
+        assert context["implementation_action"](step, False)["status"] == "aligned"
+
     if stage == "network":
         steps = data["input"]["steps"]
         context["restore_step_arguments"](steps)
-        context["apply_network_group"] = lambda settings, apply: (json.loads(settings[0]["value"]), apply)
+        context["apply_network_group"] = lambda settings, apply, *trial: (json.loads(settings[0]["value"]), apply)
         result, applied = context["implementation_action"](steps[0], False)
         assert result == json.loads(data["expected"]) and applied is False
 `

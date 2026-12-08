@@ -255,6 +255,17 @@ export function RunResults({
           {units.filter((t) => success.has(t.state)).length}{" "}
           {w("台已核验", "verified")}
         </span>
+        <span>
+          {
+            units.filter(
+              (t) =>
+                item.through_stage === "post" &&
+                t.state === "completed" &&
+                t.registration_state === "recorded",
+            ).length
+          }{" "}
+          {w("台符合交付条件", "eligible for delivery")}
+        </span>
         {units.some(
           (t) =>
             canContinue.has(t.state) ||
@@ -283,6 +294,25 @@ export function RunResults({
             {w("结束", "Finished")} <DateValue value={item.ended_at} />
           </span>
         )}
+        {write &&
+          item.through_stage &&
+          item.through_stage !== "post" &&
+          units.some((t) => t.state === "completed") && (
+            <Button size="sm" variant="outline" asChild>
+              <Link
+                to={
+                  "/provision/workbench/commands?" +
+                  new URLSearchParams({
+                    batch_id: batchId,
+                    plan_id: item.plan_id,
+                    continue_run: item.run_id,
+                  })
+                }
+              >
+                {w("从下一阶段继续", "Continue from next stage")}
+              </Link>
+            </Button>
+          )}
         {write && item.state && !done.has(item.state) && (
           <Button
             size="sm"
@@ -426,7 +456,9 @@ export function RunResults({
                   )}
                   {write &&
                     unit.state === "completed" &&
-                    ["partial", "failed"].includes(unit.registration_state) && (
+                    ["partial", "failed", "mismatch"].includes(
+                      unit.registration_state,
+                    ) && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -439,10 +471,14 @@ export function RunResults({
                           })
                         }
                       >
-                        {w(
-                          "重试回采与登记",
-                          "Retry collection and registration",
-                        )}
+                        {unit.registration_state === "partial"
+                          ? w("重试登记", "Retry registration")
+                          : unit.registration_state === "mismatch"
+                            ? w("重新回采核验", "Recollect and verify")
+                            : w(
+                                "重试回采与登记",
+                                "Retry collection and registration",
+                              )}
                       </Button>
                     )}
                   {scope.permissions.includes("provision.approve") &&
@@ -469,6 +505,25 @@ export function RunResults({
                     cacheKey={cacheKey}
                     w={w}
                   />
+                )}
+              {item.through_stage === "post" &&
+                unit.state === "completed" &&
+                unit.registration_state === "recorded" && (
+                  <Button size="sm" variant="outline" asChild>
+                    <Link
+                      to={
+                        "/provision/workbench/results?" +
+                        new URLSearchParams({
+                          batch_id: batchId,
+                          run_id: item.run_id,
+                          plan_id: item.plan_id,
+                          section: "delivery",
+                        })
+                      }
+                    >
+                      {w("查看本次可发布交付", "Review delivery for this run")}
+                    </Link>
+                  </Button>
                 )}
               {!unit.rounds.length && (
                 <p className="text-sm text-muted-foreground">

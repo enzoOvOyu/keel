@@ -51,6 +51,7 @@ type roundReceipt struct {
 	CommandSet     string                             `json:"command_set,omitempty"`
 	VerifiedCount  int                                `json:"verified_count,omitempty"`
 	Token          uuid.UUID                          `json:"dispatch_id"`
+	Candidate      string                             `json:"candidate,omitempty"`
 	State          string                             `json:"state"`
 	Boot           string                             `json:"boot_id,omitempty"`
 	RebootRequired *bool                              `json:"reboot_required,omitempty"`
@@ -162,12 +163,7 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	}
 	now := time.Now().UTC()
 	dirty := false
-	firstWave := int(^uint(0) >> 1)
-	for _, m := range runtime.Members {
-		if m.State != "completed" && m.Wave < firstWave {
-			firstWave = m.Wave
-		}
-	}
+	firstWaves := firstImplementationWaves(runtime.Members)
 	if runtime.WindowStart != nil && now.Before(*runtime.WindowStart) {
 		return jobs.ErrYield
 	}
@@ -177,13 +173,14 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	}
 	skipped := map[skippedRound][]uuid.UUID{}
 	var next executionRound
+	nextWave := -1
 	eligible := make([]int, 0)
 	for i := range runtime.Members {
 		m := &runtime.Members[i]
-		if m.State == "failed" || m.State == "completed" || m.Wave != firstWave {
+		if m.State == "failed" || m.State == "completed" || m.Wave != firstWaves[m.Group] {
 			continue
 		}
-		if m.Paused && m.Phase != "verify" && m.Phase != "recover" {
+		if m.Paused && m.Phase != "verify" && m.Phase != "recover" && m.Phase != "cutover" && m.Phase != "cutover_rollback" {
 			continue
 		}
 		if m.NextProbe != nil && now.Before(*m.NextProbe) {
@@ -213,8 +210,9 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 		}
 		if next.Stage == "" {
 			next = executionRound{ID: uuid.New(), Stage: stage, Round: m.Round, Phase: m.Phase, Attempt: m.Attempt + 1}
+			nextWave = m.Wave
 		}
-		if next.Stage == stage && next.Round == m.Round && next.Phase == m.Phase && next.Attempt == m.Attempt+1 {
+		if nextWave == m.Wave && next.Stage == stage && next.Round == m.Round && next.Phase == m.Phase && next.Attempt == m.Attempt+1 {
 			eligible = append(eligible, i)
 		}
 	}
@@ -222,7 +220,7 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	structured := strings.HasPrefix(script, stageSourceV1)
 	for _, index := range eligible {
 		m := &runtime.Members[index]
-		params, err := roundNode(in.Run, next, byTarget[m.Target], m.Boot, structured)
+		params, err := roundNode(in.Run, next, implementationRoundHost(byTarget[m.Target], m), m.Boot, structured)
 		if err != nil {
 			failMember(m, err.Error())
 			dirty = true
@@ -270,7 +268,7 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	}
 	hasRunnable := false
 	for _, m := range runtime.Members {
-		if m.Wave == firstWave && m.State != "completed" && m.State != "failed" && (!m.Paused || m.Phase == "verify" || m.Phase == "recover") {
+		if m.Wave == firstWaves[m.Group] && m.State != "completed" && m.State != "failed" && (!m.Paused || m.Phase == "verify" || m.Phase == "recover" || m.Phase == "cutover" || m.Phase == "cutover_rollback") {
 			hasRunnable = true
 		}
 	}
@@ -286,9 +284,27 @@ func (s *Service) HandleImplementationRun(ctx context.Context, job jobs.Job, che
 	return s.registerImplementationEvidence(ctx, actor, in.Run, job.Attempts >= job.MaxAttempts)
 }
 
+func networkCandidate(n frozenExecutionNode, round int) string {
+	for _, step := range currentSteps(n, "network", round) {
+		if step.Kind == "host_network_batch" && len(step.Arguments) > 2 {
+			return step.Arguments[2]
+		}
+	}
+	return ""
+}
+
+func implementationRoundHost(n frozenExecutionNode, m *executionMember) frozenExecutionNode {
+	if m.Phase == "cutover" {
+		n.Host = m.Candidate
+	} else if m.Host != "" {
+		n.Host = m.Host
+	}
+	return n
+}
+
 func roundNode(run uuid.UUID, r executionRound, n frozenExecutionNode, boot string, structured bool) (f.ScriptBatchNode, error) {
 	var steps []h.ProvisionImplementationStep
-	if r.Phase == "apply" || r.Phase == "verify" {
+	if r.Phase == "apply" || r.Phase == "verify" || r.Phase == "cutover" {
 		steps = currentSteps(n, r.Stage, r.Round)
 	}
 	args := roundEngineeringInput(n, r.Stage, r.Round, steps, structured)
@@ -343,7 +359,7 @@ func (s *Service) reconcileImplementationRound(ctx context.Context, actor iam.Pr
 			if m == nil {
 				return fmt.Errorf("missing member in frozen implementation dispatch %s", r.ID)
 			}
-			n, e := roundNode(run, r, hosts[id], m.Boot, structured)
+			n, e := roundNode(run, r, implementationRoundHost(hosts[id], m), m.Boot, structured)
 			if e != nil {
 				return e
 			}
@@ -352,6 +368,9 @@ func (s *Service) reconcileImplementationRound(ctx context.Context, actor iam.Pr
 		ref := "provision/implementation/" + run.String() + "/" + r.ID.String()
 		schema := implementationSchema
 		timeout := 1200
+		if r.Phase == "cutover" || r.Phase == "cutover_rollback" {
+			timeout = 75
+		}
 		if r.Phase == "apply" && r.Stage == "os" {
 			timeout = 5400
 		}
@@ -441,6 +460,17 @@ func (s *Service) reconcileImplementationRound(ctx context.Context, actor iam.Pr
 		if e := writeExecutionState(ctx, tx, run, version, rt); e != nil {
 			return e
 		}
+		if r.Phase == "cutover" {
+			for id, receipt := range applied {
+				if receipt.State == "verified" && active[id].Host != "" && active[id].Phase == "reboot" {
+					if _, e := tx.Exec(ctx, `UPDATE provision.install_target
+            SET config=config || jsonb_build_object('implementation_management_address',$2::text)
+            WHERE target_id=$1`, id, active[id].Host); e != nil {
+						return e
+					}
+				}
+			}
+		}
 		_, e := tx.Exec(ctx, `UPDATE provision.implementation_round SET results=results||$2::jsonb,ended_at=CASE WHEN $3 THEN now() ELSE ended_at END WHERE round_id=$1`, r.ID, applied, pending == 0)
 		return e
 	})
@@ -478,6 +508,43 @@ func receiptFromFlow(run, dispatch, target uuid.UUID, item f.WorkbenchBatchTarge
 }
 
 func advanceReceipt(m *executionMember, rt *executionRuntime, node frozenExecutionNode, r executionRound, receipt roundReceipt, now time.Time) {
+	if r.Stage == "network" && receipt.State == "cutover_pending" && (r.Phase == "apply" || r.Phase == "recover") {
+		if receipt.Candidate == "" || receipt.Candidate != networkCandidate(node, r.Round) || receipt.Boot == "" {
+			failMember(m, "管理网络试切换回执缺少批准的新地址")
+			return
+		}
+		m.Candidate, m.Boot = receipt.Candidate, receipt.Boot
+		m.Phase, m.State, m.Attempt = "cutover", "waiting_reconnect", 0
+		deadline := now.Add(5 * time.Minute)
+		m.Deadline, m.NextProbe = &deadline, nil
+		m.Message = "等待通过新管理地址核验同一台服务器"
+		return
+	}
+	if r.Phase == "cutover" || r.Phase == "cutover_rollback" {
+		if receipt.State == "verified" && r.Phase == "cutover" && receipt.Boot == m.Boot {
+			m.Host, m.Candidate = m.Candidate, ""
+		} else if r.Phase == "cutover_rollback" && receipt.State == "failed" {
+			m.Phase, m.Candidate = "apply", ""
+			failMember(m, receipt.Message)
+			return
+		} else if m.Deadline != nil && !now.Before(*m.Deadline) {
+			if r.Phase == "cutover_rollback" {
+				failMember(m, "试切换超时，尚未能复核原管理路径："+receipt.Message)
+				return
+			}
+			deadline := now.Add(90 * time.Second)
+			m.Deadline, m.NextProbe = &deadline, nil
+			m.Phase, m.State, m.Attempt = "cutover_rollback", "waiting_reconnect", 0
+			m.Message = "新地址未通过核验，等待原管理地址恢复"
+			return
+		} else {
+			probe := now.Add(reconnectInterval)
+			m.NextProbe = &probe
+			m.Message = receipt.Message
+			return
+		}
+	}
+
 	switch {
 	case receipt.State == "failed":
 		if r.Phase == "recover" {
@@ -519,7 +586,7 @@ func advanceReceipt(m *executionMember, rt *executionRuntime, node frozenExecuti
 		return
 	}
 	switch r.Phase {
-	case "apply", "recover":
+	case "apply", "recover", "cutover":
 		reboot := receipt.Changed && r.Stage != "post"
 		if r.Stage == "os" && receipt.RebootRequired != nil {
 			reboot = *receipt.RebootRequired

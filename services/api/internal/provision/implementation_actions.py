@@ -241,8 +241,76 @@ def startup_action(mode, commands, apply):
 
 
 # keel:scope disk
+def blank_data_device(device):
+    if not Path(device).is_block_device():
+        raise ValueError("Stable device not present: " + device)
+    tree = json.loads(execute_argv([
+        "lsblk", "--json", "--paths", "--output", "NAME,TYPE,MOUNTPOINTS", device,
+    ]))["blockdevices"]
+    if (
+        len(tree) != 1
+        or tree[0].get("children")
+        or any(tree[0].get("mountpoints") or [])
+        or any((Path("/sys/class/block") / Path(device).name / "holders").glob("*"))
+    ):
+        raise ValueError("Selected device has partitions, holders or active mounts: " + device)
+    if json.loads(execute_argv(["wipefs", "--no-act", "--json", device])).get("signatures"):
+        raise ValueError("Selected device contains a storage signature: " + device)
+
+
+def assembled_volume(layout, apply):
+    name = "keel-" + layout["name"]
+    members = {os.path.realpath(path) for path in layout["members"]}
+    if len(members) != len(layout["members"]):
+        raise ValueError("Layout members resolve to the same block device")
+    raid = layout["kind"] == "raid1"
+    source = "/dev/md/" + name if raid else "/dev/" + name + "/data"
+    if not Path(source).is_block_device():
+        if not apply:
+            return None
+        if not raid:
+            group, err = probe(["vgs", "--noheadings", "-o", "vg_name", name])
+            if not err and group.strip() == name:
+                actual = lvm_members(name)
+                if actual != members:
+                    raise ValueError("Existing volume group has different members")
+            else:
+                for device in sorted(members):
+                    blank_data_device(device)
+                execute_argv(["vgcreate", name, *sorted(members)], 120)
+            execute_argv(["lvcreate", "-l", "100%FREE", "-n", "data", name], 120)
+        else:
+            for device in sorted(members):
+                blank_data_device(device)
+            execute_argv([
+                "mdadm", "--create", source, "--run", "--level=1",
+                "--raid-devices=2", "--name=" + name, *sorted(members),
+            ], 120)
+        execute_argv(["udevadm", "settle"], 30)
+    if raid:
+        device = Path(os.path.realpath(source)).name
+        sysblock = Path("/sys/class/block") / device
+        actual = {"/dev/" + item.name for item in (sysblock / "slaves").glob("*")}
+        if read(sysblock / "md/level") != "raid1" or read(sysblock / "md/degraded") != "0":
+            raise ValueError("RAID device is missing members or has a different level")
+    else:
+        actual = lvm_members(name)
+    if actual != members:
+        raise ValueError("Assembled volume members differ from the approved devices")
+    return source
+
+
+def lvm_members(name):
+    rows = execute_argv(["pvs", "--noheadings", "-o", "pv_name", "--select", "vg_name=" + name])
+    return {os.path.realpath(line.strip()) for line in rows.splitlines() if line.strip()}
+
+
 def volume_action(spec, apply):
     source, mount, fstype = spec["source"], spec["mount_point"], spec["filesystem"]
+    if spec.get("layout"):
+        source = assembled_volume(spec["layout"], apply)
+        if not source:
+            return dict(action_result(False, "Approved volume layout is not assembled"), initialization_pending=True)
     opts = spec.get("options") or ["defaults"]
     remote = fstype == "nfs4"
     unit = execute_argv(["systemd-escape", "--path", "--suffix=mount", mount])
@@ -261,40 +329,22 @@ def volume_action(spec, apply):
         )
         if not Path(device).is_block_device():
             raise ValueError("Stable volume not present: " + source)
+        if source.startswith("/dev/disk/by-id/dm-uuid-mpath-"):
+            wwid = source.removeprefix("/dev/disk/by-id/dm-uuid-mpath-")
+            sysblock = Path("/sys/class/block") / Path(device).name
+            count = sum(1 for path in (sysblock / "slaves").glob("*") if read(path / "device/state") == "running")
+            if read(sysblock / "dm/uuid") != "mpath-" + wwid or count < spec.get("multipath_min_paths", 1):
+                raise ValueError(f"Multipath WWID or path count differs: {wwid}, {count} running paths")
         ftype, _ = probe(["blkid", "-o", "value", "-s", "TYPE", device])
         ftype = (ftype or "").strip()
         if ftype and ftype != fstype:
             raise ValueError("Existing filesystem differs: " + ftype)
         if not ftype and spec["mode"] != "create":
             raise ValueError("No existing filesystem at " + source)
+        if not ftype and not apply:
+            return dict(action_result(False, "Approved volume is not formatted"), initialization_pending=True)
         if not ftype and apply:
-            # 仅在空白的独立数据盘初始化。任何分区、持有者、签名或正在使用的祖先都不能被格式化。
-            tree = json.loads(
-                execute_argv(
-                    [
-                        "lsblk",
-                        "--json",
-                        "--paths",
-                        "--output",
-                        "NAME,TYPE,MOUNTPOINTS",
-                        device,
-                    ]
-                )
-            )["blockdevices"]
-            if (
-                len(tree) != 1
-                or tree[0].get("children")
-                or any(tree[0].get("mountpoints") or [])
-                or list(
-                    (Path("/sys/class/block") / Path(device).name / "holders").glob("*")
-                )
-            ):
-                raise ValueError(
-                    "Selected block device has partitions, holders or active mounts"
-                )
-            sig = json.loads(execute_argv(["wipefs", "--no-act", "--json", device]))
-            if sig.get("signatures"):
-                raise ValueError("Selected device contains a storage signature")
+            blank_data_device(device)
             execute_argv(["mkfs." + fstype, device], 900)
             ftype = execute_argv(["blkid", "-o", "value", "-s", "TYPE", device])
         if ftype:
@@ -386,7 +436,53 @@ def changes_ssh_path(item, artifact, before, parents, route, local):
                and b["gateway"] != route["gateway"] for b in bindings)
 
 
-def apply_network_group(items, apply):
+
+def schedule_network_trial(trial, candidate, artifacts):
+    prior = {str(path): path.read_text() if path.exists() else None for path, _, _ in artifacts}
+    next_config = {str(path): body for path, body, _ in artifacts}
+    unit = "keel-net-" + hashlib.sha256(str(trial).encode()).hexdigest()[:16]
+    if trial.exists():
+        previous = json.loads(trial.read_text())
+        if not Path(previous["rolled_back"]).exists():
+            raise ValueError("The previous management trial is still active")
+        Path(previous["rolled_back"]).unlink()
+    marker = str(trial.with_suffix(".rolled-back"))
+    done = str(trial.with_suffix(".confirmed"))
+    atomic_config(trial, json.dumps(dict(prior=prior, next=next_config, unit=unit,
+                                        rolled_back=marker, confirmed=done)), 0o600)
+    program = """import json, os, pathlib, subprocess, sys
+trial = json.loads(pathlib.Path(sys.argv[1]).read_text())
+mode = sys.argv[2]
+if pathlib.Path(trial['confirmed']).exists() or pathlib.Path(trial['rolled_back']).exists():
+    sys.exit(0)
+for name, content in trial[mode].items():
+    path = pathlib.Path(name)
+    if content is None:
+        path.unlink(missing_ok=True)
+    else:
+        tmp = path.with_suffix('.keel-tmp')
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(content)
+        tmp.replace(path)
+subprocess.run(['netplan', 'generate'], check=True, timeout=45)
+subprocess.run(['netplan', 'apply'], check=True, timeout=60)
+if mode == 'prior':
+    pathlib.Path(trial['rolled_back']).touch()
+"""
+    def schedule(suffix, delay, mode):
+        execute_argv([
+            "systemd-run", "--collect", "--unit", unit + suffix, "--on-active=" + delay,
+            "--timer-property=AccuracySec=1s", "flock", "/run/lock/keel-provision-implementation.lock",
+            "python3", "-c", program, str(trial), mode,
+        ], 20)
+    schedule("-rollback", "5min", "prior")
+    schedule("-apply", "3s", "next")
+    return {"status": "cutover_pending", "candidate": candidate,
+            "readback": "New SSH address: " + candidate + " · rollback timer armed"}
+
+
+def apply_network_group(items, apply, trial=None, candidate=""):
     artifacts = []
     rows = [align_network(x, False, artifacts=artifacts) for x in items]
     if any(r["status"] == "unavailable" for r in rows):
@@ -418,9 +514,9 @@ def apply_network_group(items, apply):
         visit(management)
         if any(changes_ssh_path(item, artifact, json.loads(row["before"]), parents, route, peer[2])
                for item, row, artifact in changes):
-            raise ValueError(
-                "Management path would change; connect through an independent management address before applying"
-            )
+            if not (trial and candidate):
+                raise ValueError("Management path would change without a unique approved address for SSH verification")
+            return schedule_network_trial(trial, candidate, artifacts)
     prior = {
         path: path.read_text() if path.exists() else None for path, _, _ in artifacts
     }

@@ -8674,6 +8674,8 @@ export interface components {
         ProvisionImplementationRun: {
             /** Format: uuid */
             batch_id?: string;
+            from_stage?: string;
+            through_stage?: string;
             state?: string;
             /** Format: date-time */
             ended_at?: string;
@@ -8712,8 +8714,19 @@ export interface components {
             /** Format: int64 */
             min_capacity_bytes?: number;
         };
+        ProvisionVolumeLayout: {
+            /** @enum {string} */
+            kind: "raid1" | "lvm";
+            /** @description Local assembly name. Keel adds its own prefix. */
+            name: string;
+            member_count?: number;
+            members?: string[];
+        };
         ProvisionImplementationVolume: {
             selector?: components["schemas"]["ProvisionVolumeSelector"];
+            layout?: components["schemas"]["ProvisionVolumeLayout"];
+            /** @description Minimum discovered paths for an adopted multipath WWID. */
+            multipath_min_paths?: number;
             /** @enum {string} */
             mode: "existing" | "mount" | "create";
             source: string;
@@ -8750,6 +8763,11 @@ export interface components {
             name: string;
             active: boolean;
             enabled: boolean;
+            /**
+             * @description Read-only functional probe for an active service.
+             * @enum {string}
+             */
+            health_check?: "dcgm" | "containerd";
         };
         ProvisionImplementationOverride: {
             /** Format: uuid */
@@ -20284,6 +20302,8 @@ export interface components {
             stage_issues?: {
                 [key: string]: string[];
             };
+            /** @description Stages with compiled actions in the readiness projection. */
+            action_stages?: string[];
             /** Format: uuid */
             target_id: string;
             /** Format: uuid */
@@ -20306,6 +20326,12 @@ export interface components {
             suggestions: string[];
         };
         ProvisionImplementationStart: {
+            /**
+             * Format: uuid
+             * @description Continue after the completed scope of this run on the same plan. Only previously completed targets may continue.
+             */
+            continue_run_id?: string;
+            /** @description Last stage to execute. One of os, network, disk or post. */
             through_stage?: string;
             batch_size?: number;
             pilot_target_ids?: string[];
@@ -42707,6 +42733,8 @@ export interface operations {
                 limit?: number;
                 target_id?: string;
                 include_script?: boolean;
+                /** @description Return target scope and stage issues without executable steps. */
+                readiness_only?: boolean;
                 /** @description Select the Flows execution artifact for target_id. */
                 stage?: "os" | "network" | "disk" | "post";
                 /** @description Approved round within stage. Defaults to its first round. */

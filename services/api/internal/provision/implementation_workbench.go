@@ -65,7 +65,7 @@ type implementationTarget struct {
 }
 
 func (s *Service) implementationTargets(r *http.Request, p *iam.Principal, batch uuid.UUID) (map[uuid.UUID]implementationTarget, error) {
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,host(t.report_address),t.installed_serial,t.config#>'{bootstrap,access}',coalesce(t.config#>>'{bootstrap,host_key}',''),
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.target_id,t.asset_id,t.display_name,t.state,coalesce(t.config->>'implementation_management_address',host(t.report_address)),t.installed_serial,t.config#>'{bootstrap,access}',coalesce(t.config#>>'{bootstrap,host_key}',''),
  coalesce((t.config#>>'{alignment_plan,release_id}')::uuid,m.release_id), m.cmdb_revision_id,
  (coalesce(t.config#>>'{alignment_plan,parameter_revision_id}',t.config->>'parameter_revision_id'))::uuid,
  coalesce(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb),'[]'::jsonb),

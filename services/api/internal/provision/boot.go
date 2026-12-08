@@ -270,7 +270,7 @@ func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UU
 		bootID := uuid.New()
 		expiry := now.Add(bootLifetime)
 		iam.Audit(r, nil, map[string]any{"target_id": id, "attempt": row.Target.Attempt + 1})
-		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL,config=config-'first_boot_reported_at'-'first_boot_nic_count'-'discovery_task_id',boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
+		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL,config=config-'first_boot_reported_at'-'first_boot_nic_count'-'discovery_task_id'-'implementation_management_address',boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
 		if err != nil {
 			var pg *pgconn.PgError
 			if errors.As(err, &pg) && pg.ConstraintName == "provision_one_live_boot_mac" {

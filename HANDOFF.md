@@ -179,6 +179,8 @@
 
 ## Provision
 
+- **实施工作台闭环 · Provision 0.25.0。** 按截止阶段读取逐机派发条件及缺项。试点与后续波次按实施组推进，某组失败保留该组的暂停边界，其他组仍可执行。已完成目标凭同一方案和原任务回执从下一阶段续接。改变当前管理路径时，编译器从固定规划取唯一同地址族管理 IP，引导已固定主机密钥的目标先在设备本地安排回退，再从新地址走 Flows SSH 和序列号核验。新地址核验后用于实施和回采，原 PXE 首启回报仍保留。Disk 按稳定成员配置 RAID 1 或 LVM，并能按 WWID 核对已映射的多路径卷。Post 可选 DCGM 枚举或 containerd 服务连接回读。结果显示同一运行的已核验、事实登记和可发布范围，并保留失败节点的续办及复采。隔离 PostgreSQL 验证续接和登记，浏览器覆盖阶段选择、卷与服务参数，Python 复测超时回退文件。实际系统的管理链路切换、卷重启恢复和服务实机功能仍待现场验收。 [实施契约](contracts/openapi/provision.yaml) · [调度回归](services/api/internal/provision/implementation_scheduler_test.go)
+
 - **OS 驱动与软件分轮。** 明确选择目标内核时，先安装已确认的镜像包和 headers，按需重启并核对运行内核；随后安装固定版本的驱动与软件包。驱动要求重启时在下一轮之前读回新 boot ID。后续加载所选模块，回读 GPU 枚举和驱动实际版本，再进入 Network。单纯加载模块可在本轮直接确认。旧工件按原冻结脚本和回执推进。隔离 PostgreSQL 用编译后的 OS 工件、模拟 Flows 回执验证两次重启顺序和最终登记；真机内核切换、驱动加载待现场验证。 [编译与回读](services/api/internal/provision/implementation_compile.go) · [分轮回归](services/api/internal/provision/implementation_scheduler_test.go)
 
 - **PXE 到系统实施。** 批次和设备侧栏用已接受的装机回报、管理地址及序列号判定交接，实施选择器沿用同一条件。自动网络回采仍独立显示和刷新。隔离 Docker 双节点实跑首启 HTTP 和 SSH，错序列号被拒绝，核验后两台合并到同一回采。浏览器核对批次交接链接。 [首启回归](services/api/internal/provision/first_boot_discovery_test.go)

@@ -170,6 +170,9 @@ export function GroupParameters({
                 onChange={(e) =>
                   setVolume(i, {
                     mode: e.target.value as typeof v.mode,
+                    ...(e.target.value !== "create"
+                      ? { layout: undefined }
+                      : { multipath_min_paths: undefined }),
                     ...(e.target.value === "create" && v.filesystem === "nfs4"
                       ? { filesystem: "xfs", source: "" }
                       : {}),
@@ -196,6 +199,50 @@ export function GroupParameters({
                 }
               />
             </div>
+            {v.mode === "create" && v.filesystem !== "nfs4" && (
+              <label className="grid gap-1 text-sm">
+                {w("数据卷布局", "Data volume layout")}
+                <select
+                  className={selectStyle}
+                  value={v.layout?.kind ?? ""}
+                  onChange={(e) => {
+                    const kind = e.target.value as
+                      NonNullable<typeof v.layout>["kind"] | "";
+                    setVolume(i, {
+                      source: "",
+                      multipath_min_paths: undefined,
+                      initializer_target_id: undefined,
+                      layout: kind
+                        ? {
+                            kind,
+                            name: v.layout?.name ?? "data",
+                            ...(v.selector
+                              ? { member_count: 2 }
+                              : { members: [] }),
+                          }
+                        : undefined,
+                    });
+                  }}
+                >
+                  <option value="">{w("单设备", "Single device")}</option>
+                  <option value="raid1">RAID 1</option>
+                  <option value="lvm">LVM</option>
+                </select>
+              </label>
+            )}
+            {v.layout && (
+              <label className="grid gap-1 text-sm">
+                {w("本机卷名称", "Local volume name")}
+                <Input
+                  value={v.layout.name}
+                  onChange={(e) =>
+                    setVolume(i, {
+                      layout: { ...v.layout!, name: e.target.value },
+                    })
+                  }
+                />
+              </label>
+            )}
             {v.filesystem !== "nfs4" && (
               <div
                 className="flex flex-wrap items-center gap-1"
@@ -207,7 +254,17 @@ export function GroupParameters({
                   variant={!v.selector ? "secondary" : "ghost"}
                   aria-pressed={!v.selector}
                   onClick={() =>
-                    setVolume(i, { selector: undefined, source: v.source })
+                    setVolume(i, {
+                      selector: undefined,
+                      source: v.source,
+                      layout: v.layout
+                        ? {
+                            ...v.layout,
+                            member_count: undefined,
+                            members: v.layout.members ?? [],
+                          }
+                        : undefined,
+                    })
                   }
                 >
                   {w("指定稳定设备", "Stable device")}
@@ -219,6 +276,13 @@ export function GroupParameters({
                   onClick={() =>
                     setVolume(i, {
                       selector: v.selector ?? { media: "nvme" },
+                      layout: v.layout
+                        ? {
+                            ...v.layout,
+                            members: undefined,
+                            member_count: v.layout.member_count ?? 2,
+                          }
+                        : undefined,
                       source: "",
                       initializer_target_id: undefined,
                     })
@@ -228,6 +292,25 @@ export function GroupParameters({
                 </Button>
               </div>
             )}
+            {v.mode !== "create" &&
+              v.source.startsWith("/dev/disk/by-id/dm-uuid-mpath-") && (
+                <label className="grid gap-1 text-sm">
+                  {w("最少在线路径", "Minimum running paths")}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={32}
+                    value={v.multipath_min_paths ?? ""}
+                    onChange={(e) =>
+                      setVolume(i, {
+                        multipath_min_paths: e.target.value
+                          ? Number(e.target.value)
+                          : undefined,
+                      })
+                    }
+                  />
+                </label>
+              )}
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
               {v.selector ? (
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -278,7 +361,35 @@ export function GroupParameters({
                       }
                     />
                   </label>
+                  {v.layout?.kind === "lvm" && (
+                    <label className="grid gap-1 text-sm">
+                      {w("每台主机的成员盘数量", "Member disks per host")}
+                      <Input
+                        type="number"
+                        min={2}
+                        max={8}
+                        value={v.layout.member_count ?? 2}
+                        onChange={(e) =>
+                          setVolume(i, {
+                            layout: {
+                              ...v.layout!,
+                              member_count: Number(e.target.value),
+                            },
+                          })
+                        }
+                      />
+                    </label>
+                  )}
                 </div>
+              ) : v.layout ? (
+                <ListField
+                  label={w("成员的稳定设备路径", "Stable member device paths")}
+                  value={v.layout.members}
+                  example="/dev/disk/by-id/nvme-…"
+                  onChange={(members) =>
+                    setVolume(i, { layout: { ...v.layout!, members } })
+                  }
+                />
               ) : (
                 <label className="grid gap-1 text-sm">
                   {v.filesystem === "nfs4"
@@ -300,7 +411,16 @@ export function GroupParameters({
                         ? "storage.example:/export"
                         : "/dev/disk/by-id/…"
                     }
-                    onChange={(e) => setVolume(i, { source: e.target.value })}
+                    onChange={(e) =>
+                      setVolume(i, {
+                        source: e.target.value,
+                        ...(e.target.value.startsWith(
+                          "/dev/disk/by-id/dm-uuid-mpath-",
+                        )
+                          ? {}
+                          : { multipath_min_paths: undefined }),
+                      })
+                    }
                   />
                   {sources.length === 1 && v.filesystem !== "nfs4" && (
                     <datalist id={"stable-disks-" + i}>
@@ -334,6 +454,8 @@ export function GroupParameters({
                         ? {
                             source: "",
                             selector: undefined,
+                            layout: undefined,
+                            multipath_min_paths: undefined,
                             initializer_target_id: undefined,
                           }
                         : {}),
@@ -377,7 +499,7 @@ export function GroupParameters({
                 )}
               </p>
             )}
-            {v.mode === "create" && !v.selector && (
+            {v.mode === "create" && !v.selector && !v.layout && (
               <label className="grid gap-1 text-sm">
                 {w(
                   "共享卷的唯一初始化主机",
@@ -618,6 +740,29 @@ export function GroupParameters({
                     : w("开机启用", "At boot")}
                 </label>
               ))}
+              {s.active && (
+                <select
+                  aria-label={w("功能回读", "Functional readback")}
+                  className={selectStyle}
+                  value={s.health_check ?? ""}
+                  onChange={(e) =>
+                    set({
+                      health_check: (e.target.value ||
+                        undefined) as typeof s.health_check,
+                    })
+                  }
+                >
+                  <option value="">
+                    {w("核对服务状态", "Service state only")}
+                  </option>
+                  <option value="dcgm">
+                    {w("DCGM GPU 枚举", "DCGM GPU discovery")}
+                  </option>
+                  <option value="containerd">
+                    {w("containerd 服务连接", "containerd server connection")}
+                  </option>
+                </select>
+              )}
               <Remove
                 label={w("移除服务", "Remove service")}
                 onClick={() =>

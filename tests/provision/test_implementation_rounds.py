@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -81,6 +83,50 @@ class ImplementationRoundTest(unittest.TestCase):
             result = runner.round_result(self.plan | dict(round=2, steps=steps))
         self.assertTrue(result["reboot_required"])
         self.assertEqual(result["steps"][1]["status"], "pending_reboot")
+
+    def test_network_trial_arms_rollback_before_apply_and_restores_original(self):
+        action = path.with_name("implementation_actions.py")
+        def mock_netplan(args, timeout=None):
+            self.assertEqual(args[0], "netplan")
+        attempts = []
+        context = {"json": json, "Path": Path, "os": os}
+        exec(action.read_text(), context)
+        context["atomic_config"] = lambda file, body, mode: file.write_text(body)
+        context["execute_argv"] = lambda cmd, timeout: attempts.append(cmd)
+        trial = self.path / "trial.json"
+        original = self.path / "netplan.yaml"
+        original.write_text("original")
+        result = context["schedule_network_trial"](trial, "192.0.2.5", [(original, "candidate", [])])
+        self.assertEqual(result["status"], "cutover_pending")
+        self.assertEqual([cmd[-1] for cmd in attempts], ["prior", "next"])
+        self.assertEqual(original.read_text(), "original")
+        for call in reversed(attempts):
+            with patch("sys.argv", ["trial", str(trial), call[-1]]), patch("subprocess.run", side_effect=lambda args, **kw: mock_netplan(args)):
+                exec(call[-3], {})
+            self.assertEqual(original.read_text(), "candidate" if call[-1] == "next" else "original")
+
+    def test_network_trial_uses_new_ssh_address_to_confirm(self):
+        self.plan.update(stage="network", steps=[dict(kind="host_network_batch", step_id="network", arguments=[], readback=[])])
+        def action(_step, apply):
+            if apply:
+                return {"status": "cutover_pending", "candidate": "192.0.2.5", "readback": "timer armed"}
+            return {"status": "aligned" if confirmed else "drift", "readback": "addresses"}
+        confirmed = False
+        with patch.object(runner, "implementation_action", side_effect=action, create=True):
+            self.assertEqual(runner.round_result(self.plan)["state"], "cutover_pending")
+            directory = runner.CHECKPOINT_ROOT / self.plan["run_id"] / self.plan["target_id"]
+            marker = self.path / "confirmed"
+            (directory / "network-1.network-trial.json").write_text(json.dumps({
+                "confirmed": str(marker), "rolled_back": str(self.path / "rollback"), "unit": "trial",
+            }))
+            confirmed = True
+            cutover = self.plan | dict(phase="cutover")
+            with patch.dict(os.environ, {"SSH_CONNECTION": "192.0.2.1 1234 192.0.2.4 22"}):
+                with self.assertRaisesRegex(RuntimeError, "new address"):
+                    runner.round_result(cutover)
+            with patch.dict(os.environ, {"SSH_CONNECTION": "192.0.2.1 1234 192.0.2.5 22"}), patch.object(runner.subprocess, "run"):
+                self.assertEqual(runner.round_result(cutover)["state"], "verified")
+            self.assertTrue(marker.exists())
 
     def test_identity_and_artifact_bound_checkpoint(self):
         with self.assertRaisesRegex(RuntimeError, 'serial'):

@@ -148,6 +148,15 @@ export function phaseLabel(state: string, w: Words) {
     running: ["实施中", "Running"],
     waiting_reconnect: ["等待重连", "Awaiting reconnect"],
     waiting_reboot: ["等待重启", "Awaiting reboot"],
+    cutover: ["核对新管理地址", "Verify new management address"],
+    cutover_pending: [
+      "等待管理网切换核验",
+      "Awaiting management cutover verification",
+    ],
+    cutover_rollback: [
+      "核对原管理路径恢复",
+      "Verify original management path restored",
+    ],
     reconnecting: ["重新连接", "Reconnecting"],
     paused: ["已暂停", "Paused"],
     blocked: ["需处理", "Blocked"],

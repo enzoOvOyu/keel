@@ -45,6 +45,7 @@ func effectiveGroup(group h.ProvisionImplementationGroup, id uuid.UUID) h.Provis
 }
 
 var mountPath = regexp.MustCompile(`^/[a-zA-Z0-9_./-]+$`)
+var volumeLayoutName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,23}$`)
 var diskName = regexp.MustCompile(`^/dev/disk/by-id/[a-zA-Z0-9_.:+-]+$`)
 var fsUUID = regexp.MustCompile(`^UUID=[a-fA-F0-9-]+$`)
 var nfsExport = regexp.MustCompile(`^(\[[a-fA-F0-9:]+\]|[A-Za-z0-9.-]+):/[a-zA-Z0-9_./-]*$`)
@@ -72,6 +73,25 @@ func resolveDataVolume(v h.ProvisionImplementationVolume, discovered *[]h.Provis
 			continue
 		}
 		matches = append(matches, d)
+	}
+	if v.Layout != nil {
+		if len(matches) != *v.Layout.MemberCount {
+			return v, fmt.Sprintf("%s：匹配 %d 块盘，卷布局需要 %d 块。", v.MountPoint, len(matches), *v.Layout.MemberCount)
+		}
+		layout := *v.Layout
+		paths := make([]string, 0, len(matches))
+		for _, d := range matches {
+			if !diskName.MatchString(d.Source) {
+				return v, v.MountPoint + "：布局成员缺少稳定块设备身份。"
+			}
+			paths = append(paths, d.Source)
+		}
+		slices.Sort(paths)
+		layout.Members = &paths
+		layout.MemberCount = nil
+		v.Layout = &layout
+		v.Selector = nil
+		return v, ""
 	}
 	if len(matches) != 1 {
 		return v, fmt.Sprintf("%s：%d 个本地盘符合规则，需要在单机例外指定一个稳定设备。", v.MountPoint, len(matches))
@@ -106,13 +126,36 @@ func checkVolume(v h.ProvisionImplementationVolume) error {
 			return bad()
 		}
 	}
+	if layout := v.Layout; layout != nil {
+		if v.Mode != "create" || v.Source != "" || v.Filesystem == "nfs4" || v.InitializerTargetId != nil ||
+			!volumeLayoutName.MatchString(layout.Name) || (layout.Kind != "raid1" && layout.Kind != "lvm") {
+			return bad()
+		}
+		count := len(values(layout.Members))
+		if v.Selector != nil {
+			if count != 0 || layout.MemberCount == nil {
+				return bad()
+			}
+			count = *layout.MemberCount
+		} else if layout.MemberCount != nil || !sortedVolumeMembers(values(layout.Members)) {
+			return bad()
+		}
+		if count < 2 || count > 8 || layout.Kind == "raid1" && count != 2 {
+			return bad()
+		}
+	}
+	if v.MultipathMinPaths != nil && (!strings.HasPrefix(v.Source, "/dev/disk/by-id/dm-uuid-mpath-") ||
+		v.Mode == "create" || *v.MultipathMinPaths < 1 || *v.MultipathMinPaths > 32) {
+		return bad()
+	}
+
 	switch v.Filesystem {
 	case "nfs4":
 		if !nfsExport.MatchString(v.Source) || v.Mode == "create" {
 			return bad()
 		}
 	case "xfs", "ext4":
-		if v.Selector == nil && !diskName.MatchString(v.Source) && (!fsUUID.MatchString(v.Source) || v.Mode == "create") {
+		if v.Layout == nil && v.Selector == nil && !diskName.MatchString(v.Source) && (!fsUUID.MatchString(v.Source) || v.Mode == "create") {
 			return bad()
 		}
 	default:
@@ -125,6 +168,17 @@ func checkVolume(v h.ProvisionImplementationVolume) error {
 	}
 	return nil
 }
+func sortedVolumeMembers(members []string) bool {
+	seen := map[string]bool{}
+	for _, member := range members {
+		if !diskName.MatchString(member) || seen[member] {
+			return false
+		}
+		seen[member] = true
+	}
+	return true
+}
+
 func validateStageGroups(groups []h.ProvisionImplementationGroup, targets map[uuid.UUID]implementationTarget) error {
 	invalid := func(field string) error { return businessFailure(422, "IMPLEMENTATION_PARAMETER", field) }
 	type mountUse struct {
@@ -194,6 +248,7 @@ func validateStageGroups(groups []h.ProvisionImplementationGroup, targets map[uu
 				}
 			}
 			mounts := map[string]bool{}
+			layouts := map[string]bool{}
 			devices := map[string]bool{}
 			for _, v := range values(one.Volumes) {
 				if err := checkVolume(v); err != nil {
@@ -205,6 +260,21 @@ func validateStageGroups(groups []h.ProvisionImplementationGroup, targets map[uu
 				mounts[v.MountPoint] = true
 				v, msg := resolveDataVolume(v, targets[id].volumes)
 				if msg != "" {
+					continue
+				}
+				if v.Layout != nil {
+					name := string(v.Layout.Kind) + "/" + v.Layout.Name
+					if layouts[name] {
+						return invalid("同一主机重复指定卷布局：" + v.Layout.Name)
+					}
+					layouts[name] = true
+					for _, member := range values(v.Layout.Members) {
+						if devices[member] {
+							return invalid("磁盘重复用于多个卷：" + member)
+						}
+						devices[member] = true
+						uses[member] = append(uses[member], mountUse{id, v})
+					}
 					continue
 				}
 				if v.Filesystem != "nfs4" {
@@ -228,6 +298,9 @@ func validateStageGroups(groups []h.ProvisionImplementationGroup, targets map[uu
 		members := map[uuid.UUID]bool{}
 		creates := false
 		for _, u := range entries {
+			if u.v.Layout != nil {
+				return invalid("组装卷成员不能跨主机共享：" + src)
+			}
 			members[u.id] = true
 			if u.v.Mode == "create" {
 				creates = true
@@ -353,6 +426,7 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			}
 			var bindings []map[string]any
 			networkLinks := []h.ProvisionHostLink{}
+			managementIPs := map[string]bool{}
 			for i, setting := range networks {
 				var spec implementationNetwork
 				if json.Unmarshal([]byte(setting.Value), &spec) != nil {
@@ -375,6 +449,15 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 						continue
 					}
 					networkLinks = append(networkLinks, l)
+					purpose := implementationNetworkPurpose(l)
+					if (purpose == "management" || purpose == "inband") && t.hostKey != "" && t.host != nil {
+						oldIP, _ := netip.ParseAddr(*t.host)
+						for _, cidr := range cidrs {
+							if prefix, err := netip.ParsePrefix(cidr); err == nil && prefix.Addr().BitLen() == oldIP.BitLen() {
+								managementIPs[prefix.Addr().String()] = true
+							}
+						}
+					}
 					if l.RoceVersion != nil && *l.RoceVersion == 2 && len(cidrs) > 0 {
 						bindings = append(bindings, map[string]any{"link": l, "cidrs": cidrs, "vlan": vlan, "bond": bond})
 						spec.Compute = spec.Compute || implementationNetworkPurpose(l) == "gpu_compute"
@@ -385,7 +468,13 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				}
 			}
 			if len(networks) > 0 {
-				add("network", "host_network_batch", 1, []string{jsonText(networks), jsonText(networkLinks)}, []string{"netplan", "get", ";", "ip", "-j", "address"})
+				args := []string{jsonText(networks), jsonText(networkLinks)}
+				if len(managementIPs) == 1 {
+					for address := range managementIPs {
+						args = append(args, address)
+					}
+				}
+				add("network", "host_network_batch", 1, args, []string{"netplan", "get", ";", "ip", "-j", "address"})
 			}
 			for _, binding := range bindings {
 				add("network", "rdma_binding", 1, []string{jsonText(binding)}, []string{"rdma", "link", "show"})
@@ -446,7 +535,11 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				if v.Enabled {
 					boot = "enable"
 				}
-				add("post", "service", 1, []string{v.Name, state, boot}, []string{"systemctl", "show", v.Name, "-p", "ActiveState", "-p", "UnitFileState"})
+				args := []string{v.Name, state, boot}
+				if v.Active && v.HealthCheck != nil {
+					args = append(args, string(*v.HealthCheck))
+				}
+				add("post", "service", 1, args, []string{"systemctl", "show", v.Name, "-p", "ActiveState", "-p", "UnitFileState"})
 			}
 			order := map[string]int{"os": 0, "network": 1, "disk": 2, "post": 3}
 			slices.SortStableFunc(n.Steps, func(a, b h.ProvisionImplementationStep) int {

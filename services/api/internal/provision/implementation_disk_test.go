@@ -56,3 +56,31 @@ func TestImplementationDataVolumeSelection(t *testing.T) {
 		t.Fatalf("existing fs UUID: %+v %s", v, issue)
 	}
 }
+
+func TestImplementationDataVolumeAssemblyKeepsStableMembers(t *testing.T) {
+	count := 2
+	v := h.ProvisionImplementationVolume{Mode: "create", MountPoint: "/data", Filesystem: "xfs",
+		Selector: &h.ProvisionVolumeSelector{Media: "nvme"},
+		Layout:   &h.ProvisionVolumeLayout{Kind: "raid1", Name: "work", MemberCount: &count}}
+	if err := checkVolume(v); err != nil {
+		t.Fatal(err)
+	}
+	discovered := []h.ProvisionDiscoveredVolume{
+		{Source: "/dev/disk/by-id/nvme-z", Media: "nvme", CapacityBytes: 6 << 30},
+		{Source: "/dev/disk/by-id/nvme-a", Media: "nvme", CapacityBytes: 6 << 30},
+	}
+	frozen, issue := resolveDataVolume(v, &discovered)
+	if issue != "" || frozen.Selector != nil || strings.Join(values(frozen.Layout.Members), ",") != "/dev/disk/by-id/nvme-a,/dev/disk/by-id/nvme-z" {
+		t.Fatalf("unexpected device allocation: %+v %s", frozen.Layout, issue)
+	}
+	mounted := "/"
+	discovered[1].MountPoint = &mounted
+	if _, issue := resolveDataVolume(v, &discovered); issue == "" {
+		t.Fatal("allocated a mounted member")
+	}
+	bad := 3
+	v.Layout.MemberCount = &bad
+	if err := checkVolume(v); err == nil {
+		t.Fatal("RAID 1 requires two members")
+	}
+}

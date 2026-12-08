@@ -326,6 +326,21 @@ func (s *Service) implementationPreview(w http.ResponseWriter, r *http.Request) 
 	}
 	out := h.ProvisionImplementationPreview{PlanId: plan.PlanId, Nodes: nodes[start:end], Total: &total, ScriptSha256: digest}
 	query := r.URL.Query()
+	if query.Get("readiness_only") == "true" {
+		for i := range out.Nodes {
+			stages := []string{}
+			for _, step := range out.Nodes[i].Steps {
+				if stage := stepStage(step); !slices.Contains(stages, stage) {
+					stages = append(stages, stage)
+				}
+			}
+			out.Nodes[i].ActionStages = &stages
+			out.Nodes[i].Steps = []h.ProvisionImplementationStep{}
+		}
+		iam.JSON(w, 200, out)
+		return nil
+	}
+
 	if stage := query.Get("stage"); stage != "" {
 		if query.Get("target_id") == "" || !slices.Contains(implementationStages, stage) {
 			return iam.Invalid

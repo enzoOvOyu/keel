@@ -11935,6 +11935,24 @@ func (e ProvisionImplementationPostStartupMode) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionImplementationServiceHealthCheck.
+const (
+	ProvisionImplementationServiceHealthCheckContainerd ProvisionImplementationServiceHealthCheck = "containerd"
+	ProvisionImplementationServiceHealthCheckDcgm       ProvisionImplementationServiceHealthCheck = "dcgm"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionImplementationServiceHealthCheck enum.
+func (e ProvisionImplementationServiceHealthCheck) Valid() bool {
+	switch e {
+	case ProvisionImplementationServiceHealthCheckContainerd:
+		return true
+	case ProvisionImplementationServiceHealthCheckDcgm:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProvisionImplementationVolumeFilesystem.
 const (
 	Ext4 ProvisionImplementationVolumeFilesystem = "ext4"
@@ -12274,6 +12292,24 @@ func (e ProvisionPreflightTargetPendingOnSite) Valid() bool {
 	case ProvisionPreflightTargetPendingOnSiteIdentity:
 		return true
 	case ProvisionPreflightTargetPendingOnSiteImage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionVolumeLayoutKind.
+const (
+	Lvm   ProvisionVolumeLayoutKind = "lvm"
+	Raid1 ProvisionVolumeLayoutKind = "raid1"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionVolumeLayoutKind enum.
+func (e ProvisionVolumeLayoutKind) Valid() bool {
+	switch e {
+	case Lvm:
+		return true
+	case Raid1:
 		return true
 	default:
 		return false
@@ -28331,12 +28367,14 @@ type ProvisionImplementationNetworkInput struct {
 
 // ProvisionImplementationNode defines model for ProvisionImplementationNode.
 type ProvisionImplementationNode struct {
-	AssetId     openapi_types.UUID            `json:"asset_id"`
-	Blocked     []string                      `json:"blocked"`
-	Label       string                        `json:"label"`
-	StageIssues *map[string][]string          `json:"stage_issues,omitempty"`
-	Steps       []ProvisionImplementationStep `json:"steps"`
-	TargetId    openapi_types.UUID            `json:"target_id"`
+	// ActionStages Stages with compiled actions in the readiness projection.
+	ActionStages *[]string                     `json:"action_stages,omitempty"`
+	AssetId      openapi_types.UUID            `json:"asset_id"`
+	Blocked      []string                      `json:"blocked"`
+	Label        string                        `json:"label"`
+	StageIssues  *map[string][]string          `json:"stage_issues,omitempty"`
+	Steps        []ProvisionImplementationStep `json:"steps"`
+	TargetId     openapi_types.UUID            `json:"target_id"`
 }
 
 // ProvisionImplementationOS defines model for ProvisionImplementationOS.
@@ -28441,15 +28479,17 @@ type ProvisionImplementationRound struct {
 
 // ProvisionImplementationRun defines model for ProvisionImplementationRun.
 type ProvisionImplementationRun struct {
-	BatchId   *openapi_types.UUID                 `json:"batch_id,omitempty"`
-	CreatedAt time.Time                           `json:"created_at"`
-	EndedAt   *time.Time                          `json:"ended_at,omitempty"`
-	FlowId    *openapi_types.UUID                 `json:"flow_id,omitempty"`
-	PlanId    openapi_types.UUID                  `json:"plan_id"`
-	RunId     openapi_types.UUID                  `json:"run_id"`
-	State     *string                             `json:"state,omitempty"`
-	TargetIds []openapi_types.UUID                `json:"target_ids"`
-	Targets   *[]ProvisionImplementationRunTarget `json:"targets,omitempty"`
+	BatchId      *openapi_types.UUID                 `json:"batch_id,omitempty"`
+	CreatedAt    time.Time                           `json:"created_at"`
+	EndedAt      *time.Time                          `json:"ended_at,omitempty"`
+	FlowId       *openapi_types.UUID                 `json:"flow_id,omitempty"`
+	FromStage    *string                             `json:"from_stage,omitempty"`
+	PlanId       openapi_types.UUID                  `json:"plan_id"`
+	RunId        openapi_types.UUID                  `json:"run_id"`
+	State        *string                             `json:"state,omitempty"`
+	TargetIds    []openapi_types.UUID                `json:"target_ids"`
+	Targets      *[]ProvisionImplementationRunTarget `json:"targets,omitempty"`
+	ThroughStage *string                             `json:"through_stage,omitempty"`
 }
 
 // ProvisionImplementationRunTarget defines model for ProvisionImplementationRunTarget.
@@ -28468,22 +28508,33 @@ type ProvisionImplementationRunTarget struct {
 
 // ProvisionImplementationService defines model for ProvisionImplementationService.
 type ProvisionImplementationService struct {
-	Active  bool   `json:"active"`
-	Enabled bool   `json:"enabled"`
-	Name    string `json:"name"`
+	Active  bool `json:"active"`
+	Enabled bool `json:"enabled"`
+
+	// HealthCheck Read-only functional probe for an active service.
+	HealthCheck *ProvisionImplementationServiceHealthCheck `json:"health_check,omitempty"`
+	Name        string                                     `json:"name"`
 }
+
+// ProvisionImplementationServiceHealthCheck Read-only functional probe for an active service.
+type ProvisionImplementationServiceHealthCheck string
 
 // ProvisionImplementationStart defines model for ProvisionImplementationStart.
 type ProvisionImplementationStart struct {
-	BatchSize      *int                  `json:"batch_size,omitempty"`
+	BatchSize *int `json:"batch_size,omitempty"`
+
+	// ContinueRunId Continue after the completed scope of this run on the same plan. Only previously completed targets may continue.
+	ContinueRunId  *openapi_types.UUID   `json:"continue_run_id,omitempty"`
 	CredentialRef  string                `json:"credential_ref"`
 	PilotTargetIds *[]openapi_types.UUID `json:"pilot_target_ids,omitempty"`
 	ScriptSha256   string                `json:"script_sha256"`
 	TargetIds      []openapi_types.UUID  `json:"target_ids"`
-	ThroughStage   *string               `json:"through_stage,omitempty"`
-	Username       string                `json:"username"`
-	WindowEnd      *time.Time            `json:"window_end,omitempty"`
-	WindowStart    *time.Time            `json:"window_start,omitempty"`
+
+	// ThroughStage Last stage to execute. One of os, network, disk or post.
+	ThroughStage *string    `json:"through_stage,omitempty"`
+	Username     string     `json:"username"`
+	WindowEnd    *time.Time `json:"window_end,omitempty"`
+	WindowStart  *time.Time `json:"window_start,omitempty"`
 }
 
 // ProvisionImplementationStep defines model for ProvisionImplementationStep.
@@ -28530,11 +28581,15 @@ type ProvisionImplementationTargetInput struct {
 type ProvisionImplementationVolume struct {
 	Filesystem          ProvisionImplementationVolumeFilesystem `json:"filesystem"`
 	InitializerTargetId *openapi_types.UUID                     `json:"initializer_target_id,omitempty"`
+	Layout              *ProvisionVolumeLayout                  `json:"layout,omitempty"`
 	Mode                ProvisionImplementationVolumeMode       `json:"mode"`
 	MountPoint          string                                  `json:"mount_point"`
-	Options             *[]string                               `json:"options,omitempty"`
-	Selector            *ProvisionVolumeSelector                `json:"selector,omitempty"`
-	Source              string                                  `json:"source"`
+
+	// MultipathMinPaths Minimum discovered paths for an adopted multipath WWID.
+	MultipathMinPaths *int                     `json:"multipath_min_paths,omitempty"`
+	Options           *[]string                `json:"options,omitempty"`
+	Selector          *ProvisionVolumeSelector `json:"selector,omitempty"`
+	Source            string                   `json:"source"`
 }
 
 // ProvisionImplementationVolumeFilesystem defines model for ProvisionImplementationVolume.Filesystem.
@@ -28921,6 +28976,19 @@ type ProvisionUbuntuPackage struct {
 	Suite          string  `json:"suite"`
 	Version        string  `json:"version"`
 }
+
+// ProvisionVolumeLayout defines model for ProvisionVolumeLayout.
+type ProvisionVolumeLayout struct {
+	Kind        ProvisionVolumeLayoutKind `json:"kind"`
+	MemberCount *int                      `json:"member_count,omitempty"`
+	Members     *[]string                 `json:"members,omitempty"`
+
+	// Name Local assembly name. Keel adds its own prefix.
+	Name string `json:"name"`
+}
+
+// ProvisionVolumeLayoutKind defines model for ProvisionVolumeLayout.Kind.
+type ProvisionVolumeLayoutKind string
 
 // ProvisionVolumeSelector defines model for ProvisionVolumeSelector.
 type ProvisionVolumeSelector struct {
@@ -34451,6 +34519,9 @@ type ProvisionPreviewImplementationParams struct {
 	Limit         *int                `form:"limit,omitempty" json:"limit,omitempty"`
 	TargetId      *openapi_types.UUID `form:"target_id,omitempty" json:"target_id,omitempty"`
 	IncludeScript *bool               `form:"include_script,omitempty" json:"include_script,omitempty"`
+
+	// ReadinessOnly Return target scope and stage issues without executable steps.
+	ReadinessOnly *bool `form:"readiness_only,omitempty" json:"readiness_only,omitempty"`
 
 	// Stage Select the Flows execution artifact for target_id.
 	Stage *ProvisionPreviewImplementationParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
@@ -72690,6 +72761,19 @@ func (siw *ServerInterfaceWrapper) ProvisionPreviewImplementation(w http.Respons
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_script"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_script", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "readiness_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "readiness_only", r.URL.Query(), &params.ReadinessOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "readiness_only"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "readiness_only", Err: err})
 		}
 		return
 	}

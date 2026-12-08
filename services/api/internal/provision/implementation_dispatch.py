@@ -73,7 +73,7 @@ def implementation_action(step, apply):
         if apply and len(args) > 1:
             for link in json.loads(args[1]):
                 check_peer(link, physical_interface(link.get("permanent_mac")))
-        return apply_network_group(json.loads(args[0]), apply)
+        return apply_network_group(json.loads(args[0]), apply, step.get("network_trial"), args[2] if len(args) > 2 else "")
     # keel:scope post sysctl
     if kind == "sysctl":
         key, val = args
@@ -127,7 +127,7 @@ def implementation_action(step, apply):
         return policy_file(path, body, ["systemctl", "restart", unit], observe, apply)
     # keel:scope post service
     if kind == "service":
-        name, cmd, boot = args
+        name, cmd, boot, *checks = args
         expected = {
             "ActiveState=" + ("active" if cmd == "start" else "inactive"),
             "UnitFileState=" + ("enabled" if boot == "enable" else "disabled"),
@@ -137,7 +137,16 @@ def implementation_action(step, apply):
             execute_argv(["systemctl", boot, name])
             execute_argv(["systemctl", cmd, name])
             actual = execute_argv(step["readback"])
-        return action_result(expected.issubset(actual.splitlines()), actual)
+        aligned = expected.issubset(actual.splitlines())
+        if aligned and checks:
+            tool = {"dcgm": ["dcgmi", "discovery", "-l"], "containerd": ["ctr", "version"]}[checks[0]]
+            output, error = probe(tool)
+            if checks[0] == "containerd":
+                aligned = not error and "Server:" in output
+            else:
+                aligned = not error and bool(re.search(r"[1-9][0-9]*\s+GPUs?\s+found", output, re.I))
+            actual += "\n" + (error or output)
+        return action_result(aligned, actual)
     # keel:scope os runtime_version
     if kind == "runtime_version":
         name, goal = args

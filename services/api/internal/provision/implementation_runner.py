@@ -76,14 +76,23 @@ def stage_actions(plan, record, journal, apply):
             actual = implementation_action(step, False)
             status = actual["status"]
             if status == "drift" and apply:
-                if previous.get(subject, {}).get("status") == "applying" and step["kind"] == "volume" and json.loads(step["arguments"][0]).get("mode") == "create":
+                if (previous.get(subject, {}).get("status") == "applying"
+                        and step["kind"] == "volume"
+                        and json.loads(step["arguments"][0]).get("mode") == "create"
+                        and actual.get("initialization_pending", False)):
                     raise RuntimeError("Previous volume operation was interrupted; inspect the volume before creating it again")
                 changed = True
                 outcome["status"] = "applying"
                 record.update(state="running", steps=outcomes, changed=True)
                 persist_checkpoint(journal, record)
-                actual = implementation_action(step, True)
+                mutation = dict(step, network_trial=journal.with_suffix(".network-trial.json")) if step["kind"] == "host_network_batch" else step
+                actual = implementation_action(mutation, True)
                 status = actual["status"]
+                if status == "cutover_pending":
+                    outcome.update(status=status, readback=actual["readback"], ended_at=round_now())
+                    record.update(state=status, candidate=actual["candidate"], steps=outcomes)
+                    persist_checkpoint(journal, record)
+                    return record
                 reboot_required = reboot_required or bool(actual.get("reboot_required"))
             reboot_required = reboot_required or status == "reboot_required"
             if plan["stage"] == "os":
@@ -128,14 +137,42 @@ def round_result(plan):
     record = json.loads(journal.read_text()) if journal.exists() else {}
     phase = plan["phase"]
     if phase == "apply":
+        trial_file = journal.with_suffix(".network-trial.json")
+        if stage == "network" and trial_file.exists():
+            trial = json.loads(trial_file.read_text())
+            if Path(trial["rolled_back"]).exists():
+                record = {}
         # A lost receipt can be recovered without repeating an already completed command.
         if record.get("artifact") and record["artifact"] != step_digest(plan["steps"]):
             raise RuntimeError("The local checkpoint belongs to different approved commands")
-        if record.get("state") != "verified":
+        if record.get("state") not in {"verified", "cutover_pending"}:
             record.setdefault("boot_id", boot)
             record = stage_actions(plan, record, journal, apply=True)
+    elif phase == "cutover":
+        trial = json.loads(journal.with_suffix(".network-trial.json").read_text())
+        if Path(trial["rolled_back"]).exists():
+            return dict(state="failed", boot_id=boot, message="Management trial already rolled back")
+        peer = os.environ.get("SSH_CONNECTION", "").split()
+        if len(peer) != 4 or peer[2] != record.get("candidate") or boot != record.get("boot_id"):
+            raise RuntimeError("Management trial must be verified through the new address on the same boot")
+        network = implementation_action(plan["steps"][0], False)
+        if network["status"] != "aligned":
+            return dict(state="waiting", boot_id=boot, message="Waiting for configured management path")
+        checked = stage_actions(plan, dict(record), journal, apply=True)
+        if checked["state"] != "verified":
+            return checked
+        Path(trial["confirmed"]).touch()
+        subprocess.run(["systemctl", "stop", trial["unit"] + "-rollback.timer"], check=False, timeout=15)
+        checked.update(changed=True)
+        persist_checkpoint(journal, checked)
+        return checked
+    elif phase == "cutover_rollback":
+        trial = json.loads(journal.with_suffix(".network-trial.json").read_text())
+        if not Path(trial["rolled_back"]).exists():
+            return dict(state="waiting", boot_id=boot, message="Waiting for timed network rollback")
+        return dict(state="failed", boot_id=boot, message="Management trial rolled back; original SSH path verified")
     elif phase == "recover":
-        if not record or record.get("state") not in {"verified", "failed"}:
+        if not record or record.get("state") not in {"verified", "failed", "cutover_pending"}:
             return dict(state="failed", message="未找到完整的变更回执，请核对本机状态后重试该轮", boot_id=boot,
                         steps=record.get("steps", []))
     elif phase == "reboot":

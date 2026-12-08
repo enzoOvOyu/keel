@@ -108,6 +108,56 @@ func TestImplementationSecondOSRoundBeforeNetwork(t *testing.T) {
 	}
 }
 
+func TestImplementationWavesKeepOtherRolesRunnable(t *testing.T) {
+	a, b, c, d := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	groups := []h.ProvisionImplementationGroup{{TargetIds: []uuid.UUID{a, b}}, {TargetIds: []uuid.UUID{c, d}}}
+	waves := implementationWaves([]uuid.UUID{a, b, c, d}, groups, map[uuid.UUID]bool{a: true, c: true}, 1)
+	members := []executionMember{
+		{Group: waves[a].group, Wave: waves[a].wave, State: "failed"},
+		{Group: waves[b].group, Wave: waves[b].wave, State: "queued"},
+		{Group: waves[c].group, Wave: waves[c].wave, State: "completed"},
+		{Group: waves[d].group, Wave: waves[d].wave, State: "queued"},
+	}
+	first := firstImplementationWaves(members)
+	if first[waves[a].group] != waves[a].wave || first[waves[d].group] != waves[d].wave {
+		t.Fatalf("a failed trial blocked another group or leaked into its own next wave: %+v", first)
+	}
+}
+
+func TestImplementationManagementTrialVerifiesAndRestoresSSH(t *testing.T) {
+	stage := "network"
+	var node frozenExecutionNode
+	node.Host = "192.0.2.4"
+	node.Input.Steps = []h.ProvisionImplementationStep{{Stage: &stage, Kind: "host_network_batch", Arguments: []string{"[]", "[]", "192.0.2.5"}}}
+	now := time.Now()
+	for _, success := range []bool{false, true} {
+		m := executionMember{Stage: 1, Round: 1, Phase: "apply"}
+		runtime := executionRuntime{Through: 3}
+		round := executionRound{Stage: stage, Round: 1, Phase: "apply"}
+		advanceReceipt(&m, &runtime, node, round, roundReceipt{State: "cutover_pending", Boot: "old-boot", Candidate: "192.0.2.5"}, now)
+		if m.Phase != "cutover" || implementationRoundHost(node, &m).Host != "192.0.2.5" {
+			t.Fatalf("new SSH path not selected: %+v", m)
+		}
+		round.Phase = "cutover"
+		if success {
+			advanceReceipt(&m, &runtime, node, round, roundReceipt{State: "verified", Boot: "old-boot", Changed: true}, now)
+			if m.Phase != "reboot" || implementationRoundHost(node, &m).Host != "192.0.2.5" {
+				t.Fatalf("confirmed path not retained: %+v", m)
+			}
+			continue
+		}
+		advanceReceipt(&m, &runtime, node, round, roundReceipt{State: "unavailable"}, now.Add(6*time.Minute))
+		if m.Phase != "cutover_rollback" || implementationRoundHost(node, &m).Host != "192.0.2.4" {
+			t.Fatalf("old SSH path not selected after timeout: %+v", m)
+		}
+		round.Phase = "cutover_rollback"
+		advanceReceipt(&m, &runtime, node, round, roundReceipt{State: "failed", Message: "old SSH path verified"}, now.Add(6*time.Minute))
+		if m.State != "failed" || m.Phase != "apply" || m.Candidate != "" {
+			t.Fatalf("rollback did not leave a retryable change: %+v", m)
+		}
+	}
+}
+
 type implementationFlowsFixture struct {
 	executionFlows
 	submissions map[string]uuid.UUID
@@ -381,4 +431,57 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 		t.Fatalf("lost host addressing or policy route %+v", iface)
 	}
 
+}
+
+func TestImplementationContinuationStartsAtNextStage(t *testing.T) {
+	x := newInstalledHostFixture(t)
+	plan, prior := uuid.New(), uuid.New()
+	target := x.targets[0]
+	stage := "network"
+	nodes := []h.ProvisionImplementationNode{
+		{TargetId: target, AssetId: x.assets[0], Label: "fixture-good",
+			Steps: []h.ProvisionImplementationStep{{Stage: &stage, Kind: "host_network_batch", Arguments: []string{"[]", "[]"}}}},
+	}
+	_, err := x.pool.Exec(x.ctx, `INSERT INTO provision.implementation_plan(plan_id,batch_id,groups,effective_nodes,runner_script)
+		VALUES($1,$2,'[]',$3,$4)`, plan, x.batch, nodes, implementationScript)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var priorNode frozenExecutionNode
+	priorNode.Asset, priorNode.Input.Target, priorNode.Input.Serial = x.assets[0], target, "fixture-good"
+	members := []executionMember{{Target: target, Asset: x.assets[0], State: "completed"}}
+	_, err = x.pool.Exec(x.ctx, `INSERT INTO provision.implementation_run(run_id,plan_id,request_hash,script,nodes,runtime)
+	    VALUES($1,$2,'previous',$3,$4,$5)`, prior, plan, implementationScript, []frozenExecutionNode{priorNode}, executionRuntime{Through: 0, Members: members})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity := &iam.Service{Pool: x.pool}
+	service := &Service{IAM: identity, Projects: &project.Service{IAM: identity}, Worker: &jobs.Worker{Pool: x.pool}, Flows: &implementationFlowsFixture{}}
+	identity.RegisterExtra = service.Register
+	mux := http.NewServeMux()
+	identity.Register(mux)
+	request := func(method, suffix, key string, body any) *httptest.ResponseRecorder {
+		data, _ := json.Marshal(body)
+		r := httptest.NewRequest(method, "/api/v1/provision/implementation-plans/"+plan.String()+suffix, bytes.NewReader(data))
+		r.Header.Set("X-Project-ID", x.project.String())
+		r.Header.Set("X-CSRF-Token", "fixture")
+		r.Header.Set("Idempotency-Key", key)
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: x.session})
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	w := request("GET", "/preview?readiness_only=true", "", nil)
+	var preview h.ProvisionImplementationPreview
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &preview) != nil || len(preview.Nodes) != 1 ||
+		len(preview.Nodes[0].Steps) != 0 || !slices.Equal(values(preview.Nodes[0].ActionStages), []string{"network"}) {
+		t.Fatalf("incorrect readiness: %d %s", w.Code, w.Body.String())
+	}
+	in := h.ProvisionImplementationStart{TargetIds: []uuid.UUID{target}, CredentialRef: "test-ssh", Username: "operator",
+		ContinueRunId: &prior, ThroughStage: &stage, ScriptSha256: preview.ScriptSha256}
+	w = request("POST", "/run", "next-stage", in)
+	var run h.ProvisionImplementationRun
+	if w.Code != 202 || json.Unmarshal(w.Body.Bytes(), &run) != nil || value(run.FromStage) != "network" || value(run.ThroughStage) != "network" {
+		t.Fatalf("continuation did not begin at network: %d %s", w.Code, w.Body.String())
+	}
 }

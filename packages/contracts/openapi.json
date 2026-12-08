@@ -44481,6 +44481,14 @@
             }
           },
           {
+            "name": "readiness_only",
+            "in": "query",
+            "description": "Return target scope and stage issues without executable steps.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "stage",
             "in": "query",
             "description": "Select the Flows execution artifact for target_id.",
@@ -47936,6 +47944,12 @@
             "type": "string",
             "format": "uuid"
           },
+          "from_stage": {
+            "type": "string"
+          },
+          "through_stage": {
+            "type": "string"
+          },
           "state": {
             "type": "string"
           },
@@ -48053,6 +48067,40 @@
           }
         }
       },
+      "ProvisionVolumeLayout": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "raid1",
+              "lvm"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Local assembly name. Keel adds its own prefix."
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "members": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProvisionImplementationVolume": {
         "type": "object",
         "required": [
@@ -48064,6 +48112,15 @@
         "properties": {
           "selector": {
             "$ref": "#/components/schemas/ProvisionVolumeSelector"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/ProvisionVolumeLayout"
+          },
+          "multipath_min_paths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "description": "Minimum discovered paths for an adopted multipath WWID."
           },
           "mode": {
             "type": "string",
@@ -48189,6 +48246,14 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "health_check": {
+            "type": "string",
+            "enum": [
+              "dcgm",
+              "containerd"
+            ],
+            "description": "Read-only functional probe for an active service."
           }
         }
       },
@@ -96554,6 +96619,13 @@
               }
             }
           },
+          "action_stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Stages with compiled actions in the readiness projection."
+          },
           "target_id": {
             "type": "string",
             "format": "uuid"
@@ -96636,11 +96708,19 @@
           "script_sha256"
         ],
         "properties": {
+          "continue_run_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Continue after the completed scope of this run on the same plan. Only previously completed targets may continue."
+          },
           "through_stage": {
-            "type": "string"
+            "type": "string",
+            "description": "Last stage to execute. One of os, network, disk or post."
           },
           "batch_size": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
           },
           "pilot_target_ids": {
             "type": "array",

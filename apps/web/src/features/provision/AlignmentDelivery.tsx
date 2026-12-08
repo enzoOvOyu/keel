@@ -70,7 +70,9 @@ export function AlignmentDelivery({
   const runTargets = new Map(run?.targets?.map((t) => [t.target_id, t]));
   const canDeliver = (target: Target) =>
     run
-      ? runTargets.get(target.target_id)?.registration_state === "recorded" &&
+      ? run.through_stage === "post" &&
+        runTargets.get(target.target_id)?.state === "completed" &&
+        runTargets.get(target.target_id)?.registration_state === "recorded" &&
         !isSimulation(target)
       : eligible(target);
   const candidates = targets.filter(

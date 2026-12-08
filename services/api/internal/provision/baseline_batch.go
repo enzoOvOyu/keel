@@ -101,7 +101,7 @@ func (s *Service) enqueueBatchBaseline(r *http.Request, p *iam.Principal, batch 
 		if err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,host(t.report_address),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),(t.config->'alignment_plan')-'host_links'-'approved_settings',coalesce(t.config#>>'{bootstrap,host_key}','')
+		rows, err := tx.Query(ctx, `SELECT t.target_id,t.state,coalesce(t.config->>'implementation_management_address',host(t.report_address)),t.installed_serial,t.installed_at IS NOT NULL,t.display_name,coalesce(t.config#>'{alignment_plan,approved_settings}',t.config->'approved_settings'),(t.config->'alignment_plan')-'host_links'-'approved_settings',coalesce(t.config#>>'{bootstrap,host_key}','')
  FROM provision.install_target t WHERE t.batch_id=$1 AND t.target_id=ANY($2) ORDER BY t.target_id FOR UPDATE`, batch, in.TargetIds)
 		if err != nil {
 			return err

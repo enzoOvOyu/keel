@@ -75,6 +75,39 @@ export function ImplementationCommands({
     key: string;
   }>();
   const write = canStart && scope.permissions.includes("provision.execute");
+  const continuation = params.get("continue_run");
+  const prior = useQuery({
+    queryKey: [...cacheKey, "implementation-run", continuation],
+    enabled: !!continuation,
+    retry: false,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/implementation-runs/{run_id}", {
+          signal,
+          params: { path: { run_id: continuation! } },
+        })
+        .then(unwrap),
+  });
+  const first =
+    continuation && prior.data
+      ? stages.findIndex((s) => s === prior.data.through_stage) + 1
+      : 0;
+  const readiness = useQuery({
+    queryKey: [...cacheKey, "implementation-readiness", plan.plan_id],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/provision/implementation-plans/{plan_id}/preview", {
+          signal,
+          params: {
+            path: { plan_id: plan.plan_id },
+            query: { readiness_only: true, limit: 200 },
+          },
+        })
+        .then(unwrap),
+  });
+  const byReadiness = new Map(
+    readiness.data?.nodes.map((n) => [n.target_id, n]),
+  );
   const targetMap = useMemo(
     () => new Map(targets.map((t) => [t.target_id, t])),
     [targets],
@@ -191,9 +224,31 @@ export function ImplementationCommands({
     onSuccess: complete,
   });
   const visible = matches.slice(page * 20, page * 20 + 20);
-  const ready = matches.filter((id) =>
-    hasInstallationHandoff(targetMap.get(id)),
-  );
+  const blockers = (id: string) => {
+    if (!hasInstallationHandoff(targetMap.get(id)))
+      return [w("待 PXE 交接", "Awaiting PXE handoff")];
+    if (
+      continuation &&
+      (prior.data?.plan_id !== plan.plan_id ||
+        !prior.data?.targets?.some(
+          (target) => target.target_id === id && target.state === "completed",
+        ))
+    )
+      return [w("原任务尚未完成该设备", "Device not completed in prior run")];
+    const node = byReadiness.get(id);
+    if (!node) return [w("待加载实施条件", "Awaiting execution conditions")];
+    const scope = stages.slice(first, stages.indexOf(through) + 1);
+    const issues = [
+      ...node.blocked,
+      ...scope.flatMap((stage) => node.stage_issues?.[stage] ?? []),
+    ];
+    if (issues.length) return issues;
+    return scope.some((stage) => node.action_stages?.includes(stage))
+      ? []
+      : [w("所选阶段无编制动作", "No actions in selected stages")];
+  };
+  const ready = matches.filter((id) => !blockers(id).length);
+  const blockedSelected = selected.filter((id) => blockers(id).length);
   const toggleIds = (ids: string[], on: boolean) =>
     setSelected((prev) =>
       on
@@ -238,7 +293,7 @@ export function ImplementationCommands({
           {write && (
             <Button
               disabled={
-                !selected.length || selected.length > 100 || !preview.data
+                !selected.length || selected.length > 200 || !preview.data
               }
               onClick={() => setDialog(true)}
             >
@@ -280,6 +335,23 @@ export function ImplementationCommands({
             }}
           />
           {write && (
+            <label className="grid gap-1 text-sm">
+              {w("实施至", "Run through")}
+              <select
+                className={selectStyle}
+                value={through}
+                onChange={(e) => setThrough(e.target.value as Stage)}
+              >
+                {stages.slice(first).map((s) => (
+                  <option key={s} value={s}>
+                    {stageInfo[s].title} ·{" "}
+                    {w(stageInfo[s].label[0], stageInfo[s].label[1])}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {write && (
             <label className="flex items-center gap-2 text-xs">
               <input
                 type="checkbox"
@@ -313,11 +385,12 @@ export function ImplementationCommands({
               )}
             </Button>
           )}
-          {selected.length > 100 && (
+          <ErrorNotice error={readiness.error ?? prior.error} />
+          {selected.length > 200 && (
             <p role="alert" className="text-xs text-destructive">
               {w(
-                "单次实施最多 100 台，请缩小本次选择。",
-                "Select up to 100 servers for this run.",
+                "单次实施最多 200 台，请缩小本次选择。",
+                "Select up to 200 servers for this run.",
               )}
             </p>
           )}
@@ -340,14 +413,14 @@ export function ImplementationCommands({
                     }
                     checked={selected.includes(t)}
                     disabled={
-                      !hasInstallationHandoff(targetMap.get(t)) || !!retry
+                      (!selected.includes(t) && !!blockers(t).length) || !!retry
                     }
                     onChange={(e) => toggleIds([t], e.target.checked)}
                   />
                 )}
                 <button
                   className="min-w-0 flex-1 truncate py-1 text-left"
-                  title={t}
+                  title={blockers(t).join("；") || t}
                   type="button"
                   aria-current={id === t ? "true" : undefined}
                   onClick={() => selectTarget(t)}
@@ -529,7 +602,8 @@ export function ImplementationCommands({
                 !profile ||
                 !username.trim() ||
                 !selected.length ||
-                selected.length > 100
+                selected.length > 200 ||
+                (!retry && blockedSelected.length > 0)
               )
                 return;
               const request = retry ?? {
@@ -540,6 +614,7 @@ export function ImplementationCommands({
                   credential_ref: profile,
                   username: username.trim(),
                   through_stage: through,
+                  continue_run_id: continuation ?? undefined,
                   batch_size: batchSize ? Number(batchSize) : undefined,
                   pilot_target_ids: pilot.filter((id) => selected.includes(id)),
                   window_start: start
@@ -553,25 +628,11 @@ export function ImplementationCommands({
             }}
           >
             <p className="text-sm">
-              {selected.length} {w("台服务器", "servers")} · OS
-              {through !== "os" && " → " + stageInfo[through].title}
+              {selected.length} {w("台服务器", "servers")} ·{" "}
+              {stageInfo[stages[first] ?? "os"].title}
+              {through !== stages[first] && " → " + stageInfo[through].title}
             </p>
             <fieldset disabled={!!retry} className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm">
-                {w("实施至", "Run through")}
-                <select
-                  className={selectStyle}
-                  value={through}
-                  onChange={(e) => setThrough(e.target.value as Stage)}
-                >
-                  {stages.map((s) => (
-                    <option key={s} value={s}>
-                      {stageInfo[s].title} ·{" "}
-                      {w(stageInfo[s].label[0], stageInfo[s].label[1])}
-                    </option>
-                  ))}
-                </select>
-              </label>
               <label className="grid gap-1 text-sm">
                 {w("每批台数", "Servers per batch")}
                 <Input
@@ -686,6 +747,16 @@ export function ImplementationCommands({
                 "OS reboots and verifies each round that requires it. Network and disk changes also authorize a reboot within this run.",
               )}
             </p>
+            {blockedSelected.length > 0 && (
+              <ul className="text-sm text-destructive">
+                {blockedSelected.map((id) => (
+                  <li key={id}>
+                    {targetMap.get(id)?.display_name ?? id} ·{" "}
+                    {blockers(id).join("；")}
+                  </li>
+                ))}
+              </ul>
+            )}
             <ErrorNotice error={execution.error || options.error} />
             <div className="flex justify-end gap-2">
               {retry && !execution.isPending && (
@@ -702,7 +773,12 @@ export function ImplementationCommands({
               )}
               <Button
                 type="submit"
-                disabled={execution.isPending || !profile || !username.trim()}
+                disabled={
+                  execution.isPending ||
+                  !profile ||
+                  !username.trim() ||
+                  (!retry && !!blockedSelected.length)
+                }
               >
                 <Play />
                 {execution.isPending

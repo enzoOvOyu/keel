@@ -24,6 +24,9 @@ type executionMember struct {
 	Target    uuid.UUID  `json:"target"`
 	Asset     uuid.UUID  `json:"asset"`
 	Label     string     `json:"label"`
+	Host      string     `json:"host,omitempty"`
+	Candidate string     `json:"candidate,omitempty"`
+	Group     int        `json:"group,omitempty"`
 	Wave      int        `json:"wave"`
 	Stage     int        `json:"stage"`
 	Round     int        `json:"round"`
@@ -40,10 +43,57 @@ type executionMember struct {
 
 type executionRuntime struct {
 	Credential             string `json:"credential"`
+	From                   int    `json:"from,omitempty"`
 	Through                int    `json:"through"`
 	WindowStart, WindowEnd *time.Time
 	Members                []executionMember `json:"members"`
 	Ended                  *time.Time        `json:"ended,omitempty"`
+}
+
+type implementationWave struct {
+	group int
+	wave  int
+}
+
+func implementationWaves(ids []uuid.UUID, groups []h.ProvisionImplementationGroup, pilot map[uuid.UUID]bool, size int) map[uuid.UUID]implementationWave {
+	membership := make(map[uuid.UUID]int, len(ids))
+	for index, group := range groups {
+		for _, id := range group.TargetIds {
+			membership[id] = index + 1
+		}
+	}
+	selected := make([][]uuid.UUID, len(groups)+1)
+	for _, id := range ids {
+		group := membership[id]
+		selected[group] = append(selected[group], id)
+	}
+	waves := make(map[uuid.UUID]implementationWave, len(ids))
+	next := 0
+	for group, members := range selected {
+		for _, trial := range []bool{true, false} {
+			count := 0
+			for _, id := range members {
+				if pilot[id] != trial {
+					continue
+				}
+				waves[id] = implementationWave{group: group, wave: next + count/size}
+				count++
+			}
+			next += (count + size - 1) / size
+		}
+	}
+	return waves
+}
+
+func firstImplementationWaves(members []executionMember) map[int]int {
+	first := map[int]int{}
+	for _, m := range members {
+		wave, found := first[m.Group]
+		if m.State != "completed" && (!found || m.Wave < wave) {
+			first[m.Group] = m.Wave
+		}
+	}
+	return first
 }
 
 type implementationJob struct {
@@ -83,7 +133,7 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 	if err = iam.Decode(r, &in); err != nil {
 		return err
 	}
-	if !sortedIDs(in.TargetIds) || len(in.TargetIds) > 100 || !implementationUser.MatchString(in.Username) || strings.TrimSpace(in.CredentialRef) == "" {
+	if !sortedIDs(in.TargetIds) || len(in.TargetIds) > 200 || !implementationUser.MatchString(in.Username) || strings.TrimSpace(in.CredentialRef) == "" {
 		return iam.Invalid
 	}
 	if s.Worker == nil || s.Flows == nil {
@@ -93,7 +143,7 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 	if in.ThroughStage != nil {
 		runtime.Through = slices.Index(implementationStages, string(*in.ThroughStage))
 	}
-	size := len(in.TargetIds)
+	size := min(len(in.TargetIds), 100)
 	if in.BatchSize != nil {
 		size = *in.BatchSize
 	}
@@ -122,6 +172,29 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
+	priorSerials := map[uuid.UUID]string{}
+	if in.ContinueRunId != nil {
+		var previous *executionRuntime
+		var previousNodes []frozenExecutionNode
+		err = s.IAM.Pool.QueryRow(r.Context(), `SELECT runtime,nodes FROM provision.implementation_run WHERE run_id=$1 AND plan_id=$2`, *in.ContinueRunId, plan.PlanId).Scan(&previous, &previousNodes)
+		if err != nil {
+			return visibleRowError(err)
+		}
+		if previous == nil || previous.Through >= runtime.Through {
+			return businessFailure(422, "IMPLEMENTATION_CONTINUATION_SCOPE", "续接阶段必须晚于原任务的结束阶段")
+		}
+		runtime.From = previous.Through + 1
+		for _, m := range previous.Members {
+			if m.State == "completed" {
+				priorSerials[m.Target] = ""
+			}
+		}
+		for _, n := range previousNodes {
+			if _, ok := priorSerials[n.Input.Target]; ok {
+				priorSerials[n.Input.Target] = n.Input.Serial
+			}
+		}
+	}
 	var sources map[uuid.UUID]implementationSource
 	if err = s.IAM.Pool.QueryRow(r.Context(), `SELECT source_revisions FROM provision.implementation_plan WHERE plan_id=$1`, plan.PlanId).Scan(&sources); err != nil {
 		return err
@@ -146,7 +219,7 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 		byTarget[n.TargetId] = n
 	}
 	nodes := make([]f.ScriptBatchNode, 0, len(in.TargetIds))
-	next := 0
+	waves := implementationWaves(in.TargetIds, plan.Groups, pilot, size)
 	for _, id := range in.TargetIds {
 		node, ok := byTarget[id]
 		t := targets[id]
@@ -168,20 +241,21 @@ func (s *Service) implementationRun(w http.ResponseWriter, r *http.Request) erro
 		}
 		applicable := slices.ContainsFunc(node.Steps, func(step h.ProvisionImplementationStep) bool {
 			index := slices.Index(implementationStages, stepStage(step))
-			return index >= 0 && index <= runtime.Through
+			return index >= runtime.From && index <= runtime.Through
 		})
 		if !applicable {
 			return businessFailure(422, "IMPLEMENTATION_NO_ACTIONS", node.Label+" 在所选阶段没有已批准操作")
 		}
-		wave := 0
-		if !pilot[id] {
-			wave = next / size
-			next++
-			if len(pilot) > 0 {
-				wave++
+		if in.ContinueRunId != nil && priorSerials[id] != *t.serial {
+			return businessFailure(422, "IMPLEMENTATION_CONTINUATION_TARGET", node.Label+" 尚未以当前设备身份完成原任务")
+		}
+		for _, stage := range implementationStages[runtime.From : runtime.Through+1] {
+			if node.StageIssues != nil && len((*node.StageIssues)[stage]) > 0 {
+				return businessFailure(422, "IMPLEMENTATION_STAGE_BLOCKED", node.Label+" · "+stage+"："+strings.Join((*node.StageIssues)[stage], "；"))
 			}
 		}
-		runtime.Members = append(runtime.Members, executionMember{Target: id, Asset: t.asset, Label: t.label, Wave: wave, Round: 1, Phase: "apply", State: "queued"})
+		wave := waves[id]
+		runtime.Members = append(runtime.Members, executionMember{Target: id, Asset: t.asset, Label: t.label, Group: wave.group, Wave: wave.wave, Stage: runtime.From, Round: 1, Phase: "apply", State: "queued"})
 		baseline := baselineCommand{Host: *t.host, HostKey: t.hostKey, Serial: *t.serial, Options: h.ProvisionBaselineStart{CredentialRef: in.CredentialRef, Username: in.Username}, AlignmentRelease: &release, ParameterRevision: params, Baseline: map[string]string{}}
 		// 采集实际硬件/软件；最终对照采用本轮已冻结的目标版本。地址、Bond 与阶段核验取本轮同一工件的读回。
 		for _, step := range node.Steps {
@@ -281,6 +355,14 @@ func runtimeState(rt *executionRuntime) string {
 			active++
 		}
 	}
+	if active == 0 && failed+paused > 0 {
+		first := firstImplementationWaves(rt.Members)
+		for _, m := range rt.Members {
+			if m.Wave == first[m.Group] && m.State == "queued" && !m.Paused {
+				return "running"
+			}
+		}
+	}
 	switch {
 	case success == len(rt.Members):
 		return "completed"
@@ -309,6 +391,8 @@ func (s *Service) writeImplementationRun(w http.ResponseWriter, r *http.Request,
 		return nil
 	}
 	out.EndedAt = rt.Ended
+	out.FromStage = &implementationStages[rt.From]
+	out.ThroughStage = &implementationStages[rt.Through]
 	history := map[uuid.UUID][]h.ProvisionImplementationRound{}
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT stage,round_number,phase,attempt,flow_id,created_at,ended_at,targets,results FROM provision.implementation_round WHERE run_id=$1 ORDER BY created_at,round_id`, id)
 	if err != nil {
@@ -449,8 +533,7 @@ func (s *Service) implementationControl(w http.ResponseWriter, r *http.Request) 
 				if !pause {
 					var recollect bool
 					if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM provision.implementation_registration g
-					LEFT JOIN provision.baseline_run b USING(baseline_id) WHERE g.run_id=$1 AND g.target_id=$2 AND g.state='failed'
-					AND (g.baseline_id IS NULL OR b.result->>'state'='failed'))`, run, m.Target).Scan(&recollect); e != nil {
+					WHERE g.run_id=$1 AND g.target_id=$2 AND g.state IN ('failed','partial','mismatch'))`, run, m.Target).Scan(&recollect); e != nil {
 						return e
 					}
 					if recollect {
@@ -487,8 +570,8 @@ func (s *Service) implementationControl(w http.ResponseWriter, r *http.Request) 
 				return businessFailure(409, "IMPLEMENTATION_RUN_SUPERSEDED", "所选主机已开始更新的实施，请在对应运行中继续")
 			}
 			if _, e := tx.Exec(ctx, `UPDATE provision.implementation_registration g SET baseline_id=NULL,attempt=attempt+1,state='pending',message=''
-				WHERE g.run_id=$1 AND target_id=ANY($2) AND state='failed' AND
-				(baseline_id IS NULL OR EXISTS (SELECT 1 FROM provision.baseline_run b WHERE b.baseline_id=g.baseline_id AND b.result->>'state'='failed'))`, run, ids); e != nil {
+				WHERE g.run_id=$1 AND target_id=ANY($2) AND (state='mismatch' OR (state='failed' AND
+				(baseline_id IS NULL OR EXISTS (SELECT 1 FROM provision.baseline_run b WHERE b.baseline_id=g.baseline_id AND b.result->>'state'='failed'))))`, run, ids); e != nil {
 				return e
 			}
 			if e := s.queueImplementation(ctx, tx, p, run, "resume/"+key, fingerprintJSON(selection)); e != nil {

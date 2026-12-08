@@ -48,7 +48,11 @@ func stageCommand(step h.ProvisionImplementationStep) string {
 		for _, s := range settings {
 			rows = append(rows, "/etc/netplan/99-keel-"+s.Name+".yaml", s.Value)
 		}
-		return strings.Join(append(rows, "netplan generate", "netplan apply", "ip -j address", "ip -j rule"), "\n")
+		rows = append(rows, "netplan generate", "netplan apply", "ip -j address", "ip -j rule")
+		if len(args) > 2 {
+			rows = append(rows, "# Control-path changes require a fresh SSH identity check at "+args[2])
+		}
+		return strings.Join(rows, "\n")
 	case "host_roce_version":
 		return "# " + args[1] + "\ncma_roce_mode -d \"$bound_hca\" -p \"$bound_port\" -m 2\nsystemctl enable keel-host-roce-version-" + args[0] + ".service"
 	case "host_roce":
@@ -59,6 +63,16 @@ func stageCommand(step h.ProvisionImplementationStep) string {
 		var v h.ProvisionImplementationVolume
 		_ = json.Unmarshal([]byte(args[0]), &v)
 		lines := []string{"# " + v.Source + " → " + v.MountPoint + " (" + string(v.Filesystem) + ")"}
+		if layout := v.Layout; layout != nil {
+			name := "keel-" + layout.Name
+			devices := strings.Join(values(layout.Members), " ")
+			if layout.Kind == "raid1" {
+				lines = append(lines, "mdadm --create /dev/md/"+name+" --level=1 --raid-devices=2 "+devices)
+			} else {
+				lines = append(lines, "vgcreate "+name+" "+devices, "lvcreate -l 100%FREE -n data "+name)
+			}
+		}
+
 		if v.Mode == "create" {
 			lines = append(lines, "lsblk --json \"$device\"", "wipefs --no-act --json \"$device\"", "# 空白盘才初始化", "mkfs."+string(v.Filesystem)+" \"$device\"")
 		}
@@ -66,7 +80,11 @@ func stageCommand(step h.ProvisionImplementationStep) string {
 	case "timezone":
 		return "timedatectl set-timezone " + args[1]
 	case "service":
-		return "systemctl " + args[2] + " " + args[0] + "\nsystemctl " + args[1] + " " + args[0]
+		command := "systemctl " + args[2] + " " + args[0] + "\nsystemctl " + args[1] + " " + args[0]
+		if len(args) > 3 {
+			command += map[string]string{"dcgm": "\ndcgmi discovery -l", "containerd": "\nctr version"}[args[3]]
+		}
+		return command
 	case "service_state":
 		action := "stop"
 		if args[1] == "active" {

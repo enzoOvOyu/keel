@@ -135,6 +135,11 @@ func (s *Service) registerImplementationEvidence(ctx context.Context, actor iam.
 			selected[m.Target] = true
 		}
 	}
+	addresses := make(map[uuid.UUID]string, len(rt.Members))
+	for _, member := range rt.Members {
+		addresses[member.Target] = member.Host
+	}
+
 	commands := map[uuid.UUID]baselineCommand{}
 	var collect []uuid.UUID
 	attempts := map[uuid.UUID]int{}
@@ -148,6 +153,11 @@ func (s *Service) registerImplementationEvidence(ctx context.Context, actor iam.
 			continue
 		}
 		commands[t] = host.Input.Baseline
+		if address := addresses[t]; address != "" {
+			command := commands[t]
+			command.Host = address
+			commands[t] = command
+		}
 		collect = append(collect, t)
 		attempts[t] = max(1, g.attempt)
 	}
