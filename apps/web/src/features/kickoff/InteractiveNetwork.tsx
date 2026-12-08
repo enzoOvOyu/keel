@@ -35,7 +35,6 @@ import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
 import {
   deviceCount,
-  computeReferences,
   networkDemand,
   networkGroupLabel,
   storageMode,
@@ -46,6 +45,7 @@ import {
 import { SheetClose } from "@keel/ui/components/sheet";
 import { planningHeaders } from "./interactive-api";
 import { useEngineering } from "../project/context";
+import { computeReferenceName } from "./compute-reference";
 import type { PlanningInputTarget } from "./planning-review-findings";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
@@ -70,20 +70,16 @@ function useWords() {
 }
 export function NetworkPlanningInputs({
   value,
-  patterns,
   references,
-  computeModels,
   effectiveSolution,
   review,
   opticProfiles,
-  change: updateInput,
+  change,
   focus,
   disabled,
 }: {
   value: InputModel;
-  patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   references?: components["schemas"]["KickoffEngineeringReference"][];
-  computeModels?: components["schemas"]["CmdbModelRevision"][];
   effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   review?: components["schemas"]["KickoffDeviceDemandCheck"];
   opticProfiles?: components["schemas"]["KickoffDeviceDemandCheck"]["optic_profiles"];
@@ -92,7 +88,9 @@ export function NetworkPlanningInputs({
   disabled: boolean;
 }) {
   const w = useWords();
-  const [showOptics, setShowOptics] = useState(() => focus?.focus === "cabling" && !!focus.subject);
+  const [showOptics, setShowOptics] = useState(
+    () => focus?.focus === "cabling" && !!focus.subject,
+  );
   const groupKeys = [
     ...new Set(value.device_groups.map((g) => g.network_group ?? "")),
   ];
@@ -101,9 +99,85 @@ export function NetworkPlanningInputs({
       ? focus.subject?.match(/^network_requirements:([^:]+):(.*)$/)
       : undefined;
   const [requestedGroup, setGroup] = useState(requirementFocus?.[2] ?? "");
+  const [showComputeConstraints, setShowComputeConstraints] = useState(
+    requirementFocus?.[1] === "compute",
+  );
   const activeGroup = groupKeys.includes(requestedGroup)
     ? requestedGroup
     : (groupKeys[0] ?? "");
+  const scope = useEngineering().data;
+  const previewInput = {
+    device_groups: value.device_groups
+      .filter((g) => (g.network_group ?? "") === activeGroup && g.quantity > 0)
+      .map((g) => ({
+        group_key: g.group_key,
+        model_description: "",
+        quantity: g.quantity,
+        asset_type: g.asset_type,
+        purpose: g.purpose,
+        role: g.role,
+        platform: g.platform,
+        network_group: g.network_group,
+        model_revision_id: g.model_revision_id,
+        port_modes: g.port_modes,
+        storage_bond_ports: g.storage_bond_ports,
+      })),
+    network_technology: value.network_technology,
+    compute_pattern: value.compute_pattern,
+    network_requirements: value.site_constraints?.network_requirements?.filter(
+      (group) => group.network_group === activeGroup,
+    ),
+    include_oob: value.include_oob,
+    include_storage:
+      !value.site_constraints?.storage_groups?.length && value.include_storage,
+    storage_groups: value.site_constraints?.storage_groups
+      ?.filter((g) => g.network_group === activeGroup)
+      .map((group) => ({
+        ...group,
+        intent: group.intent?.link_gbps ? group.intent : undefined,
+      })),
+  } satisfies PreviewInput;
+  const previewKey = JSON.stringify({
+    group: activeGroup,
+    input: previewInput,
+  });
+  const rates = useQuery({
+    queryKey: [
+      "interactive",
+      scope?.project_id,
+      scope?.deployment_id,
+      "network-link-preview",
+      previewKey,
+    ],
+    enabled: !!scope?.project_id && previewInput.device_groups.length > 0,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const draft = JSON.parse(previewKey) as {
+        group: string;
+        input: PreviewInput;
+      };
+      return unwrap(
+        await api.POST("/kickoff/interactive/network-preview", {
+          signal,
+          params: {
+            header: planningHeaders(),
+            query: { network_group: draft.group },
+          },
+          body: draft.input,
+        }),
+      );
+    },
+  });
+  const updatingRates =
+    rates.isPending && previewInput.device_groups.length > 0;
+  const previewCompute = rates.data?.find(
+    (link) => link.link === "compute_access",
+  );
+  const choices = previewCompute?.compute_architectures ?? [];
+  const [pendingSelections, setPendingSelections] = useState<
+    Record<string, string>
+  >({});
+  const pendingReference = pendingSelections[activeGroup];
   const selectedRequirement = requirementFor(value, activeGroup, "compute");
   const hasScopedArchitecture = !!(
     selectedRequirement.compute_technology ||
@@ -116,13 +190,8 @@ export function NetworkPlanningInputs({
   const selectedPatternId =
     selectedRequirement.compute_pattern ??
     (hasScopedArchitecture ? undefined : value.compute_pattern);
-  const checkedCompute = review?.compute_networks?.find(
-    (item) => item.network_group === activeGroup,
-  );
   const effective = review ?? effectiveSolution;
-  const effectiveCompute = effective?.compute_networks?.find(
-    (item) => item.network_group === activeGroup,
-  );
+  const effectiveCompute = previewCompute?.effective_compute;
   const effectiveRequirement = (plane: NetworkRequirement["plane"]) =>
     effective?.effective_network_requirements?.find(
       (item) => item.network_group === activeGroup && item.plane === plane,
@@ -131,65 +200,16 @@ export function NetworkPlanningInputs({
     value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
   const projectDemand = networkDemand(value.device_groups);
-  const allowInfiniBand = !demand.compute.some(
-    (group) => group.platform === "b300",
-  );
-  const scopeReferences = computeReferences(
-    demand.compute,
-    references ?? [],
-    computeModels ?? [],
-    selectedPatternId,
-  );
-  const modelIdsByRevision = new Map(
-    computeModels?.map((model) => [model.model_revision_id, model.model_id]),
-  );
-  const scopedReferences = (references ?? []).filter(
-    (candidate) =>
-      demand.compute.length > 0 &&
-      demand.compute.every((group) => {
-        const modelId = modelIdsByRevision.get(group.model_revision_id ?? "");
-        return (
-          modelId != null &&
-          candidate.form_factor === group.asset_type &&
-          candidate.platforms.includes(group.platform ?? "") &&
-          (candidate.preferred_model_ids?.includes(modelId) ||
-            (!candidate.preferred_model_ids?.length &&
-              !references?.some((ref) =>
-                ref.preferred_model_ids?.includes(modelId),
-              )))
-        );
-      }),
-  );
   const activeReference =
     selectedRequirement.compute_reference ?? effectiveCompute?.reference_id;
-  const reference = activeReference
-    ? references?.find((item) => item.reference_id === activeReference)
-    : scopeReferences.length === 1 &&
-        scopedReferences.some(
-          (candidate) =>
-            candidate.reference_id ===
-            scopeReferences[0].reference.reference_id,
-        )
-      ? scopeReferences[0].reference
-      : undefined;
-  const referencePattern = [
-    reference?.recommended_compute_pattern,
-    ...(reference?.pattern_ids ?? []),
-  ].find((id) =>
-    patterns?.some(
-      (pattern) =>
-        pattern.pattern_id === id &&
-        pattern.network_plane === "compute" &&
-        (selectedTechnology === "recommend" ||
-          pattern.technologies.includes(selectedTechnology) ||
-          (selectedTechnology === "ethernet" &&
-            pattern.technologies.includes("roce"))),
-    ),
+  const reference = references?.find(
+    (item) => item.reference_id === activeReference,
   );
-  const computePattern =
-    selectedPatternId ||
-    effectiveCompute?.pattern_id ||
-    (!review ? referencePattern : undefined);
+  const scopeReferences =
+    reference && effectiveCompute
+      ? [{ reference, quantity: deviceCount(demand.compute) }]
+      : [];
+  const computePattern = effectiveCompute?.pattern_id ?? selectedPatternId;
   const specified = !!(
     selectedTechnology !== "recommend" ||
     selectedPatternId ||
@@ -207,18 +227,13 @@ export function NetworkPlanningInputs({
       (computePattern === "ib-rail-leaf-spine" ? "infiniband" : "roce"));
   const separateRacks =
     selectedRequirement.independent_failure_domains ??
-    effectiveRequirement("compute")?.independent_failure_domains ??
+    previewCompute?.effective_compute_requirement
+      ?.independent_failure_domains ??
     dualPlane;
   const defaultSurvivingRate =
-    effectiveRequirement("compute")?.minimum_surviving_gbps ??
-    (!review &&
-    dualPlane &&
-    computePattern === reference?.recommended_compute_pattern
-      ? reference?.minimum_surviving_gbps
-      : undefined);
+    previewCompute?.effective_compute_requirement?.minimum_surviving_gbps;
   const defaultNodeRate =
-    effectiveRequirement("compute")?.minimum_node_access_gbps ??
-    (defaultSurvivingRate == null ? undefined : 2 * defaultSurvivingRate);
+    previewCompute?.effective_compute_requirement?.minimum_node_access_gbps;
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
     if (requirementFocus) {
@@ -239,18 +254,6 @@ export function NetworkPlanningInputs({
       return "access";
     return undefined;
   });
-  const computePatterns = (patterns || []).filter(
-    (pattern) =>
-      pattern.network_plane === "compute" &&
-      (!selectedRequirement.compute_reference ||
-        !reference ||
-        reference.pattern_ids.includes(pattern.pattern_id)) &&
-      (allowInfiniBand || !pattern.technologies.includes("infiniband")) &&
-      (selectedTechnology === "recommend" ||
-        pattern.technologies.includes(selectedTechnology) ||
-        (selectedTechnology === "ethernet" &&
-          pattern.technologies.includes("roce"))),
-  );
   const patternLabels: Record<string, [string, string]> = {
     "roce-rail-leaf-spine": ["RoCE 分 Rail", "RoCE rail leaf–spine"],
     "ib-rail-leaf-spine": ["InfiniBand 分 Rail", "InfiniBand rail leaf–spine"],
@@ -267,10 +270,6 @@ export function NetworkPlanningInputs({
     projectDemand.oobAggregation.length > 0 ||
     externalLinks.some((link) => link.network === "oob");
   const includeOob = value.include_oob;
-  const architectures = computePatterns.flatMap((pattern) => {
-    const label = patternLabels[pattern.pattern_id];
-    return label ? [[pattern.pattern_id, w(...label)] as const] : [];
-  });
   const selectedPattern = patternLabels[computePattern ?? ""];
   const technology = {
     recommend:
@@ -300,52 +299,160 @@ export function NetworkPlanningInputs({
       {label}
     </label>
   );
+  const activeChoice = choices.find(
+    (choice) => choice.reference.reference_id === effectiveCompute?.reference_id,
+  );
+  const selectedReference = selectedRequirement.compute_reference ?? "";
+  const selectedChoice = choices.find(
+    (choice) => choice.reference.reference_id === pendingReference,
+  );
+  const canApply =
+    pendingReference !== undefined &&
+    (pendingReference !== selectedReference ||
+      (pendingReference === "" && hasScopedArchitecture)) &&
+    (pendingReference === "" || !!selectedChoice);
+  const confirmArchitecture = () => {
+    if (!canApply) return;
+    update("compute", {
+      compute_reference: selectedChoice?.reference.reference_id,
+      compute_pattern:
+        selectedChoice?.pattern_id as NetworkRequirement["compute_pattern"],
+      compute_technology: selectedChoice?.technology,
+      compact_reference_su: undefined,
+    });
+    setPendingSelections((previous) => {
+      const remaining = { ...previous };
+      delete remaining[activeGroup];
+      return remaining;
+    });
+  };
+  const displayReference = (ref: NonNullable<typeof reference>) =>
+    w(
+      `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "柜" : "台"}／SU`,
+      `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "racks" : "servers"} per SU`,
+    );
   const computeSettings = (
     <>
-      <PlanningChoices
-        label={w("网络技术", "Network technology")}
-        value={selectedTechnology}
-        options={[
-          ["recommend", w("自动推荐", "Recommend")],
-          ["roce", "Ethernet / RoCEv2"],
-          ...(allowInfiniBand ? ([["infiniband", "InfiniBand"]] as const) : []),
-          ["ethernet", "Ethernet"],
-        ]}
-        onChange={(technology) =>
-          update("compute", {
-            compute_technology:
-              technology === "recommend" ? undefined : technology,
-            compute_pattern: undefined,
-            ...(selectedRequirement.compute_reference &&
-            !patterns?.some(
-              (pattern) =>
-                reference?.pattern_ids.includes(pattern.pattern_id) &&
-                pattern.network_plane === "compute" &&
-                (technology === "recommend" ||
-                  pattern.technologies.includes(technology) ||
-                  (technology === "ethernet" &&
-                    pattern.technologies.includes("roce"))),
-            )
-              ? { compute_reference: undefined }
-              : {}),
-          })
-        }
-      />
-      <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="font-medium">{recommendationState}</span>
-        <span className="text-muted-foreground">
-          {selectedTechnology !== "recommend" || recommendedTechnology
-            ? technology
-            : w(
-                "请选择型号或核对本组组网要求",
-                "Select a model or review this group's requirements",
+      <div
+        className="space-y-2"
+        role="group"
+        aria-label={w("计算网选型", "Compute fabric selection")}
+      >
+        <Button
+          type="button"
+          variant={
+            (pendingReference ?? selectedReference) === ""
+              ? "secondary"
+              : "outline"
+          }
+          aria-pressed={(pendingReference ?? selectedReference) === ""}
+          className="w-full justify-start"
+          onClick={() =>
+            setPendingSelections((previous) => ({
+              ...previous,
+              [activeGroup]: "",
+            }))
+          }
+        >
+          {value.network_technology === "recommend" && !value.compute_pattern
+            ? w("按已选设备推荐", "Recommend from selected hardware")
+            : w("沿用项目默认选型", "Use project defaults")}
+        </Button>
+        {choices.map((choice) => {
+          const id = choice.reference.reference_id;
+          const chosen = (pendingReference ?? selectedReference) === id;
+          return (
+            <Button
+              key={id}
+              type="button"
+              variant={chosen ? "secondary" : "outline"}
+              aria-pressed={chosen}
+              className="h-auto w-full flex-col items-start gap-1 px-3 py-2 text-left whitespace-normal"
+              onClick={() =>
+                setPendingSelections((previous) => ({
+                  ...previous,
+                  [activeGroup]: id,
+                }))
+              }
+            >
+              <span>
+                {computeReferenceName(id)}
+                {id === effectiveCompute?.reference_id && (
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {w("当前", "Current")}
+                  </span>
+                )}
+              </span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {choice.technology === "infiniband" ? "InfiniBand" : "RoCEv2"}
+                {" · "}
+                {displayReference(choice.reference)}
+                {patternLabels[choice.pattern_id] &&
+                  ` · ${w(...patternLabels[choice.pattern_id])}`}
+              </span>
+              {choice.reference.minimum_surviving_gbps && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {w(
+                    `单平面线速 ${choice.reference.minimum_surviving_gbps} Gbps／${choice.reference.form_factor === "rack_scale_system" ? "托盘" : "台"}`,
+                    `${choice.reference.minimum_surviving_gbps} Gbps per ${choice.reference.form_factor === "rack_scale_system" ? "tray" : "server"} per plane`,
+                  )}
+                </span>
               )}
-          {selectedPattern && ` · ${w(...selectedPattern)}`}
-        </span>
-        {checkedCompute?.source_url && (
+            </Button>
+          );
+        })}
+        {canApply && (
+          <Button type="button" onClick={confirmArchitecture}>
+            <Check className="size-4" />
+            {w("确认本组选型", "Confirm group selection")}
+          </Button>
+        )}
+      </div>
+      <div className="space-y-1 text-sm" aria-live="polite">
+        {!activeChoice && (
+          <p className="font-medium">
+            {reference && effectiveCompute
+              ? computeReferenceName(reference.reference_id)
+              : recommendationState}
+          </p>
+        )}
+        <p className="text-muted-foreground">
+          {rates.isError
+            ? w(
+                "选型读取失败，请重试。",
+                "Could not load the selection. Try again.",
+              )
+            : updatingRates
+              ? w("正在匹配已选型号…", "Matching selected hardware…")
+              : activeChoice
+                ? null
+                : effectiveCompute
+                  ? [
+                      technology,
+                      selectedPattern && w(...selectedPattern),
+                      reference && displayReference(reference),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : w(
+                      "请检查本组计算设备与交换机型号。",
+                      "Check the compute and switch models for this group.",
+                    )}
+        </p>
+        {rates.isError && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void rates.refetch()}
+          >
+            {w("重试", "Retry")}
+          </Button>
+        )}
+        {effectiveCompute?.source_url && (
           <a
             className="text-xs font-medium text-primary hover:underline"
-            href={checkedCompute.source_url}
+            href={effectiveCompute.source_url}
             target="_blank"
             rel="noreferrer"
           >
@@ -353,74 +460,23 @@ export function NetworkPlanningInputs({
           </a>
         )}
       </div>
-      {(scopedReferences.length > 1 ||
-        selectedRequirement.compute_reference) && (
-        <Field label={w("本组参考架构", "Reference for this group")}>
-          <Choice
-            label={w("本组参考架构", "Reference for this group")}
-            value={selectedRequirement.compute_reference ?? "__auto__"}
-            options={[
-              ["__auto__", w("按型号推荐", "Recommend from model")],
-              ...scopedReferences.map((candidate): [string, string] => [
-                candidate.reference_id,
-                candidate.reference_id,
-              ]),
-            ]}
-            onChange={(id) =>
-              update("compute", {
-                compute_reference: id === "__auto__" ? undefined : id,
-                ...(id !== "__auto__" &&
-                selectedRequirement.compute_pattern &&
-                !scopedReferences
-                  .find((candidate) => candidate.reference_id === id)
-                  ?.pattern_ids.includes(selectedRequirement.compute_pattern)
-                  ? { compute_pattern: undefined }
-                  : {}),
-              })
-            }
-          />
-        </Field>
-      )}
-      {architectures.length > 0 && (
-        <PlanningChoices
-          label={w("计算网架构", "Compute fabric architecture")}
-          value={selectedPatternId || ""}
-          options={[["", w("自动推荐", "Recommend")], ...architectures]}
-          onChange={(v) =>
-            update("compute", {
-              compute_pattern: (v ||
-                undefined) as NetworkRequirement["compute_pattern"],
-              ...(v !== "ethernet-dual-plane" &&
-              selectedRequirement.compact_reference_su !== undefined
-                ? {
-                    compute_reference: undefined,
-                    compact_reference_su: undefined,
-                  }
-                : {}),
-            })
-          }
-        />
-      )}
-      {(reference?.reference_id ?? effectiveCompute?.reference_id) ===
-        "dgx-b300-spectrum" &&
-        dualPlane && (
-          <p className="text-sm text-muted-foreground">
-            {demand.compute.reduce(
-              (total, group) => total + group.quantity,
-              0,
-            ) < (reference?.scalable_unit_size ?? 64)
-              ? w(
-                  "按本期节点定容 · 64 台起按完整 SU 定容",
-                  "Sized for this phase · full SU sizing from 64 servers",
-                )
-              : w("按 64 台／SU 定容", "Sized at 64 servers per SU")}
-          </p>
-        )}
-      {demand.compute.length > 0 && (
-        <div className="space-y-3 border-t pt-3">
-          <p className="text-sm font-medium">
-            {networkGroupLabel(activeGroup, w)}
-          </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        aria-expanded={showComputeConstraints}
+        aria-controls="compute-selection-constraints"
+        onClick={() => setShowComputeConstraints((current) => !current)}
+      >
+        {showComputeConstraints
+          ? w("收起计算网约束", "Hide compute constraints")
+          : w("调整计算网约束", "Edit compute constraints")}
+      </Button>
+      {showComputeConstraints && (
+        <div
+          id="compute-selection-constraints"
+          className="space-y-3 border-t pt-3"
+        >
           <Field
             label={w("计算集群名称（选填）", "Compute cluster name (optional)")}
           >
@@ -622,38 +678,6 @@ export function NetworkPlanningInputs({
       ...demand.oobClients,
     ],
   };
-  const scope = useEngineering().data;
-  const previewInput = {
-    device_groups: value.device_groups
-      .filter((g) => (g.network_group ?? "") === activeGroup && g.quantity > 0)
-      .map((g) => ({
-        group_key: g.group_key,
-        model_description: "",
-        quantity: 1,
-        asset_type: g.asset_type,
-        purpose: g.purpose,
-        role: g.role,
-        platform: g.platform,
-        network_group: g.network_group,
-        model_revision_id: g.model_revision_id,
-        port_modes: g.port_modes,
-        storage_bond_ports: g.storage_bond_ports,
-      })),
-    network_technology: value.network_technology,
-    compute_pattern: value.compute_pattern,
-    network_requirements: value.site_constraints?.network_requirements?.filter(
-      (group) => group.network_group === activeGroup,
-    ),
-    include_oob: value.include_oob,
-    include_storage:
-      !value.site_constraints?.storage_groups?.length && value.include_storage,
-    storage_groups: value.site_constraints?.storage_groups
-      ?.filter((g) => g.network_group === activeGroup)
-      .map((group) => ({
-        ...group,
-        intent: group.intent?.link_gbps ? group.intent : undefined,
-      })),
-  } satisfies PreviewInput;
   const canvas = {
     input: value,
     group: activeGroup,
@@ -669,56 +693,6 @@ export function NetworkPlanningInputs({
     ComponentProps<typeof NetworkIntentCanvas>,
     "linkRates" | "ratesStatus" | "w" | "onEdit"
   >;
-  const [unconfirmed, setUnconfirmed] = useState<{
-    canvas: typeof canvas;
-    input: PreviewInput;
-  }>();
-  const [canvasRevision, setCanvasRevision] = useState(0);
-  const staged =
-    unconfirmed?.canvas.group === activeGroup ? unconfirmed : undefined;
-  const change = (next: InputModel) => {
-    setUnconfirmed((previous) =>
-      previous?.canvas.group === activeGroup
-        ? previous
-        : { canvas, input: previewInput },
-    );
-    updateInput(next);
-  };
-  const drawn = staged?.canvas ?? canvas;
-  const drawingInput = staged?.input ?? previewInput;
-  const previewKey = JSON.stringify({
-    group: activeGroup,
-    input: drawingInput,
-  });
-  const rates = useQuery({
-    queryKey: [
-      "interactive",
-      scope?.project_id,
-      scope?.deployment_id,
-      "network-link-preview",
-      previewKey,
-    ],
-    enabled: !!scope?.project_id && drawingInput.device_groups.length > 0,
-    staleTime: 60_000,
-    queryFn: async ({ signal }) => {
-      const draft = JSON.parse(previewKey) as {
-        group: string;
-        input: PreviewInput;
-      };
-      return unwrap(
-        await api.POST("/kickoff/interactive/network-preview", {
-          signal,
-          params: {
-            header: planningHeaders(),
-            query: { network_group: draft.group },
-          },
-          body: draft.input,
-        }),
-      );
-    },
-  });
-  const updatingRates =
-    rates.isPending && drawingInput.device_groups.length > 0;
   const capabilityRevisions =
     editing && editing !== "cabling"
       ? [
@@ -788,7 +762,12 @@ export function NetworkPlanningInputs({
       icon: Cpu,
       title: w("GPU 东西向", "GPU east–west"),
       summary: demand.compute.length
-        ? `${technology} · ${recommendationState}`
+        ? [
+            reference && effectiveCompute
+              ? computeReferenceName(reference.reference_id)
+              : recommendationState,
+            technology,
+          ].join(" · ")
         : w("尚无 GPU 计算设备组", "No GPU compute group"),
       description: w(
         "为当前网络组的 GPU 服务器和整柜系统设置计算网。",
@@ -1003,7 +982,8 @@ export function NetworkPlanningInputs({
               change({
                 ...value,
                 cable_choices: undefined,
-                optic_choices: medium === "copper" ? undefined : value.optic_choices,
+                optic_choices:
+                  medium === "copper" ? undefined : value.optic_choices,
                 site_constraints: {
                   ...value.site_constraints,
                   allowed_cable_media: medium ? [medium] : undefined,
@@ -1032,7 +1012,12 @@ export function NetworkPlanningInputs({
                 (media[0] === "copper") === (method === "dac"),
             )}
             onChange={(cabling_method) =>
-              change({ ...value, cabling_method, cable_choices: undefined, optic_choices: undefined })
+              change({
+                ...value,
+                cabling_method,
+                cable_choices: undefined,
+                optic_choices: undefined,
+              })
             }
           />
           {selectedMethod === "recommend" && (
@@ -1121,6 +1106,20 @@ export function NetworkPlanningInputs({
         </header>
         <div className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]">
           <div className="divide-y border-y">
+            {groupKeys.length > 1 && (
+              <div className="py-3">
+                <Choice
+                  label={w("当前网络组", "Current network group")}
+                  value={activeGroup}
+                  options={groupKeys.map((key) => [
+                    key,
+                    networkGroupLabel(key, w),
+                  ])}
+                  onChange={setGroup}
+                />
+              </div>
+            )}
+
             {settings.map(
               ({
                 area,
@@ -1201,28 +1200,6 @@ export function NetworkPlanningInputs({
                 </div>
               ),
             )}
-            <div className="space-y-2 py-3">
-              <Button
-                type="button"
-                className="w-full"
-                disabled={disabled || !previewInput.device_groups.length}
-                onClick={() => {
-                  setUnconfirmed(undefined);
-                  setCanvasRevision((revision) => revision + 1);
-                }}
-              >
-                <Check className="size-4" />
-                {w("确认网络设置", "Confirm network settings")}
-              </Button>
-              {staged && (
-                <p className="text-xs text-muted-foreground" aria-live="polite">
-                  {w(
-                    "有待应用到画布的修改。",
-                    "Changes are ready to apply to the canvas.",
-                  )}
-                </p>
-              )}
-            </div>
           </div>
           <div className="min-w-0 overflow-hidden rounded-xl border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
@@ -1237,21 +1214,9 @@ export function NetworkPlanningInputs({
                   )}
                 </p>
               </div>
-              {groupKeys.length > 1 && (
-                <Choice
-                  label={w("预览网络组", "Preview network group")}
-                  value={activeGroup}
-                  options={groupKeys.map((key) => [
-                    key,
-                    networkGroupLabel(key, w),
-                  ])}
-                  onChange={setGroup}
-                />
-              )}
             </div>
             <NetworkIntentCanvas
-              key={canvasRevision}
-              {...drawn}
+              {...canvas}
               linkRates={updatingRates ? undefined : rates.data}
               ratesStatus={
                 updatingRates ? "loading" : rates.isError ? "error" : "ready"

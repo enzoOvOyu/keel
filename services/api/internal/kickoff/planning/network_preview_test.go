@@ -49,3 +49,39 @@ func TestNetworkPreviewUsesEffectiveLinkRates(t *testing.T) {
 		t.Fatalf("must not borrow a leaf from another network group: %+v", got)
 	}
 }
+
+func TestNetworkPreviewUsesGeneratorChoiceAndDoesNotBorrowSwitches(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	preview := NetworkLinkPreview(in, "train", models)[0]
+	design := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
+	_, networks := ApplyReferenceRequirements(design.Input, design.Proposal, models)
+	if len(networks) != 1 || preview.EffectiveCompute == nil ||
+		preview.EffectiveCompute.ReferenceId != networks[0].ReferenceId ||
+		preview.EffectiveCompute.PatternId != networks[0].PatternId {
+		t.Fatalf("preview and generated design must choose the same reference: %+v / %+v", preview, networks)
+	}
+	choices := value(preview.ComputeArchitectures)
+	if len(choices) != 1 || choices[0].Reference.ReferenceId != "dgx-b300-spectrum" ||
+		choices[0].Technology != "roce" || choices[0].Reference.ScalableUnitSize != 64 {
+		t.Fatalf("only the Spectrum-X plan fits the selected Ethernet port templates: %+v", choices)
+	}
+	in.DeviceGroups[1].NetworkGroup = ptr("another")
+	if after := NetworkLinkPreview(in, "train", models)[0]; len(value(after.ComputeArchitectures)) != 0 {
+		t.Fatalf("must not offer a reference based on another group's switch: %+v", after)
+	}
+}
+
+func TestNetworkPreviewOffersB300XDRWithQualifiedSwitch(t *testing.T) {
+	in, models := accessInput("b300", "ib-rail-leaf-spine", 72, dgxB300Model)
+	switchRevision := value(in.DeviceGroups[1].ModelRevisionId)
+	switchModel := models[switchRevision]
+	switchModel.Specification.Extensions = ptr(map[string]interface{}{"manufacturer_part_number": "920-9B36F-00RX-8S0"})
+	models[switchRevision] = switchModel
+
+	preview := NetworkLinkPreview(in, "train", models)[0]
+	choices := value(preview.ComputeArchitectures)
+	if len(choices) != 1 || choices[0].Reference.ReferenceId != "dgx-b300-xdr" ||
+		choices[0].Technology != "infiniband" || choices[0].Reference.ScalableUnitSize != 72 {
+		t.Fatalf("the exact XDR switch and native 800G host ports must expose the XDR option: %+v", choices)
+	}
+}

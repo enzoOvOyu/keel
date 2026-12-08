@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.62.0
+  version: 1.63.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8451,6 +8451,16 @@ components:
         state:
           type: string
           enum: [compatible, endpoint_missing, rate_unknown, incompatible]
+        compute_architectures:
+          description: Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.
+          type: array
+          items: {$ref: '#/components/schemas/KickoffComputeArchitectureChoice'}
+        effective_compute:
+          description: Resolved reference and design requirements for the saved selections. Returned on compute_access only.
+          $ref: '#/components/schemas/KickoffEffectiveComputeNetwork'
+        effective_compute_requirement:
+          description: Effective compute constraints for the current selection. Returned on compute_access only.
+          $ref: '#/components/schemas/KickoffSiteNetworkRequirement'
         compatible_speeds_bps:
           description: Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
           type: array
@@ -8459,6 +8469,14 @@ components:
           description: Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
           type: array
           items: {type: integer, format: int64, minimum: 1}
+    KickoffComputeArchitectureChoice:
+      type: object
+      additionalProperties: false
+      required: [reference, pattern_id, technology]
+      properties:
+        reference: {$ref: '#/components/schemas/KickoffEngineeringReference'}
+        pattern_id: {type: string}
+        technology: {type: string, enum: [roce, infiniband]}
     KickoffPlanningMaterialDemand:
       type: object
       additionalProperties: false

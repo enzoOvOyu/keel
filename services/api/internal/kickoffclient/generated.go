@@ -571,6 +571,24 @@ func (e KickoffComputeAccessReviewNodeKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffComputeArchitectureChoiceTechnology.
+const (
+	KickoffComputeArchitectureChoiceTechnologyInfiniband KickoffComputeArchitectureChoiceTechnology = "infiniband"
+	KickoffComputeArchitectureChoiceTechnologyRoce       KickoffComputeArchitectureChoiceTechnology = "roce"
+)
+
+// Valid indicates whether the value is a known member of the KickoffComputeArchitectureChoiceTechnology enum.
+func (e KickoffComputeArchitectureChoiceTechnology) Valid() bool {
+	switch e {
+	case KickoffComputeArchitectureChoiceTechnologyInfiniband:
+		return true
+	case KickoffComputeArchitectureChoiceTechnologyRoce:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDeviceDemandActionFocus.
 const (
 	KickoffDeviceDemandActionFocusCabling      KickoffDeviceDemandActionFocus = "cabling"
@@ -4427,6 +4445,16 @@ type KickoffComputeAccessReview struct {
 // KickoffComputeAccessReviewNodeKind defines model for KickoffComputeAccessReview.NodeKind.
 type KickoffComputeAccessReviewNodeKind string
 
+// KickoffComputeArchitectureChoice defines model for KickoffComputeArchitectureChoice.
+type KickoffComputeArchitectureChoice struct {
+	PatternId  string                                     `json:"pattern_id"`
+	Reference  KickoffEngineeringReference                `json:"reference"`
+	Technology KickoffComputeArchitectureChoiceTechnology `json:"technology"`
+}
+
+// KickoffComputeArchitectureChoiceTechnology defines model for KickoffComputeArchitectureChoice.Technology.
+type KickoffComputeArchitectureChoiceTechnology string
+
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
 type KickoffComputeUnitPlan struct {
 	ComputePod        *string                   `json:"compute_pod,omitempty"`
@@ -5693,8 +5721,17 @@ type KickoffNamingInference_Value struct {
 // KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
 type KickoffNetworkLinkPreview struct {
 	// CompatibleSpeedsBps Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
-	CompatibleSpeedsBps *[]int64                      `json:"compatible_speeds_bps,omitempty"`
-	Link                KickoffNetworkLinkPreviewLink `json:"link"`
+	CompatibleSpeedsBps *[]int64 `json:"compatible_speeds_bps,omitempty"`
+
+	// ComputeArchitectures Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.
+	ComputeArchitectures *[]KickoffComputeArchitectureChoice `json:"compute_architectures,omitempty"`
+
+	// EffectiveCompute Resolved reference and design requirements for the saved selections. Returned on compute_access only.
+	EffectiveCompute *KickoffEffectiveComputeNetwork `json:"effective_compute,omitempty"`
+
+	// EffectiveComputeRequirement Effective compute constraints for the current selection. Returned on compute_access only.
+	EffectiveComputeRequirement *KickoffSiteNetworkRequirement `json:"effective_compute_requirement,omitempty"`
+	Link                        KickoffNetworkLinkPreviewLink  `json:"link"`
 
 	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
 	SpeedsBps []int64                        `json:"speeds_bps"`

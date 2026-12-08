@@ -19613,11 +19613,23 @@ export interface components {
             network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
         };
+        KickoffComputeArchitectureChoice: {
+            reference: components["schemas"]["KickoffEngineeringReference"];
+            pattern_id: string;
+            /** @enum {string} */
+            technology: "roce" | "infiniband";
+        };
         KickoffNetworkLinkPreview: {
             /** @enum {string} */
             link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
             /** @enum {string} */
             state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
+            /** @description Exact hardware-compatible reference choices for the selected group. Returned on compute_access only. */
+            compute_architectures?: components["schemas"]["KickoffComputeArchitectureChoice"][];
+            /** @description Resolved reference and design requirements for the saved selections. Returned on compute_access only. */
+            effective_compute?: components["schemas"]["KickoffEffectiveComputeNetwork"];
+            /** @description Effective compute constraints for the current selection. Returned on compute_access only. */
+            effective_compute_requirement?: components["schemas"]["KickoffSiteNetworkRequirement"];
             /** @description Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links. */
             compatible_speeds_bps?: number[];
             /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */

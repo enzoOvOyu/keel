@@ -1,6 +1,5 @@
 import { computeReferences, networkDemand } from "./network-demand";
 import {
-  clearUnsupportedComputeNetwork,
   computeSummary,
 } from "./compute-platform";
 import "./interactive-i18n";
@@ -119,9 +118,7 @@ function InteractiveProject() {
     return current && withoutDraftAccessGrouping(syncRoomPowerMembership(current, current));
   }, [selected?.input]);
   const input = useMemo(() => {
-    const current = clearUnsupportedComputeNetwork(
-      draft || savedInput || initialPlanningInput(),
-    );
+    const current = draft || savedInput || initialPlanningInput();
     return {
       ...current,
       policy: { ...initialPlanningInput().policy!, ...current.policy },
@@ -206,19 +203,13 @@ function InteractiveProject() {
       }
       return next;
     });
-  const requestedStep =
+  const step =
     params.get("step") ||
     (run.data?.state === "succeeded"
       ? "review"
       : generation
         ? "generate"
         : "input");
-  const step =
-    requestedStep === "generate" &&
-    selected &&
-    clearUnsupportedComputeNetwork(selected.input) !== selected.input
-      ? "input"
-      : requestedStep;
   const inputFocus = params.get("input_focus") as PlanningInputFocus | null;
   const inputSubject = params.get("input_subject") || undefined;
   const focusAnchor =
@@ -428,8 +419,7 @@ function InteractiveProject() {
       id &&
       selected &&
       !draft &&
-      savedInput === selected.input &&
-      clearUnsupportedComputeNetwork(selected.input) === selected.input
+      savedInput === selected.input
     ) {
       openGeneration(id, selected.input_version ?? 1);
       return;
@@ -760,7 +750,6 @@ function InteractiveProject() {
                 : undefined
             }
             value={input}
-            patterns={catalog.data?.patterns}
             references={catalog.data?.references}
             computeModels={catalog.data?.model_capabilities}
             effectiveSolution={

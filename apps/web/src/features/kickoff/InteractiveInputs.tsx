@@ -166,7 +166,6 @@ function IntervalInput({
 export function PlanningInputs({
   value,
   focus,
-  patterns,
   references,
   computeModels,
   effectiveSolution,
@@ -179,7 +178,6 @@ export function PlanningInputs({
 }: {
   value: PlanningInput;
   focus?: PlanningInputTarget;
-  patterns?: S["KickoffEngineeringPattern"][];
   references?: S["KickoffEngineeringReference"][];
   computeModels?: S["CmdbModelRevision"][];
   effectiveSolution?: S["KickoffPlanningSolution"];
@@ -1794,9 +1792,7 @@ export function PlanningInputs({
         </section>
         <NetworkPlanningInputs
           value={value}
-          patterns={patterns}
           references={references}
-          computeModels={computeModels}
           effectiveSolution={effectiveSolution}
           review={review}
           opticProfiles={

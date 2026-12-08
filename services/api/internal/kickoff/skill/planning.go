@@ -186,7 +186,7 @@ func (r *WiringProfile) Supports(platform string) bool {
 
 const HostManagementPattern = "host-management-fanout"
 const HostManagementRole = "management_switch"
-const PlanningPromptVersion = "interactive-plan-v18"
+const PlanningPromptVersion = "interactive-plan-v19"
 
 var patternPlanes = func() map[string]string {
 	out := map[string]string{}

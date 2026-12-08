@@ -39,6 +39,8 @@
 
 **生成器定版基线。** 算法 `planning-2026-12-07.1`，Kickoff OpenAPI `1.59.0`。按精确型号、网络组、接口模式和交换机选择厂商 SU。2–8 台 DGX NDR 可核算双 QM9700 的 BasePOD 接线；B300 Spectrum-X 可在同一官方 SU 下比较 64 台参考接线和 32 台工程接线块。故障规模按各方案的实际端口对计算，NVL72 计到外联计算托盘。RAGFlow 按适用产品和技术检索已发布知识包。[生成器](services/api/internal/kickoff/planning/reference_plans.go) · [逐型号 SU、接线来源与字段](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
 
+**工程输入网络选型。** Kickoff OpenAPI `1.63.0`。按当前网络组选参考架构，确认后同时应用参考、技术和模式。画布读取同一输入的后端基准匹配和实际型号线速。RAGFlow 定容和逐端口接线分专题检索，保留固定知识包、片段位置与引用。B300 的 Spectrum-X 与 XDR 候选按型号和交换机能力匹配。定向回归覆盖两种参考及组间隔离，B300 草稿 `ba6245ec` 已在独立后端核对确认与画布请求。Rubin 公开 Enterprise 参考与 NCP Octal-Plane 有各自的部署和接线语义。当前尚需发布 Rubin 的对应柜／托盘／交换机与分支物料，核定相应参考来源并实现八平面及 Shuffle 实际端接求解。 [选型与消费契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
+
 **工程输入光模块选型。** 设备需求核查按本期端口组复用生成器的双端匹配；线缆设置可指定已发布模块或恢复自动选型。QM9700 的 32 个数据笼口、DGX B200 的计算笼口已有独立型号修订。旧绑定核查后可由用户切换。[型号发布记录](keel-v2-master-spec/04-cmdb/catalog-seed/ndr-cage-optics-publication.json) · [核查实现](services/api/internal/kickoff/planning/optic_review.go)
 
 **存储接入与方案续写。** 存储组未指定独立对端数时按客户组所选型号、端口用途、线速与接法计算。GB300 单托盘只有一个符合条件的存储口时默认单对端，显式双对端按两条独立路径核查。已确认方案入库失败可在原批次重试。B300 大型项目的 200 台待写设备已全部完成，固定 Revision 为 `ed69acc7-5722-4806-9172-e1496fea7614`，含 9,444 条规划端接。[型号规则](services/api/internal/kickoff/planning/site.go) · [批次续写](services/api/internal/kickoff/planning_confirmation.go)

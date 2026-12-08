@@ -22,26 +22,6 @@ export type ComputePlatform = (typeof computePlatforms)[number];
 export const platformName = (p: string) =>
   p === "gb200" || p === "gb300" ? `${p.toUpperCase()} NVL72` : p.toUpperCase();
 export const rackScale = (p?: string) => p === "gb200" || p === "gb300";
-export function hasB300Compute(input: Input) {
-  return (
-    input.equipment_profiles.includes("b300") ||
-    input.device_groups.some(
-      (group) => isComputeGroup(group) && group.platform === "b300",
-    )
-  );
-}
-export function clearUnsupportedComputeNetwork(input: Input): Input {
-  if (!hasB300Compute(input)) return input;
-  if (input.network_technology === "infiniband")
-    return {
-      ...input,
-      network_technology: "recommend",
-      compute_pattern: undefined,
-    };
-  if (input.compute_pattern === "ib-rail-leaf-spine")
-    return { ...input, compute_pattern: undefined };
-  return input;
-}
 export function computeProfiles(input: Input): Input {
   const groups = input.device_groups.filter(isComputeGroup);
   const profiles = [

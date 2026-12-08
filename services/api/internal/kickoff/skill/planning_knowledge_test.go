@@ -254,7 +254,7 @@ func TestPlanningRetrievalKeepsEachReviewedReferenceInScope(t *testing.T) {
 		}}, nil
 	})}
 	audit := runner.addPlanningRAGFlow(context.Background(), &in, []string{"gb200", "gb300"}, sources, &state)
-	if audit.Status != "retrieved" || len(audit.RelatedResults) != 1 || len(audit.Injected) != 2 {
+	if audit.Status != "retrieved" || len(audit.RelatedResults) != 3 || len(audit.Injected) != 2 {
 		t.Fatalf("unexpected lookup outcome: %+v", audit)
 	}
 	var refs []uuid.UUID

@@ -410,6 +410,10 @@ Kickoff 1.42.0 使用已选设备及其型号能力进行交换机定容、端�
 
 Kickoff `1.58.0` 按本期服务器型号修订、服务器或整柜形态、网络组、计算网络技术、端口模式及已选交换机匹配 NVIDIA 参考架构。RAGFlow 在草稿绑定的已发布知识包中按适用参考分别检索。AI 可引用获准章节；SU 大小与物理端口配对由版本化规则决定。缺少型号能力、物料或来源支持时保留对应核查结果。
 
+Kickoff `1.63.0` 的 `network-preview` 保留原链路数组。在 `compute_access` 增量返回 `compute_architectures`、`effective_compute` 和 `effective_compute_requirement`。候选与生成器共用型号、端口模式和同组计算交换机的匹配规则。预览使用实际设备数量与生成器基准选项；线速仍表示目录中两端能力。选中候选后，只有确认才将参考 ID、技术和模式一起写入本组工程输入草稿。规划结果继续通过生成版本和选中方案写入固定 CMDB Revision。Fabric 消费固定发布。
+
+规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
+
 | 设备与计算网络 | 官方 SU | 接线与核查口径 |
 |---|---|---|
 | DGX H100、H200、B200 SuperPOD · NDR | 32 台服务器 | 每节点八条计算 Rail。规划有 UFM 时按其实际端口占用核算。[H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [H200](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html) · [B200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/abstract.html) |

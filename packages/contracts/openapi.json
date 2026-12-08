@@ -94276,6 +94276,30 @@
           }
         }
       },
+      "KickoffComputeArchitectureChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "pattern_id",
+          "technology"
+        ],
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/KickoffEngineeringReference"
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "roce",
+              "infiniband"
+            ]
+          }
+        }
+      },
       "KickoffNetworkLinkPreview": {
         "type": "object",
         "additionalProperties": false,
@@ -94307,6 +94331,21 @@
               "rate_unknown",
               "incompatible"
             ]
+          },
+          "compute_architectures": {
+            "description": "Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
+            }
+          },
+          "effective_compute": {
+            "description": "Resolved reference and design requirements for the saved selections. Returned on compute_access only.",
+            "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+          },
+          "effective_compute_requirement": {
+            "description": "Effective compute constraints for the current selection. Returned on compute_access only.",
+            "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
           },
           "compatible_speeds_bps": {
             "description": "Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.",

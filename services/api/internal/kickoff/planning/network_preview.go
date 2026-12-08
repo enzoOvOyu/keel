@@ -23,7 +23,7 @@ func (p *previewPool) add(ports []cm.CmdbPortTemplate) {
 // endpoint capabilities, before any port reservation, placement or cable matching.
 func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
 	var compute, leaves, spines, cores, managed, managementSwitches, storageHosts, storageSystems, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
-	input, rule := previewGroupInput(in, group, models)
+	input, rule, networks := previewGroupInput(in, group, models)
 	modes := siteStorageModes(input.SiteConstraints)
 	mode := modes[group]
 	if len(modes) == 0 && value(in.IncludeStorage) {
@@ -116,6 +116,17 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		previewRates("compute_uplink", leaves, spines, technology, false),
 		previewRates("management_access", managed, managementSwitches, "ethernet", true),
 	}
+	if len(networks) > 0 {
+		out[0].EffectiveCompute = &networks[0]
+		if req, ok := networkRequirements(input.SiteConstraints)[networkRequirementKey{group, "compute"}]; ok {
+			out[0].EffectiveComputeRequirement = &req
+		}
+	}
+	choices := previewComputeArchitectures(in, group, models)
+	if len(choices) > 0 {
+		out[0].ComputeArchitectures = &choices
+	}
+
 	if cores.models > 0 {
 		out = append(out, previewRates("compute_core_uplink", spines, cores, technology, false))
 	}
@@ -137,25 +148,67 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	return out
 }
 
-func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, *skill.WiringProfile) {
+func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, *skill.WiringProfile, []c.KickoffEffectiveComputeNetwork) {
 	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(device c.KickoffInteractiveDeviceGroup) bool {
 		return value(device.NetworkGroup) != group || device.Quantity < 1
 	})
-	proposal := RecommendComputeProposal(in, models)
-	resolved, networks := ApplyReferenceRequirements(in, proposal, models)
+	design := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
+	proposal := design.Proposal
+	resolved, networks := ApplyReferenceRequirements(design.Input, proposal, models)
 	if len(networks) == 0 {
 		req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 		if req.ComputeTechnology != nil {
 			resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
 		}
-		return resolved, nil
+		return resolved, nil, nil
 	}
 	pattern := c.KickoffInteractiveInputComputePattern(networks[0].PatternId)
 	resolved.ComputePattern = &pattern
 	resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(networks[0].Technology)
 	result, _ := ApplyProposalModes(resolved, proposal, models)
 	rule, _ := referenceForGroups(proposal, result.DeviceGroups, models)
-	return result, rule
+	return result, rule, networks
+}
+
+// Use the generator's exact host and switch matching when presenting alternatives.
+// The current selection constrains generation, while this list allows replacing it.
+func previewComputeArchitectures(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
+	var hosts []c.KickoffInteractiveDeviceGroup
+	for _, device := range in.DeviceGroups {
+		if value(device.NetworkGroup) == group && device.Quantity > 0 &&
+			(device.AssetType == "server" || device.AssetType == "rack_scale_system") &&
+			usesGPUFabric(device.AssetType, hostPlanningRole(device)) {
+			hosts = append(hosts, device)
+		}
+	}
+	if len(hosts) == 0 {
+		return nil
+	}
+	in.NetworkTechnology, in.ComputePattern = "recommend", nil
+	if in.SiteConstraints != nil {
+		site := *in.SiteConstraints
+		requirements := slices.Clone(value(site.NetworkRequirements))
+		for i := range requirements {
+			req := &requirements[i]
+			if req.NetworkGroup == group && req.Plane == c.KickoffRequirementCompute {
+				req.ComputeReference, req.ComputePattern, req.ComputeTechnology = nil, nil, nil
+			}
+		}
+		site.NetworkRequirements = &requirements
+		in.SiteConstraints = &site
+	}
+	var choices []c.KickoffComputeArchitectureChoice
+	for _, ref := range exactSUReferences(in, models, group, hosts, skill.EngineeringCatalog()) {
+		pattern := value(ref.RecommendedComputePattern)
+		technology := c.KickoffComputeArchitectureChoiceTechnology("roce")
+		if pattern == "ib-rail-leaf-spine" {
+			technology = "infiniband"
+		}
+		choices = append(choices, c.KickoffComputeArchitectureChoice{
+			Reference: ref, PatternId: pattern, Technology: technology,
+		})
+	}
+	return choices
 }
 
 func previewStorageRates(link c.KickoffNetworkLinkPreviewLink, host, switches previewPool, intent *c.StorageNetworkIntent) c.KickoffNetworkLinkPreview {

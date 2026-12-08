@@ -142,9 +142,8 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			}
 		}
 	}
-	if len(reviewRefs) > 0 {
-		topics["compute_wiring"] = `"rail optimized" OR "rail-optimized" OR "inter-switch" OR "switch ISL" OR "rails per leaf" OR "twin-planar"`
-	}
+	topics["compute_wiring"] = `"port mapping" OR "rails per leaf" OR "twin-planar" OR "breakout" OR "shuffle"`
+	topics["compute_uplinks"] = `"uplinks per leaf" OR "inter-switch" OR "switch ISL" OR "non-blocking" OR "oversubscription"`
 	topics["ports"] = `ports OR interfaces OR breakout OR transceiver OR ConnectX OR BlueField`
 	for topic := range topics {
 		state.Topics = append(state.Topics, topic)
@@ -464,6 +463,8 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	type search struct {
 		query ragflow.Query
 		ref   string
+		topic string
+		terms []string
 	}
 	var searches []search
 	for _, ref := range state.Catalog.References {
@@ -499,7 +500,13 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				}
 			}
 		}
-		searches = append(searches, search{query: targeted, ref: ref.ReferenceId})
+		searches = append(searches, search{query: targeted, ref: ref.ReferenceId, topic: "scale_out",
+			terms: []string{"component counts", "scalable unit", "uplinks per leaf"}})
+		wiring := targeted
+		wiring.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
+			" compute fabric port-pair and cabling tables with figure captions and notes; NIC or tray port to cage and breakout lane; Rail, plane and Leaf mapping; passive shuffle if present; Leaf to Spine uplink port and line rate"
+		searches = append(searches, search{query: wiring, ref: ref.ReferenceId, topic: "compute_wiring",
+			terms: []string{"port mapping", "cabling", "shuffle", "breakout", "rail"}})
 		if basepod, _ := in.Context["basepod_wiring_refs"].([]string); slices.Contains(basepod, ref.ReferenceId) {
 			var sourceID uuid.UUID
 			for id, source := range sources {
@@ -511,7 +518,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				supplement := targeted
 				supplement.SourceRevision = sourceID
 				supplement.Question = "DGX BasePOD NDR400 2 to 8 systems dual QM9700 four host ports per switch switch ISL cabling table"
-				searches = append(searches, search{query: supplement, ref: ref.ReferenceId})
+				searches = append(searches, search{query: supplement, ref: ref.ReferenceId, topic: "basepod_wiring", terms: []string{"ISL", "cabling"}})
 			}
 		}
 	}
@@ -524,16 +531,30 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		err    error
 	}
 	results := make([]chan receipt, len(searches))
+	slots := make(chan struct{}, 4)
 	for i, request := range searches {
 		results[i] = make(chan receipt, 1)
 		go func(request search, done chan receipt) {
+			select {
+			case slots <- struct{}{}:
+				defer func() { <-slots }()
+			case <-ctx.Done():
+				done <- receipt{err: ctx.Err()}
+				return
+			}
 			result, err := r.Retriever.Retrieve(ctx, request.query)
 			done <- receipt{result, err}
 		}(request, results[i])
 	}
-	seen := map[uuid.UUID]bool{}
+	type includedExcerpt struct {
+		ref  uuid.UUID
+		text string
+	}
+	seen := map[[4]string]includedExcerpt{}
+	remaining := 16000
 	failed := 0
 	for i, request := range searches {
+		requestBudget := remaining / (len(searches) - i)
 		response := <-results[i]
 		if response.err != nil {
 			failed++
@@ -553,14 +574,28 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				audit.Rejected["source_revision_outside_pack"]++
 				continue
 			}
-			chunkRef := retrievalReference(result.ID, chunk)
-			if seen[chunkRef] {
+			key := [4]string{id.String(), chunk.DatasetID, chunk.DocumentID, chunk.ID}
+			prior := seen[key]
+			chunkRef := prior.ref
+			text := redact(chunk.Text)
+			lower := strings.ToLower(text)
+			anchor := ""
+			for _, term := range request.terms {
+				if strings.Contains(lower, strings.ToLower(term)) {
+					anchor = term
+					break
+				}
+			}
+			text, start, end := documentKnowledgeExcerpt(text, anchor, min(2600, requestBudget))
+			if text == "" && chunkRef == uuid.Nil {
+				audit.Rejected["empty_excerpt_or_budget"]++
 				continue
 			}
-			text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1000)
-			if text == "" {
-				audit.Rejected["empty_excerpt"]++
-				continue
+			duplicate := chunkRef != uuid.Nil
+			if duplicate {
+				text = prior.text
+			} else {
+				chunkRef = retrievalReference(result.ID, chunk)
 			}
 			// BasePOD proves the supplemental wiring only; it cannot vouch for a SuperPOD SU size.
 			basepodRefs, _ := in.Context["basepod_wiring_refs"].([]string)
@@ -570,7 +605,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 					continue
 				}
 				if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return planningReferenceExcerpt(v, source.URL, text) }) {
-					state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
+					if !slices.Contains(state.Support[ref.ReferenceId], chunkRef) {
+						state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
+					}
 					use = true
 				}
 			}
@@ -578,12 +615,19 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				audit.Rejected["reference_scope_mismatch"]++
 				continue
 			}
-			seen[chunkRef] = true
+			if duplicate {
+				continue
+			}
+			seen[key] = includedExcerpt{ref: chunkRef, text: text}
+			used := len([]rune(text))
+			remaining -= used
+			requestBudget -= used
 			in.Evidence = append(in.Evidence, Evidence{
 				ID: chunkRef, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text,
 				Locator: map[string]any{"origin": "ragflow", "source_revision_id": id, "canonical_url": source.URL,
 					"title": source.Title, "applicability": source.Applicability, "knowledge_version": result.KnowledgeVersion,
-					"retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID},
+					"retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID,
+					"topic": request.topic, "positions": chunk.Positions, "excerpt_start_rune": start, "excerpt_end_rune": end},
 			})
 			audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: chunkRef, ChunkID: chunk.ID, Text: text})
 		}
