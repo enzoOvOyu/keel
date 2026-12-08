@@ -66,6 +66,7 @@ export type NetworkWords = (zh: string, en: string) => string;
 export function isNetworkHost(g: Group) {
   return [
     "server",
+    "management_server",
     "rack_scale_system",
     "storage",
     "storage_appliance",
@@ -108,8 +109,9 @@ export function networkDemand(groups: Group[]) {
   const switches = groups.filter((g) => g.asset_type === "switch");
   const hosts = groups.filter(isNetworkHost);
   const accessHost = (g: Group) =>
+    g.asset_type === "management_server" ||
     g.asset_type.startsWith("storage") ||
-    (g.role
+    (g.role && g.role !== "unassigned"
       ? [
           "cpu_compute",
           "cpu_server",

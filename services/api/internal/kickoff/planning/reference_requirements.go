@@ -13,6 +13,7 @@ import (
 // Retain the effective network selection for each resolved group. Only matched
 // references provide reference-specific targets.
 func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffEffectiveComputeNetwork) {
+	in = ResolveAccessArchitecture(in, models)
 	proposal = ApplyNetworkIntent(in, proposal)
 	requirements := networkRequirements(in.SiteConstraints)
 	site := value(in.SiteConstraints)

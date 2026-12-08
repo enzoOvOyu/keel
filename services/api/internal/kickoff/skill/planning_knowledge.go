@@ -275,6 +275,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	if err != nil {
 		return state, err
 	}
+	queries = append(queries, accessKnowledgeQueries(*in, sources)...)
 	chunks, err := r.Knowledge.PlanningSearch(ctx, *in.PackRevision, queries)
 	if err != nil {
 		return state, err
@@ -379,6 +380,32 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 		for _, evidence := range storageEvidence.evidence {
 			evidence.PackRevision = *in.PackRevision
 			in.Evidence = append(in.Evidence, evidence)
+		}
+	}
+	// Reserve evidence for each access design even when no GPU reference matched.
+	for _, chunk := range chunks {
+		if chunk.Topic != HostAccessTopic && chunk.Topic != StorageAccessTopic || documentPageMarker.MatchString(strings.TrimSpace(chunk.Text)) {
+			continue
+		}
+		text, start, end := documentKnowledgeExcerpt(chunk.Text, "", 900)
+		if text == "" {
+			continue
+		}
+		item := Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text,
+			Locator: map[string]any{"source_revision_id": chunk.SourceRevisionId, "page": chunk.Page, "section": chunk.Section,
+				"canonical_url": chunk.CanonicalURL, "title": chunk.Title, "topic": chunk.Topic,
+				"content_hash": chunk.ContentHash, "excerpt_start_rune": start, "excerpt_end_rune": end}}
+		if index := slices.IndexFunc(in.Evidence, func(previous Evidence) bool { return previous.ID == item.ID }); index >= 0 {
+			in.Evidence[index].Locator[chunk.Topic] = true
+		} else {
+			in.Evidence = append(in.Evidence, item)
+			if state.Retrieval == nil {
+				state.Retrieval = &RetrievalEvidence{Profiles: platforms, Status: "published_pack"}
+			}
+			state.Retrieval.ApprovedPack = append(state.Retrieval.ApprovedPack, RegionKnowledge{
+				Ref: chunk.ChunkId, ChunkID: chunk.ChunkId.String(), DocumentID: chunk.SourceRevisionId.String(),
+				Title: chunk.Title, Version: chunk.DocumentVersion, SourceURL: chunk.CanonicalURL,
+			})
 		}
 	}
 	// Missing knowledge is a scoped planning gap, not a new adoption/CMDB gate.

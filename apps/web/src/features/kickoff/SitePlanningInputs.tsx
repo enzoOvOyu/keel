@@ -250,11 +250,12 @@ export function StorageRequirements({
   effective?: S["KickoffSiteStorageGroup"];
 }) {
   const site = value.site_constraints ?? {};
-  const existing = site.storage_groups?.find(
+  const explicit = site.storage_groups?.find(
     (item) => item.network_group === key,
   );
+  const existing = explicit ?? effective;
   const peerHelpId = useId();
-  const mode = storageMode(value, key);
+  const mode = existing?.mode ?? storageMode(value, key);
   const update = (patch: Partial<S["KickoffSiteStorageGroup"]>) => {
     const rows = (site.storage_groups ?? []).filter(
       (item) => item.network_group !== key,
@@ -308,6 +309,11 @@ export function StorageRequirements({
 
   return (
     <section className="space-y-3">
+      {!explicit && effective && (
+        <p className="text-sm text-muted-foreground">
+          {w("已按本组设备和兼容端口自动选型。", "Selected automatically from this group's devices and compatible ports.")}
+        </p>
+      )}
       <PlanningChoices
         label={w("存储接入", "Storage access")}
         value={mode}
@@ -328,17 +334,15 @@ export function StorageRequirements({
       />
       {mode === "dedicated" && (
         <div className="space-y-3">
-          <PlanningChoices
-            label={w("存储方案", "Storage solution")}
-            value={existing?.intent?.solution ?? ""}
-            options={Object.entries(storageSolutions).map(([key, entry]) => [
-              key as StorageIntent["solution"],
-              w(entry.label, entry.english),
-            ])}
-            onChange={(solution) =>
-              update({ intent: defaultStorageIntent(solution || undefined) })
-            }
-          />
+          {existing?.intent && (
+            <div className="space-y-1 text-sm">
+              <p className="text-muted-foreground">{w("存储方案", "Storage solution")}</p>
+              <p className="font-medium">{w(
+                storageSolutions[existing.intent.solution].label,
+                storageSolutions[existing.intent.solution].english,
+              )}</p>
+            </div>
+          )}
           <PlanningChoices
             label={w("存储网络技术", "Storage transport")}
             value={existing?.intent?.transport ?? ""}

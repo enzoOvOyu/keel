@@ -184,7 +184,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, rev
 		notes = *input.CustomerNotes
 	}
 	siteNotes := append(append([]string(nil), input.Constraints...), notes...)
-	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": RequestedOOB(input), "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": RequestedStorage(input), "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": RequestedOOB(input), "include_host_management": HasHostAccessDemand(input.DeviceGroups), "include_storage": RequestedStorage(input), "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {
@@ -237,6 +237,22 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 		}
 	}
 	return "unassigned"
+}
+
+// A CPU or management BOM can request access architecture before its switch BOM arrives.
+func HasHostAccessDemand(groups []c.KickoffInteractiveDeviceGroup) bool {
+	return HasManagementSwitch(groups) || slices.ContainsFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
+		if g.Quantity < 1 || g.AssetType == "switch" {
+			return false
+		}
+		if g.AssetType == "management_server" {
+			return true
+		}
+		if g.Role != nil && *g.Role != "" && *g.Role != "unassigned" {
+			return *g.Role == "cpu_compute" || *g.Role == "cpu_server" || *g.Role == "management_server"
+		}
+		return g.Purpose == "cpu_compute" || g.Purpose == "management"
+	})
 }
 
 func HasManagementSwitch(groups []c.KickoffInteractiveDeviceGroup) bool {

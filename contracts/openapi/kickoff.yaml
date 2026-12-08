@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.67.0
+  version: 1.68.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8481,6 +8481,13 @@ components:
         effective_compute_requirement:
           description: Effective compute constraints for the current selection. Returned on compute_access only.
           $ref: '#/components/schemas/KickoffSiteNetworkRequirement'
+        effective_storage_requirement:
+          description: Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override.
+          $ref: '#/components/schemas/KickoffSiteStorageGroup'
+        architecture_evidence:
+          description: Published architecture evidence for this access network.
+          type: array
+          items: {$ref: '#/components/schemas/KickoffArchitectureEvidence'}
         compatible_speeds_bps:
           description: Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
           type: array

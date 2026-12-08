@@ -1,0 +1,52 @@
+package skill
+
+import (
+	"slices"
+	"strings"
+
+	"keel/services/api/internal/kickoff/knowledge"
+)
+
+const (
+	HostAccessTopic     = "host_access_architecture"
+	StorageAccessTopic  = "storage_access_architecture"
+	b300NetworkDocument = "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html"
+	basepodDeployPath   = "https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/"
+)
+
+func accessKnowledgeTopics(in Input) (management, storage bool) {
+	input, _ := in.Context["input"].(map[string]any)
+	management, _ = input["include_host_management"].(bool)
+	scope, _ := input["site_scope"].(map[string]any)
+	_, storage = scope["storage_groups"]
+	return
+}
+
+// Published CPU and storage evidence also applies to recommendations without
+// a GPU compute reference. Model ports provide the project-specific counts.
+func accessKnowledgeQueries(in Input, sources []knowledge.PlanningSource) []knowledge.PlanningQuery {
+	management, storage := accessKnowledgeTopics(in)
+	var out []knowledge.PlanningQuery
+	for _, source := range sources {
+		b300 := sameReferenceDocument(b300NetworkDocument, source.URL)
+		basepod := strings.HasPrefix(source.URL, basepodDeployPath) &&
+			(strings.HasSuffix(source.URL, "/network-overview.html") || strings.HasSuffix(source.URL, "/DG11192005-Deployment-Guide.pdf"))
+		if management && (b300 || basepod) {
+			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: HostAccessTopic,
+				Query: `"in-band management" OR "in-band network" OR "bonded interface" OR "control plane" OR "multi-chassis link aggregation"`})
+		}
+		if storage && (b300 || basepod) {
+			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: StorageAccessTopic,
+				Query: `"dedicated storage" OR "storage fabric" OR "storage ethernet networks" OR "NFS storage"`})
+		}
+	}
+	return out
+}
+
+func AccessKnowledgeMatches(topic string, item Evidence) bool {
+	if !item.Approved {
+		return false
+	}
+	return slices.Contains([]string{HostAccessTopic, StorageAccessTopic, "dedicated_storage"}, topic) &&
+		(item.Locator["topic"] == topic || item.Locator[topic] == true)
+}

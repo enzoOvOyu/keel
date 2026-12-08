@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-08.3"
+const Version = "planning-2026-12-08.4"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -448,6 +448,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
 	out := Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
+	in = ResolveAccessArchitecture(in, models)
 	proposal = ApplyNetworkIntent(in, proposal)
 	in.SiteConstraints = officialAccessGroups(in, proposal, models)
 	policy := Policy(in)

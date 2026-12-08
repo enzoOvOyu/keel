@@ -34,6 +34,7 @@ func DeviceDemandReview(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cm
 }
 
 func ReviewDeviceDemandWithMaterials(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string, materials []cm.CmdbModelRevision, kinds ModelKinds) c.KickoffDeviceDemandCheck {
+	in = ResolveAccessArchitecture(in, models)
 	in = WithoutDraftAccessGrouping(in)
 	result := c.KickoffDeviceDemandCheck{}
 	local := func(zh, en string) string {

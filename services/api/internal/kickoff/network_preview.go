@@ -74,18 +74,34 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
 		return nil
 	}
+	input = planning.ResolveAccessArchitecture(input, models)
 	links := planning.ArchitecturePreview(input, group, models)
-	if links[0].ComputeArchitectures != nil && s.SkillEnabled && s.Skill != nil {
-		if err := s.previewArchitectureEvidence(r, project, group, input, models, links[0].ComputeArchitectures); err != nil {
+	input.DeviceGroups = slices.DeleteFunc(slices.Clone(input.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
+		return deref(g.NetworkGroup) != group
+	})
+	if input.SiteConstraints != nil {
+		site := *input.SiteConstraints
+		storage := slices.DeleteFunc(slices.Clone(deref(site.StorageGroups)), func(plan c.KickoffSiteStorageGroup) bool {
+			return plan.NetworkGroup != group || plan.Mode == "none"
+		})
+		site.StorageGroups = nil
+		if len(storage) > 0 {
+			site.StorageGroups = &storage
+		}
+		input.SiteConstraints = &site
+	}
+	if s.SkillEnabled && s.Skill != nil && (links[0].ComputeArchitectures != nil ||
+		skill.HasHostAccessDemand(input.DeviceGroups) || len(deref(deref(input.SiteConstraints).StorageGroups)) > 0) {
+		if err := s.previewArchitectureEvidence(r, project, group, input, models, links); err != nil {
 			return err
 		}
-		links[0].RecommendedArchitectureId = (*links[0].ComputeArchitectures)[0].ArchitectureId
 	}
 	iam.JSON(w, http.StatusOK, links)
 	return nil
 }
 
-func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID, group string, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, choices *[]c.KickoffComputeArchitectureChoice) error {
+func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID, group string, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, links []c.KickoffNetworkLinkPreview) error {
+	choices := deref(links[0].ComputeArchitectures)
 	var pack *uuid.UUID
 	actor := iam.Current(r)
 	if raw := r.URL.Query().Get("plan_id"); raw != "" {
@@ -106,7 +122,7 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 		return err
 	}
 	var networks []c.KickoffEffectiveComputeNetwork
-	for _, choice := range *choices {
+	for _, choice := range choices {
 		networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: choice.Reference.ReferenceId,
 			PatternId: choice.PatternId, Technology: c.KickoffEffectiveComputeNetworkTechnology(choice.Technology)})
 	}
@@ -121,42 +137,21 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 	evidence, _, _, _ := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
 		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
 	}, networks)
-	for i := range *choices {
-		choice := &(*choices)[i]
+	for i := range choices {
+		choice := &choices[i]
 		for _, item := range evidence {
 			if !skill.EvidenceMatchesReference(choice.Reference, item) {
 				continue
 			}
-			id, err := uuid.Parse(fmt.Sprint(item.Locator["source_revision_id"]))
-			if err != nil {
-				continue
-			}
-			if choice.Evidence == nil {
-				choice.Evidence = new([]c.KickoffArchitectureEvidence)
-			}
-			runes := []rune(item.Text)
-			entry := c.KickoffArchitectureEvidence{Excerpt: string(runes[:min(300, len(runes))]), SourceRevisionId: id}
-			entry.Title, _ = item.Locator["title"].(string)
-			entry.Section, _ = item.Locator["section"].(*string)
-			if page, ok := item.Locator["page"].(*int); ok && page != nil {
-				label := fmt.Sprint(*page)
-				entry.Page = &label
-			}
-			if slices.ContainsFunc(*choice.Evidence, func(previous c.KickoffArchitectureEvidence) bool {
-				return previous.SourceRevisionId == entry.SourceRevisionId &&
-					deref(previous.Page) == deref(entry.Page) && deref(previous.Section) == deref(entry.Section)
-			}) {
-				continue
-			}
-			*choice.Evidence = append(*choice.Evidence, entry)
-			if len(*choice.Evidence) >= 2 {
+			addArchitectureEvidence(&choice.Evidence, item)
+			if len(deref(choice.Evidence)) >= 2 {
 				break
 			}
 		}
 	}
 	// The catalog preference remains first among equally documented options.
 	// Retrieved evidence only promotes an otherwise equally feasible choice.
-	slices.SortStableFunc(*choices, func(a, b c.KickoffComputeArchitectureChoice) int {
+	slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
 		if deref(a.Feasible) != deref(b.Feasible) {
 			if deref(a.Feasible) {
 				return -1
@@ -173,5 +168,56 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 		}
 		return 0
 	})
+	if len(choices) > 0 {
+		links[0].RecommendedArchitectureId = choices[0].ArchitectureId
+	}
+	for i := range links {
+		link := &links[i]
+		switch link.Link {
+		case "management_access":
+			for _, item := range evidence {
+				if skill.AccessKnowledgeMatches(skill.HostAccessTopic, item) {
+					addArchitectureEvidence(&link.ArchitectureEvidence, item)
+				}
+				if len(deref(link.ArchitectureEvidence)) >= 2 {
+					break
+				}
+			}
+		case "storage_access", "storage_appliance_access", "storage_converged":
+			for _, item := range evidence {
+				if skill.AccessKnowledgeMatches(skill.StorageAccessTopic, item) ||
+					link.EffectiveStorageRequirement != nil && link.EffectiveStorageRequirement.Intent != nil &&
+						skill.AccessKnowledgeMatches("dedicated_storage", item) {
+					addArchitectureEvidence(&link.ArchitectureEvidence, item)
+				}
+				if len(deref(link.ArchitectureEvidence)) >= 3 {
+					break
+				}
+			}
+		}
+	}
 	return nil
+}
+
+func addArchitectureEvidence(out **[]c.KickoffArchitectureEvidence, item skill.Evidence) {
+	id, err := uuid.Parse(fmt.Sprint(item.Locator["source_revision_id"]))
+	if err != nil {
+		return
+	}
+	runes := []rune(item.Text)
+	entry := c.KickoffArchitectureEvidence{Excerpt: string(runes[:min(300, len(runes))]), SourceRevisionId: id}
+	entry.Title, _ = item.Locator["title"].(string)
+	entry.Section, _ = item.Locator["section"].(*string)
+	if page, ok := item.Locator["page"].(*int); ok && page != nil {
+		label := fmt.Sprint(*page)
+		entry.Page = &label
+	}
+	if slices.ContainsFunc(deref(*out), func(previous c.KickoffArchitectureEvidence) bool {
+		return previous.SourceRevisionId == entry.SourceRevisionId &&
+			deref(previous.Page) == deref(entry.Page) && deref(previous.Section) == deref(entry.Section)
+	}) {
+		return
+	}
+	entries := append(deref(*out), entry)
+	*out = &entries
 }

@@ -525,6 +525,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			models[id] = m
 		}
 	}
+	input = planning.ResolveAccessArchitecture(input, models)
 	// Model matches feed the exact same Skill input, without changing the immutable user snapshot.
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e

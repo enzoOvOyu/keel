@@ -749,15 +749,24 @@ export function NetworkPlanningInputs({
   ]
     .filter(Boolean)
     .join(" · ");
-  const mode = storageMode(value, activeGroup);
+  const explicitStorage = value.site_constraints?.storage_groups?.find((row) => row.network_group === activeGroup);
+  const storagePreview = rates.data?.find((link) => link.effective_storage_requirement);
+  const storagePlan = explicitStorage ?? storagePreview?.effective_storage_requirement;
+  const storageInput = storagePlan && !explicitStorage
+    ? { ...value, site_constraints: {
+        ...value.site_constraints,
+        storage_groups: [...(value.site_constraints?.storage_groups ?? []), storagePlan],
+      } }
+    : value;
+  const mode = storageMode(storageInput, activeGroup);
   const storageLabel = {
     none: w("未规划存储接入", "No storage access"),
     dedicated: w("独立存储网", "Dedicated storage"),
     converged: w("存储与带内共网", "Converged storage"),
   }[mode];
-  const storageIntent = value.site_constraints?.storage_groups?.find(
-    (row) => row.network_group === activeGroup && row.mode === "dedicated",
-  )?.intent;
+  const storageIntent = storagePlan?.intent;
+  const accessPreview = rates.data?.find((link) => link.link === "management_access");
+  const accessSpeeds = accessPreview?.speeds_bps.map((rate) => `${rate / 1e9} Gbps`).join(" / ");
   const storageSummary = storageIntent
     ? [
         w(
@@ -782,7 +791,7 @@ export function NetworkPlanningInputs({
     ],
   };
   const canvas = {
-    input: value,
+    input: storageInput,
     group: activeGroup,
     demand: canvasDemand,
     computePattern: computePattern === "ethernet-octal-plane"
@@ -902,10 +911,10 @@ export function NetworkPlanningInputs({
       icon: Server,
       title: w("CPU 与带内管理", "CPU and in-band management"),
       summary: demand.management.length
-        ? w(
+        ? [w(
             `${deviceCount(demand.management)} 台带内交换机`,
             `${deviceCount(demand.management)} in-band switches`,
-          )
+          ), accessSpeeds].filter(Boolean).join(" · ")
         : w("尚无带内交换机", "No in-band switches"),
       description: w(
         `当前网络组：${networkName}。主机和交换机沿用设备需求中的用途及数量。`,
@@ -913,6 +922,16 @@ export function NetworkPlanningInputs({
       ),
       content: (
         <>
+          {demand.access.length > 0 && accessPreview && accessPreview.state !== "compatible" && (
+            <p className="text-sm text-warning">
+              {accessPreview.state === "endpoint_missing"
+                ? w("请在设备需求补充带内交换机。", "Add an in-band switch in Device Demand.")
+                : w("请核对服务器和带内交换机型号的端口、介质及线速。", "Check the ports, media and rates of the server and in-band switch models.")}
+            </p>
+          )}
+          {[...new Set(accessPreview?.architecture_evidence?.map((item) => item.title))].map((title) => (
+            <p key={title} className="text-xs text-muted-foreground">{title}</p>
+          ))}
           {demand.management.length > 0 &&
             reuse(
               "management",
@@ -947,13 +966,20 @@ export function NetworkPlanningInputs({
                   w={w}
                   networkGroup={activeGroup}
                   linkRates={updatingRates ? undefined : visibleRates}
-                  effective={effective?.effective_storage_requirements?.find(
-                    (item) => item.network_group === activeGroup,
-                  )}
+                  effective={storagePreview?.effective_storage_requirement ??
+                    (explicitStorage ? effective?.effective_storage_requirements?.find((item) => item.network_group === activeGroup) : undefined)}
                   hasHosts={
                     demand.hosts.length > 0 || demand.storage.length > 0
                   }
                 />
+                {storagePlan?.mode === "dedicated" && !storagePlan.intent && (
+                  <p className="text-sm text-warning">
+                    {w("本组尚未找到兼容的存储端点及线速，请核对已选设备和端口模式。", "No compatible storage endpoints and rates were found for this group. Check the selected devices and port modes.")}
+                  </p>
+                )}
+                {[...new Set(storagePreview?.architecture_evidence?.map((item) => item.title))].map((title) => (
+                  <p key={title} className="text-xs text-muted-foreground">{title}</p>
+                ))}
                 {mode === "dedicated" &&
                   reuse(
                     "storage",

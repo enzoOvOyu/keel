@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -304,6 +305,21 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if len(families) == 0 && (in.Mode == "manual" || in.Mode == "ai") {
 		proposal.Rationale = "按项目设备、用途和端口目录生成非 GPU 基础设施规划。"
+		if s.SkillEnabled && s.Skill != nil {
+			// The non-GPU recipe is computed from exact model ports. Record
+			// the applicable access/storage references without an AI gate.
+			evidence, _, _, receipt := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
+				PackRevision: pack, Context: skill.PlanningContext(input, nil),
+			}, nil)
+			for _, item := range evidence {
+				if item.Approved && !slices.Contains(proposal.KnowledgeEvidenceRefs, item.ID) {
+					proposal.KnowledgeEvidenceRefs = append(proposal.KnowledgeEvidenceRefs, item.ID)
+				}
+			}
+			if saved := receipt.PlanningReceipt(proposal.KnowledgeEvidenceRefs); saved != nil {
+				metadata["retrieval"] = saved
+			}
+		}
 	} else if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
 			return iam.Invalid

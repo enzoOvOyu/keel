@@ -24,6 +24,14 @@ The downloaded LinkX 400G guide is now a **deprecation notice**. It is retained 
 
 **Coverage boundaries:** no claim of complete NVIDIA coverage, validated document extraction accuracy, or approved hardware compatibility. DCGM's current official documentation is HTML; it has not been passed off as an uploaded PDF. Broader document families need curated sources and labeled regression cases. Regression probes test reference retrieval, not engineering certification or LLM precision/recall.
 
+## CPU 与存储组网证据
+
+本地已发布知识包 `01a22af7-51a7-7710-8432-3549108d3f33` 包含 NVIDIA DGX B300 Network Fabrics、H100/H200 BasePOD 部署指南及 DDN AI400X3 专项设计。电缆和端口能力通过型号库与本期 BOM 求交，知识检索提供组网依据。BasePOD 的双交换机接入用于解释带内及共网方式。DDN 的 GB200 专项资料用于解释 AI400X3 产品架构，B300 的项目线速由已选型号与实际兼容端口确定。项目指定吞吐量与源文件证据各自保留。
+
+- GPU 集群的独立存储、带内、带外职责与端点。[NVIDIA DGX B300 Network Fabrics](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html)
+- 控制节点、管理与存储共享接入的工程参考。[NVIDIA DGX BasePOD Networking](https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/network-overview.html)
+- DDN AI400X3 专项来源的已发布修订。[审核登记](ddn-ai400x3-publication.json)
+
 ## Runtime boundaries
 
 External AI is enabled in the development server and the configured `test` model is selected for document semantics and cross-file interpretation. User/project authorization, tested provider/model capabilities, request/import budgets and concurrency remain enforced. Document interpretation does not require a Knowledge Pack; vendor-knowledge tasks retain their source requirements. New imports pin the active pack, while historical imports preserve their earlier exact version.

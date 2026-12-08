@@ -37,7 +37,7 @@ func usesGPUFabric(kind, role string) bool {
 }
 
 func hostPlanningRole(g c.KickoffInteractiveDeviceGroup) string {
-	if role := value(g.Role); role != "" {
+	if role := value(g.Role); role != "" && role != "unassigned" {
 		return role
 	}
 	if g.AssetType != "server" {
@@ -358,7 +358,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 						}
 						slots = shared
 					}
-					if plane == "management" && len(slots) == 0 && len(Slots(d.model, "oob_management")) > 0 {
+					if plane == "management" && len(slots) == 0 &&
+						(len(Slots(d.model, "oob_management")) > 0 || storageAppliance(d) && len(deviceEndpointSlots(d, "oob")) > 0) {
 						continue
 					}
 				}
@@ -884,7 +885,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 							}
 							if lane != "" {
 								parent, mode := modeParent(bp)
-								if mode == "" || peer[1] != "" && parent != peer[1] {
+								if mode == "" && storageLaneDemand[lane] > 1 || peer[1] != "" && parent != peer[1] {
 									continue
 								}
 								if peer[1] == "" {

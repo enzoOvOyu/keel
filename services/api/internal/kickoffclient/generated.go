@@ -5800,6 +5800,9 @@ type KickoffNamingInference_Value struct {
 
 // KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
 type KickoffNetworkLinkPreview struct {
+	// ArchitectureEvidence Published architecture evidence for this access network.
+	ArchitectureEvidence *[]KickoffArchitectureEvidence `json:"architecture_evidence,omitempty"`
+
 	// ArchitectureMissing Reason why the compute group has no evidence-backed candidate.
 	ArchitectureMissing *string `json:"architecture_missing,omitempty"`
 
@@ -5814,8 +5817,11 @@ type KickoffNetworkLinkPreview struct {
 
 	// EffectiveComputeRequirement Effective compute constraints for the current selection. Returned on compute_access only.
 	EffectiveComputeRequirement *KickoffSiteNetworkRequirement `json:"effective_compute_requirement,omitempty"`
-	Link                        KickoffNetworkLinkPreviewLink  `json:"link"`
-	RecommendedArchitectureId   *string                        `json:"recommended_architecture_id,omitempty"`
+
+	// EffectiveStorageRequirement Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override.
+	EffectiveStorageRequirement *KickoffSiteStorageGroup      `json:"effective_storage_requirement,omitempty"`
+	Link                        KickoffNetworkLinkPreviewLink `json:"link"`
+	RecommendedArchitectureId   *string                       `json:"recommended_architecture_id,omitempty"`
 
 	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
 	SpeedsBps []int64                        `json:"speeds_bps"`

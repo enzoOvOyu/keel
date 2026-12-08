@@ -53,6 +53,13 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	if len(modes) == 0 && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
+	var effectiveStorage *c.KickoffSiteStorageGroup
+	for _, plan := range value(value(input.SiteConstraints).StorageGroups) {
+		if plan.NetworkGroup == group {
+			effectiveStorage = &plan
+			break
+		}
+	}
 	storage := storagePlans(input.SiteConstraints)
 	storageIntent := storage[group].Intent
 	storageDemand := storageFrontDemands(input.DeviceGroups, models, storage)[group]
@@ -108,6 +115,7 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		if storageAppliance(asset) {
 			if !storageBackendOnly(asset, storagePorts) {
 				storageSystems.add(storagePorts)
+				storageShared.add(siteAccessSlots(nil, storagePorts, "converged"))
 			}
 		} else {
 			storageHosts.add(storagePorts)
@@ -159,6 +167,14 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	case "converged":
 		out = append(out, previewRates("storage_converged", storageShared, managementSwitches, "ethernet", true))
 	}
+	if effectiveStorage != nil {
+		for i := range out {
+			switch out[i].Link {
+			case "storage_access", "storage_appliance_access", "storage_converged":
+				out[i].EffectiveStorageRequirement = effectiveStorage
+			}
+		}
+	}
 	if in.IncludeOob == nil || *in.IncludeOob {
 		out = append(out,
 			previewRates("oob_access", bmc, oob, "ethernet", true),
@@ -185,7 +201,8 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 		if req.ComputeTechnology != nil {
 			resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
 		}
-		return resolved, nil, nil
+		result, _ := ApplyProposalModes(resolved, proposal, models)
+		return result, nil, nil
 	}
 	pattern := c.KickoffInteractiveInputComputePattern(networks[0].PatternId)
 	resolved.ComputePattern = &pattern

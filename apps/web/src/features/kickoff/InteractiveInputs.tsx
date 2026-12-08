@@ -413,7 +413,11 @@ export function PlanningInputs({
       "storage",
       "storage_appliance",
     ].includes(editedGroup.asset_type) &&
-    storageMode(value, editedGroup.network_group ?? "") !== "none";
+    (storageMode(value, editedGroup.network_group ?? "") !== "none" ||
+      value.device_groups.some((group) =>
+        (group.network_group ?? "") === (editedGroup.network_group ?? "") &&
+        (group.role === "storage_switch" || group.purpose === "storage" || group.asset_type.startsWith("storage")),
+      ));
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);

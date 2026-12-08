@@ -17,7 +17,8 @@ const deviceDemandPrompt = `Choose the most useful next action from the provided
 // DemandReferenceEvidence reuses the published planning knowledge pipeline.
 // Official search can help locate a missing source, but does not approve it or change planning facts.
 func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in Input, networks []c.KickoffEffectiveComputeNetwork) ([]Evidence, []string, string, *RetrievalEvidence) {
-	if len(networks) == 0 {
+	management, storage := accessKnowledgeTopics(in)
+	if len(networks) == 0 && !management && !storage {
 		return nil, nil, "", nil
 	}
 	refs, _ := in.Context["review_reference_ids"].([]string)
@@ -42,7 +43,7 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 			}
 		}
 	}
-	if len(refs) == 0 {
+	if len(refs) == 0 && !management && !storage {
 		return nil, nil, "", nil
 	}
 	if r.Knowledge == nil || in.PackRevision == nil {

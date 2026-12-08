@@ -19690,6 +19690,10 @@ export interface components {
             effective_compute?: components["schemas"]["KickoffEffectiveComputeNetwork"];
             /** @description Effective compute constraints for the current selection. Returned on compute_access only. */
             effective_compute_requirement?: components["schemas"]["KickoffSiteNetworkRequirement"];
+            /** @description Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override. */
+            effective_storage_requirement?: components["schemas"]["KickoffSiteStorageGroup"];
+            /** @description Published architecture evidence for this access network. */
+            architecture_evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
             /** @description Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links. */
             compatible_speeds_bps?: number[];
             /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
