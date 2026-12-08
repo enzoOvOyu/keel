@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-08.2"
+const Version = "planning-2026-12-08.3"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -336,22 +336,22 @@ func ValidateResources(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				maxU = float32(value(m.Specification.Infrastructure.RackHeightU))
 			}
 		}
-		seen := map[int]bool{}
-		for _, v := range r.AvailableU {
+		intervals := slices.Clone(r.AvailableU)
+		sort.SliceStable(intervals, func(i, j int) bool { return intervals[i].Start < intervals[j].Start })
+		var end float32
+		for _, v := range intervals {
 			if v.Start < 1 || v.Height <= 0 || math.Mod(float64(v.Start*2), 1) != 0 || math.Mod(float64(v.Height*2), 1) != 0 || (maxU > 0 && v.Start+v.Height > maxU+1) {
 				x := issue("input", "U_OUT_OF_RANGE", r.ResourceKey, "可用U区间越界或非半U步长 / Invalid U interval", 1)
 				x.Severity = "error"
 				issues = append(issues, x)
+				continue
 			}
-			for n := int(v.Start * 2); n < int((v.Start+v.Height)*2); n++ {
-				if seen[n] {
-					x := issue("input", "U_OVERLAP", r.ResourceKey, "可用U区间重叠 / Overlapping available intervals", 1)
-					x.Severity = "error"
-					issues = append(issues, x)
-					break
-				}
-				seen[n] = true
+			if v.Start < end {
+				x := issue("input", "U_OVERLAP", r.ResourceKey, "可用U区间重叠 / Overlapping available intervals", 1)
+				x.Severity = "error"
+				issues = append(issues, x)
 			}
+			end = max(end, v.Start+v.Height)
 		}
 		feeds := map[string]bool{}
 		for _, f := range value(r.Feeds) {

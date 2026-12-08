@@ -11631,16 +11631,18 @@ export interface components {
             compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
             /** @description Applicable catalog reference ID for this compute group. */
             compute_reference?: string;
+            /** @description Stable identity of the confirmed compute reference, transport, pattern and access wiring. */
+            compute_architecture_id?: string;
             /**
              * @description Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
              * @enum {integer}
              */
             access_group_nodes?: 8 | 32 | 64;
             /**
-             * @description Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+             * @description Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
              * @enum {string}
              */
-            readonly access_wiring?: "paired_rails" | "basepod_ndr";
+            access_wiring?: "paired_rails" | "basepod_ndr";
             /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
             compute_cluster?: string;
             /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
@@ -19662,6 +19664,8 @@ export interface components {
             advice?: string;
         };
         KickoffNetworkPreviewInput: {
+            /** @description Effective project draft after applying BOM rows. This takes precedence over the legacy link preview fields. */
+            planning_input?: components["schemas"]["KickoffInteractiveInput"];
             device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
             /** @enum {string} */
             network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
@@ -19672,12 +19676,6 @@ export interface components {
             network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
         };
-        KickoffComputeArchitectureChoice: {
-            reference: components["schemas"]["KickoffEngineeringReference"];
-            pattern_id: string;
-            /** @enum {string} */
-            technology: "roce" | "infiniband";
-        };
         KickoffNetworkLinkPreview: {
             /** @enum {string} */
             link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
@@ -19685,6 +19683,9 @@ export interface components {
             state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
             /** @description Exact hardware-compatible reference choices for the selected group. Returned on compute_access only. */
             compute_architectures?: components["schemas"]["KickoffComputeArchitectureChoice"][];
+            recommended_architecture_id?: string;
+            /** @description Reason why the compute group has no evidence-backed candidate. */
+            architecture_missing?: string;
             /** @description Resolved reference and design requirements for the saved selections. Returned on compute_access only. */
             effective_compute?: components["schemas"]["KickoffEffectiveComputeNetwork"];
             /** @description Effective compute constraints for the current selection. Returned on compute_access only. */
@@ -19693,6 +19694,30 @@ export interface components {
             compatible_speeds_bps?: number[];
             /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
             speeds_bps: number[];
+        };
+        KickoffArchitectureEvidence: {
+            /** Format: uuid */
+            source_revision_id: string;
+            title: string;
+            excerpt: string;
+            page?: string;
+            section?: string;
+        };
+        KickoffComputeArchitectureChoice: {
+            architecture_id?: string;
+            feasible?: boolean;
+            findings?: components["schemas"]["KickoffPlanningIssue"][];
+            /** @description Sized groups for this candidate's selected network group. */
+            device_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            /** @enum {string} */
+            access_wiring?: "paired_rails" | "basepod_ndr";
+            /** @description Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates. */
+            preview?: components["schemas"]["KickoffNetworkLinkPreview"][];
+            evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
+            reference: components["schemas"]["KickoffEngineeringReference"];
+            pattern_id: string;
+            /** @enum {string} */
+            technology: "ethernet" | "roce" | "infiniband";
         };
         KickoffFabricSpareConfirmation: {
             /** Format: uuid */
@@ -41988,6 +42013,8 @@ export interface operations {
             query?: {
                 /** @description Empty or omitted addresses the default network group. */
                 network_group?: string;
+                /** @description Existing draft whose knowledge pack is used. */
+                plan_id?: string;
             };
             header: {
                 "X-Project-ID": string;

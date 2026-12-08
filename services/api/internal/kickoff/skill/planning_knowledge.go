@@ -87,6 +87,13 @@ func planningReferenceExcerpt(reference, source, excerpt string) bool {
 	return true
 }
 
+func EvidenceMatchesReference(ref c.KickoffEngineeringReference, item Evidence) bool {
+	source, _ := item.Locator["canonical_url"].(string)
+	return item.Approved && slices.ContainsFunc(ref.SourceUrls, func(url string) bool {
+		return planningReferenceExcerpt(url, source, fmt.Sprint(item.Locator["section"])+" "+item.Text)
+	})
+}
+
 func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.PlanningSource) (planningKnowledge, []knowledge.PlanningQuery, error) {
 	catalog := EngineeringCatalog()
 	state := planningKnowledge{Catalog: catalog, Support: map[string][]uuid.UUID{}}

@@ -7093,8 +7093,27 @@ func (e KickoffComputeAccessReviewNodeKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffComputeArchitectureChoiceAccessWiring.
+const (
+	KickoffComputeArchitectureChoiceAccessWiringBasepodNdr  KickoffComputeArchitectureChoiceAccessWiring = "basepod_ndr"
+	KickoffComputeArchitectureChoiceAccessWiringPairedRails KickoffComputeArchitectureChoiceAccessWiring = "paired_rails"
+)
+
+// Valid indicates whether the value is a known member of the KickoffComputeArchitectureChoiceAccessWiring enum.
+func (e KickoffComputeArchitectureChoiceAccessWiring) Valid() bool {
+	switch e {
+	case KickoffComputeArchitectureChoiceAccessWiringBasepodNdr:
+		return true
+	case KickoffComputeArchitectureChoiceAccessWiringPairedRails:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffComputeArchitectureChoiceTechnology.
 const (
+	KickoffComputeArchitectureChoiceTechnologyEthernet   KickoffComputeArchitectureChoiceTechnology = "ethernet"
 	KickoffComputeArchitectureChoiceTechnologyInfiniband KickoffComputeArchitectureChoiceTechnology = "infiniband"
 	KickoffComputeArchitectureChoiceTechnologyRoce       KickoffComputeArchitectureChoiceTechnology = "roce"
 )
@@ -7102,6 +7121,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffComputeArchitectureChoiceTechnology enum.
 func (e KickoffComputeArchitectureChoiceTechnology) Valid() bool {
 	switch e {
+	case KickoffComputeArchitectureChoiceTechnologyEthernet:
+		return true
 	case KickoffComputeArchitectureChoiceTechnologyInfiniband:
 		return true
 	case KickoffComputeArchitectureChoiceTechnologyRoce:
@@ -9780,16 +9801,16 @@ func (e KickoffSiteNetworkRequirementAccessGroupNodes) Valid() bool {
 
 // Defines values for KickoffSiteNetworkRequirementAccessWiring.
 const (
-	BasepodNdr  KickoffSiteNetworkRequirementAccessWiring = "basepod_ndr"
-	PairedRails KickoffSiteNetworkRequirementAccessWiring = "paired_rails"
+	KickoffSiteNetworkRequirementAccessWiringBasepodNdr  KickoffSiteNetworkRequirementAccessWiring = "basepod_ndr"
+	KickoffSiteNetworkRequirementAccessWiringPairedRails KickoffSiteNetworkRequirementAccessWiring = "paired_rails"
 )
 
 // Valid indicates whether the value is a known member of the KickoffSiteNetworkRequirementAccessWiring enum.
 func (e KickoffSiteNetworkRequirementAccessWiring) Valid() bool {
 	switch e {
-	case BasepodNdr:
+	case KickoffSiteNetworkRequirementAccessWiringBasepodNdr:
 		return true
-	case PairedRails:
+	case KickoffSiteNetworkRequirementAccessWiringPairedRails:
 		return true
 	default:
 		return false
@@ -23276,6 +23297,15 @@ type KickoffApplyMapping struct {
 	MappingRevisionIds []openapi_types.UUID `json:"mapping_revision_ids"`
 }
 
+// KickoffArchitectureEvidence defines model for KickoffArchitectureEvidence.
+type KickoffArchitectureEvidence struct {
+	Excerpt          string             `json:"excerpt"`
+	Page             *string            `json:"page,omitempty"`
+	Section          *string            `json:"section,omitempty"`
+	SourceRevisionId openapi_types.UUID `json:"source_revision_id"`
+	Title            string             `json:"title"`
+}
+
 // KickoffBatchResult defines model for KickoffBatchResult.
 type KickoffBatchResult struct {
 	CommandId openapi_types.UUID       `json:"command_id"`
@@ -23476,10 +23506,24 @@ type KickoffComputeAccessReviewNodeKind string
 
 // KickoffComputeArchitectureChoice defines model for KickoffComputeArchitectureChoice.
 type KickoffComputeArchitectureChoice struct {
-	PatternId  string                                     `json:"pattern_id"`
+	AccessWiring   *KickoffComputeArchitectureChoiceAccessWiring `json:"access_wiring,omitempty"`
+	ArchitectureId *string                                       `json:"architecture_id,omitempty"`
+
+	// DeviceGroups Sized groups for this candidate's selected network group.
+	DeviceGroups *[]KickoffInteractiveDeviceGroup `json:"device_groups,omitempty"`
+	Evidence     *[]KickoffArchitectureEvidence   `json:"evidence,omitempty"`
+	Feasible     *bool                            `json:"feasible,omitempty"`
+	Findings     *[]KickoffPlanningIssue          `json:"findings,omitempty"`
+	PatternId    string                           `json:"pattern_id"`
+
+	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
+	Preview    *[]KickoffNetworkLinkPreview               `json:"preview,omitempty"`
 	Reference  KickoffEngineeringReference                `json:"reference"`
 	Technology KickoffComputeArchitectureChoiceTechnology `json:"technology"`
 }
+
+// KickoffComputeArchitectureChoiceAccessWiring defines model for KickoffComputeArchitectureChoice.AccessWiring.
+type KickoffComputeArchitectureChoiceAccessWiring string
 
 // KickoffComputeArchitectureChoiceTechnology defines model for KickoffComputeArchitectureChoice.Technology.
 type KickoffComputeArchitectureChoiceTechnology string
@@ -24749,6 +24793,9 @@ type KickoffNamingInference_Value struct {
 
 // KickoffNetworkLinkPreview defines model for KickoffNetworkLinkPreview.
 type KickoffNetworkLinkPreview struct {
+	// ArchitectureMissing Reason why the compute group has no evidence-backed candidate.
+	ArchitectureMissing *string `json:"architecture_missing,omitempty"`
+
 	// CompatibleSpeedsBps Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
 	CompatibleSpeedsBps *[]int64 `json:"compatible_speeds_bps,omitempty"`
 
@@ -24761,6 +24808,7 @@ type KickoffNetworkLinkPreview struct {
 	// EffectiveComputeRequirement Effective compute constraints for the current selection. Returned on compute_access only.
 	EffectiveComputeRequirement *KickoffSiteNetworkRequirement `json:"effective_compute_requirement,omitempty"`
 	Link                        KickoffNetworkLinkPreviewLink  `json:"link"`
+	RecommendedArchitectureId   *string                        `json:"recommended_architecture_id,omitempty"`
 
 	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
 	SpeedsBps []int64                        `json:"speeds_bps"`
@@ -24781,7 +24829,10 @@ type KickoffNetworkPreviewInput struct {
 	IncludeStorage      *bool                                       `json:"include_storage,omitempty"`
 	NetworkRequirements *[]KickoffSiteNetworkRequirement            `json:"network_requirements,omitempty"`
 	NetworkTechnology   KickoffNetworkPreviewInputNetworkTechnology `json:"network_technology"`
-	StorageGroups       *[]KickoffSiteStorageGroup                  `json:"storage_groups,omitempty"`
+
+	// PlanningInput Effective project draft after applying BOM rows. This takes precedence over the legacy link preview fields.
+	PlanningInput *KickoffInteractiveInput   `json:"planning_input,omitempty"`
+	StorageGroups *[]KickoffSiteStorageGroup `json:"storage_groups,omitempty"`
 }
 
 // KickoffNetworkPreviewInputComputePattern defines model for KickoffNetworkPreviewInput.ComputePattern.
@@ -26056,11 +26107,14 @@ type KickoffSiteNetworkRequirement struct {
 	// AccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 	AccessGroupNodes *KickoffSiteNetworkRequirementAccessGroupNodes `json:"access_group_nodes,omitempty"`
 
-	// AccessWiring Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+	// AccessWiring Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
 	AccessWiring *KickoffSiteNetworkRequirementAccessWiring `json:"access_wiring,omitempty"`
 
 	// CompactReferenceSu Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable.
 	CompactReferenceSu *bool `json:"compact_reference_su,omitempty"`
+
+	// ComputeArchitectureId Stable identity of the confirmed compute reference, transport, pattern and access wiring.
+	ComputeArchitectureId *string `json:"compute_architecture_id,omitempty"`
 
 	// ComputeCluster Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown.
 	ComputeCluster *string `json:"compute_cluster,omitempty"`
@@ -26101,7 +26155,7 @@ type KickoffSiteNetworkRequirement struct {
 // KickoffSiteNetworkRequirementAccessGroupNodes Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
 type KickoffSiteNetworkRequirementAccessGroupNodes int
 
-// KickoffSiteNetworkRequirementAccessWiring Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+// KickoffSiteNetworkRequirementAccessWiring Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
 type KickoffSiteNetworkRequirementAccessWiring string
 
 // KickoffSiteNetworkRequirementComputePattern Explicit wiring pattern for this compute group.
@@ -33579,9 +33633,12 @@ type KickoffCheckDeviceDemandParams struct {
 // KickoffPreviewNetworkLinksParams defines parameters for KickoffPreviewNetworkLinks.
 type KickoffPreviewNetworkLinksParams struct {
 	// NetworkGroup Empty or omitted addresses the default network group.
-	NetworkGroup *string            `form:"network_group,omitempty" json:"network_group,omitempty"`
-	XProjectID   openapi_types.UUID `json:"X-Project-ID"`
-	XCSRFToken   string             `json:"X-CSRF-Token"`
+	NetworkGroup *string `form:"network_group,omitempty" json:"network_group,omitempty"`
+
+	// PlanId Existing draft whose knowledge pack is used.
+	PlanId     *openapi_types.UUID `form:"plan_id,omitempty" json:"plan_id,omitempty"`
+	XProjectID openapi_types.UUID  `json:"X-Project-ID"`
+	XCSRFToken string              `json:"X-CSRF-Token"`
 }
 
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
@@ -64616,6 +64673,19 @@ func (siw *ServerInterfaceWrapper) KickoffPreviewNetworkLinks(w http.ResponseWri
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_group"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_group", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "plan_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "plan_id", r.URL.Query(), &params.PlanId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "plan_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plan_id", Err: err})
 		}
 		return
 	}

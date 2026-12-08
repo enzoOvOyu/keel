@@ -22,7 +22,9 @@ func WithoutDraftAccessGrouping(in c.KickoffInteractiveInput) c.KickoffInteracti
 	requirements := slices.Clone(*site.NetworkRequirements)
 	for i := range requirements {
 		requirements[i].AccessGroupNodes = nil
-		requirements[i].AccessWiring = nil
+		if requirements[i].ComputeArchitectureId == nil {
+			requirements[i].AccessWiring = nil
+		}
 	}
 	site.NetworkRequirements = &requirements
 	in.SiteConstraints = &site

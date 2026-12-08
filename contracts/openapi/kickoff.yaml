@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.66.0
+  version: 1.67.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -4680,6 +4680,10 @@ paths:
           in: query
           description: Empty or omitted addresses the default network group.
           schema: {type: string}
+        - name: plan_id
+          in: query
+          description: Existing draft whose knowledge pack is used.
+          schema: {type: string, format: uuid}
       requestBody:
         required: true
         content:
@@ -8427,6 +8431,9 @@ components:
       additionalProperties: false
       required: [device_groups, network_technology]
       properties:
+        planning_input:
+          description: Effective project draft after applying BOM rows. This takes precedence over the legacy link preview fields.
+          $ref: '#/components/schemas/KickoffInteractiveInput'
         device_groups:
           type: array
           items:
@@ -8463,6 +8470,11 @@ components:
           description: Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.
           type: array
           items: {$ref: '#/components/schemas/KickoffComputeArchitectureChoice'}
+        recommended_architecture_id:
+          type: string
+        architecture_missing:
+          type: string
+          description: Reason why the compute group has no evidence-backed candidate.
         effective_compute:
           description: Resolved reference and design requirements for the saved selections. Returned on compute_access only.
           $ref: '#/components/schemas/KickoffEffectiveComputeNetwork'
@@ -8482,9 +8494,36 @@ components:
       additionalProperties: false
       required: [reference, pattern_id, technology]
       properties:
+        architecture_id: {type: string}
+        feasible: {type: boolean}
+        findings:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffPlanningIssue'}
+        device_groups:
+          type: array
+          description: Sized groups for this candidate's selected network group.
+          items: {$ref: '#/components/schemas/KickoffInteractiveDeviceGroup'}
+        access_wiring: {type: string, enum: [paired_rails, basepod_ndr]}
+        preview:
+          type: array
+          description: Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
+          items: {$ref: '#/components/schemas/KickoffNetworkLinkPreview'}
+        evidence:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffArchitectureEvidence'}
         reference: {$ref: '#/components/schemas/KickoffEngineeringReference'}
         pattern_id: {type: string}
-        technology: {type: string, enum: [roce, infiniband]}
+        technology: {type: string, enum: [ethernet, roce, infiniband]}
+    KickoffArchitectureEvidence:
+      type: object
+      additionalProperties: false
+      required: [source_revision_id, title, excerpt]
+      properties:
+        source_revision_id: {type: string, format: uuid}
+        title: {type: string}
+        excerpt: {type: string}
+        page: {type: string}
+        section: {type: string}
     KickoffPlanningMaterialDemand:
       type: object
       additionalProperties: false
@@ -8801,6 +8840,9 @@ components:
           type: string
           minLength: 1
           description: Applicable catalog reference ID for this compute group.
+        compute_architecture_id:
+          type: string
+          description: Stable identity of the confirmed compute reference, transport, pattern and access wiring.
         access_group_nodes:
           type: integer
           enum: [8, 32, 64]
@@ -8808,9 +8850,8 @@ components:
           description: Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
         access_wiring:
           type: string
-          readOnly: true
           enum: [paired_rails, basepod_ndr]
-          description: Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes.
+          description: Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
         compute_cluster:
           type: string
           minLength: 1

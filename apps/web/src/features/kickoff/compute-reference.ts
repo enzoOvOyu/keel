@@ -6,6 +6,8 @@ const names: Record<string, string> = {
     "hgx-h100-h200-b200": "HGX H100 / H200 / B200 AI Factory",
     "gb300-nvl72": "GB300 NVL72 AI Factory",
     "gb200-nvl72": "DGX GB200 SuperPOD",
+    "vera-rubin-nvl72-enterprise": "Vera Rubin NVL72 · Enterprise Spectrum-X",
+    "vera-rubin-nvl72-ncp": "Vera Rubin NVL72 · NVIDIA Cloud Partner",
     "dgx-h100-superpod-ib": "DGX H100 SuperPOD",
     "dgx-h200-superpod-ib": "DGX H200 SuperPOD",
     "dgx-b200-superpod-ib": "DGX B200 SuperPOD",

@@ -1,6 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -217,79 +218,47 @@ export function NetworkPlanningInputs({
     ? requestedGroup
     : (groupKeys[0] ?? "");
   const scope = useEngineering().data;
+  const [params] = useSearchParams();
+  const planId = params.get("plan") || undefined;
   const previewInput = {
-    device_groups: value.device_groups
-      .filter((g) => (g.network_group ?? "") === activeGroup && g.quantity > 0)
-      .map((g) => ({
-        group_key: g.group_key,
-        model_description: "",
-        quantity: g.quantity,
-        asset_type: g.asset_type,
-        purpose: g.purpose,
-        role: g.role,
-        platform: g.platform,
-        network_group: g.network_group,
-        model_revision_id: g.model_revision_id,
-        port_modes: g.port_modes,
-        storage_bond_ports: g.storage_bond_ports,
-      })),
+    device_groups: value.device_groups,
     network_technology: value.network_technology,
-    compute_pattern: value.compute_pattern,
-    network_requirements: value.site_constraints?.network_requirements?.filter(
-      (group) => group.network_group === activeGroup,
-    ),
-    include_oob: value.include_oob,
-    include_storage:
-      !value.site_constraints?.storage_groups?.length && value.include_storage,
-    storage_groups: value.site_constraints?.storage_groups
-      ?.filter((g) => g.network_group === activeGroup)
-      .map((group) => ({
-        ...group,
-        intent: group.intent?.link_gbps ? group.intent : undefined,
-      })),
+    planning_input: {
+      ...value,
+      display_name: "",
+      resource_source_ids: undefined,
+    },
   } satisfies PreviewInput;
-  const previewKey = JSON.stringify({
-    group: activeGroup,
-    input: previewInput,
-  });
   const rates = useQuery({
     queryKey: [
-      "interactive",
-      scope?.project_id,
-      scope?.deployment_id,
-      "network-link-preview",
-      previewKey,
+      "interactive", scope?.project_id, scope?.deployment_id, planId,
+      "network-link-preview", activeGroup, previewInput.planning_input,
     ],
-    enabled: !!scope?.project_id && previewInput.device_groups.length > 0,
+    enabled: !!scope?.project_id && value.device_groups.some((g) => g.quantity > 0),
     staleTime: 60_000,
-    queryFn: async ({ signal }) => {
-      const draft = JSON.parse(previewKey) as {
-        group: string;
-        input: PreviewInput;
-      };
-      return unwrap(
-        await api.POST("/kickoff/interactive/network-preview", {
-          signal,
-          params: {
-            header: planningHeaders(),
-            query: { network_group: draft.group },
-          },
-          body: draft.input,
-        }),
-      );
-    },
+    queryFn: async ({ signal }) =>
+      unwrap(await api.POST("/kickoff/interactive/network-preview", {
+        signal,
+        params: {
+          header: planningHeaders(),
+          query: { network_group: activeGroup, plan_id: planId },
+        },
+        body: previewInput,
+      })),
   });
-  const updatingRates =
-    rates.isPending && previewInput.device_groups.length > 0;
-  const previewCompute = rates.data?.find(
-    (link) => link.link === "compute_access",
-  );
+  const updatingRates = rates.isFetching && !rates.data;
+  const previewCompute = rates.data?.find((link) => link.link === "compute_access");
   const choices = previewCompute?.compute_architectures ?? [];
-  const [pendingSelections, setPendingSelections] = useState<
-    Record<string, string>
-  >({});
+  const [pendingSelections, setPendingSelections] = useState<Record<string, string>>({});
   const pendingReference = pendingSelections[activeGroup];
   const selectedRequirement = requirementFor(value, activeGroup, "compute");
+  const selectedReference = selectedRequirement.compute_architecture_id ?? "";
+  const recommendedId = previewCompute?.recommended_architecture_id;
+  const activeChoice = choices.find((choice) =>
+    choice.architecture_id === (pendingReference ?? (selectedReference || recommendedId)),
+  );
+  const visibleRates = activeChoice?.preview ?? rates.data;
+  const visibleCompute = visibleRates?.find((link) => link.link === "compute_access");
   const hasScopedArchitecture = !!(
     selectedRequirement.compute_technology ||
     selectedRequirement.compute_reference ||
@@ -302,7 +271,7 @@ export function NetworkPlanningInputs({
     selectedRequirement.compute_pattern ??
     (hasScopedArchitecture ? undefined : value.compute_pattern);
   const effective = review ?? effectiveSolution;
-  const effectiveCompute = previewCompute?.effective_compute;
+  const effectiveCompute = visibleCompute?.effective_compute;
   const effectiveRequirement = (plane: NetworkRequirement["plane"]) =>
     effective?.effective_network_requirements?.find(
       (item) => item.network_group === activeGroup && item.plane === plane,
@@ -310,17 +279,20 @@ export function NetworkPlanningInputs({
   const demand = networkDemand(
     value.device_groups.filter((g) => (g.network_group ?? "") === activeGroup),
   );
+  const canvasDemand = activeChoice?.device_groups
+    ? networkDemand(activeChoice.device_groups)
+    : demand;
   const projectDemand = networkDemand(value.device_groups);
   const activeReference =
-    selectedRequirement.compute_reference ?? effectiveCompute?.reference_id;
-  const reference = references?.find(
+    activeChoice?.reference.reference_id ?? effectiveCompute?.reference_id ?? selectedRequirement.compute_reference;
+  const reference = activeChoice?.reference ?? references?.find(
     (item) => item.reference_id === activeReference,
   );
   const scopeReferences =
-    reference && effectiveCompute
+    reference && (effectiveCompute || activeChoice)
       ? [{ reference, quantity: deviceCount(demand.compute) }]
       : [];
-  const computePattern = effectiveCompute?.pattern_id ?? selectedPatternId;
+  const computePattern = activeChoice?.pattern_id ?? effectiveCompute?.pattern_id ?? selectedPatternId;
   const specified = !!(
     selectedTechnology !== "recommend" ||
     selectedPatternId ||
@@ -333,18 +305,18 @@ export function NetworkPlanningInputs({
       : w("待确认", "Needs review");
   const dualPlane = computePattern === "ethernet-dual-plane";
   const recommendedTechnology =
-    effectiveCompute?.technology ??
+    activeChoice?.technology ?? effectiveCompute?.technology ??
     (computePattern &&
       (computePattern === "ib-rail-leaf-spine" ? "infiniband" : "roce"));
   const separateRacks =
     selectedRequirement.independent_failure_domains ??
-    previewCompute?.effective_compute_requirement
+    visibleCompute?.effective_compute_requirement
       ?.independent_failure_domains ??
     dualPlane;
   const defaultSurvivingRate =
-    previewCompute?.effective_compute_requirement?.minimum_surviving_gbps;
+    visibleCompute?.effective_compute_requirement?.minimum_surviving_gbps;
   const defaultNodeRate =
-    previewCompute?.effective_compute_requirement?.minimum_node_access_gbps;
+    visibleCompute?.effective_compute_requirement?.minimum_node_access_gbps;
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
     if (focus?.focus === "cabling") return "cabling";
     if (requirementFocus) {
@@ -392,7 +364,7 @@ export function NetworkPlanningInputs({
     roce: "Ethernet / RoCEv2",
     ethernet: "Ethernet",
     infiniband: "InfiniBand",
-  }[selectedTechnology];
+  }[activeChoice?.technology ?? selectedTechnology];
   const req = (plane: NetworkRequirement["plane"]) =>
     requirementFor(value, activeGroup, plane);
   const update = (
@@ -410,25 +382,20 @@ export function NetworkPlanningInputs({
       {label}
     </label>
   );
-  const activeChoice = choices.find(
-    (choice) => choice.reference.reference_id === effectiveCompute?.reference_id,
+  const resetArchitecture = pendingReference === "" && hasScopedArchitecture;
+  const canApply = !disabled && !updatingRates && (
+    resetArchitecture ||
+    !!activeChoice?.feasible && activeChoice.architecture_id !== selectedReference
   );
-  const selectedReference = selectedRequirement.compute_reference ?? "";
-  const selectedChoice = choices.find(
-    (choice) => choice.reference.reference_id === pendingReference,
-  );
-  const canApply =
-    pendingReference !== undefined &&
-    (pendingReference !== selectedReference ||
-      (pendingReference === "" && hasScopedArchitecture)) &&
-    (pendingReference === "" || !!selectedChoice);
   const confirmArchitecture = () => {
     if (!canApply) return;
+    const chosen = resetArchitecture ? undefined : activeChoice;
     update("compute", {
-      compute_reference: selectedChoice?.reference.reference_id,
-      compute_pattern:
-        selectedChoice?.pattern_id as NetworkRequirement["compute_pattern"],
-      compute_technology: selectedChoice?.technology,
+      compute_architecture_id: chosen?.architecture_id,
+      compute_reference: chosen?.reference.reference_id,
+      compute_pattern: chosen?.pattern_id as NetworkRequirement["compute_pattern"],
+      compute_technology: chosen?.technology,
+      access_wiring: chosen?.access_wiring,
       compact_reference_su: undefined,
     });
     setPendingSelections((previous) => {
@@ -449,14 +416,14 @@ export function NetworkPlanningInputs({
         role="group"
         aria-label={w("计算网选型", "Compute fabric selection")}
       >
-        <Button
+        {hasScopedArchitecture && <Button
           type="button"
           variant={
-            (pendingReference ?? selectedReference) === ""
+            pendingReference === ""
               ? "secondary"
               : "outline"
           }
-          aria-pressed={(pendingReference ?? selectedReference) === ""}
+          aria-pressed={pendingReference === ""}
           className="w-full justify-start"
           onClick={() =>
             setPendingSelections((previous) => ({
@@ -465,13 +432,17 @@ export function NetworkPlanningInputs({
             }))
           }
         >
-          {value.network_technology === "recommend" && !value.compute_pattern
-            ? w("按已选设备推荐", "Recommend from selected hardware")
-            : w("沿用项目默认选型", "Use project defaults")}
-        </Button>
+          {w("恢复自动推荐", "Restore recommendation")}
+        </Button>}
         {choices.map((choice) => {
-          const id = choice.reference.reference_id;
-          const chosen = (pendingReference ?? selectedReference) === id;
+          const id = choice.architecture_id;
+          if (!id) return null;
+          const chosen = activeChoice?.architecture_id === id;
+          const wiring = choice.access_wiring === "paired_rails"
+            ? w("同面双 Rail · 32 台接线块", "Paired rails · 32-node wiring blocks")
+            : choice.access_wiring === "basepod_ndr"
+              ? w("双 QM9700 互联", "Dual QM9700 with inter-switch links")
+              : w("参考接线", "Reference wiring");
           return (
             <Button
               key={id}
@@ -487,31 +458,52 @@ export function NetworkPlanningInputs({
               }
             >
               <span>
-                {computeReferenceName(id)}
-                {id === effectiveCompute?.reference_id && (
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    {w("当前", "Current")}
-                  </span>
-                )}
+                {computeReferenceName(choice.reference.reference_id)}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  {id === selectedReference ? w("已确认", "Confirmed")
+                    : !choice.feasible ? id === recommendedId
+                      ? w("建议 · 待补条件", "Suggested · Needs input")
+                      : w("待补条件", "Needs input")
+                    : id === recommendedId ? w("推荐", "Recommended") : w("备选", "Alternative")}
+                </span>
               </span>
               <span className="text-xs font-normal text-muted-foreground">
                 {choice.technology === "infiniband" ? "InfiniBand" : "RoCEv2"}
                 {" · "}
-                {displayReference(choice.reference)}
+                {displayReference(choice.reference)} · {wiring}
                 {patternLabels[choice.pattern_id] &&
                   ` · ${w(...patternLabels[choice.pattern_id])}`}
               </span>
-              {choice.reference.minimum_surviving_gbps && (
+              {choice.findings?.[0] ? (
                 <span className="text-xs font-normal text-muted-foreground">
-                  {w(
-                    `单平面线速 ${choice.reference.minimum_surviving_gbps} Gbps／${choice.reference.form_factor === "rack_scale_system" ? "托盘" : "台"}`,
-                    `${choice.reference.minimum_surviving_gbps} Gbps per ${choice.reference.form_factor === "rack_scale_system" ? "tray" : "server"} per plane`,
-                  )}
+                  {w(choice.findings[0].message.split(" / ")[0], choice.findings[0].message.split(" / ").at(-1) ?? choice.findings[0].message)}
+                </span>
+              ) : choice.access_wiring === "paired_rails" ? (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {w("接线块较小，单 Leaf 故障影响的节点较少；受影响节点损失同面两条 Rail。", "Smaller wiring blocks limit the nodes affected by one leaf failure. Affected nodes lose two rails on that plane.")}
+                </span>
+              ) : choice.access_wiring === "basepod_ndr" ? (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {w("两台交换机互联，节点分接两台；上联与 UFM 占用同一端口预算。", "Nodes attach to both interconnected switches. Inter-switch and UFM links share their port budget.")}
+                </span>
+              ) : (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {w("已选设备通过参考的交换机定容核查。", "Selected equipment meets the reference switch sizing checks.")}
                 </span>
               )}
             </Button>
           );
         })}
+        {activeChoice?.evidence?.map((item) => (
+          <p key={`${item.source_revision_id}/${item.section}/${item.page}`} className="text-xs text-muted-foreground">
+            {[item.title, item.section, item.page && w(`第 ${item.page} 页`, `p. ${item.page}`)].filter(Boolean).join(" · ")}
+          </p>
+        ))}
+        {selectedReference && !choices.some((choice) => choice.architecture_id === selectedReference && choice.feasible) && !updatingRates && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {w("工程输入已变化，请重新确认本组选型。", "Engineering inputs have changed. Confirm this group again.")}
+          </p>
+        )}
         {canApply && (
           <Button type="button" onClick={confirmArchitecture}>
             <Check className="size-4" />
@@ -545,10 +537,9 @@ export function NetworkPlanningInputs({
                     ]
                       .filter(Boolean)
                       .join(" · ")
-                  : w(
-                      "请检查本组计算设备与交换机型号。",
-                      "Check the compute and switch models for this group.",
-                    )}
+                  : previewCompute?.architecture_missing
+                    ? w(previewCompute.architecture_missing.split(" / ")[0], previewCompute.architecture_missing.split(" / ").at(-1) ?? "")
+                    : undefined}
         </p>
         {rates.isError && (
           <Button
@@ -575,6 +566,7 @@ export function NetworkPlanningInputs({
         type="button"
         variant="outline"
         size="sm"
+        disabled={disabled}
         aria-expanded={showComputeConstraints}
         aria-controls="compute-selection-constraints"
         onClick={() => setShowComputeConstraints((current) => !current)}
@@ -792,8 +784,17 @@ export function NetworkPlanningInputs({
   const canvas = {
     input: value,
     group: activeGroup,
-    demand,
-    computePattern: selectedPattern ? w(...selectedPattern) : "",
+    demand: canvasDemand,
+    computePattern: computePattern === "ethernet-octal-plane"
+      ? w("八平面参考 · 待核对", "Octal-plane reference pending review")
+      : [
+          selectedPattern ? w(...selectedPattern) : "",
+          activeChoice?.access_wiring === "paired_rails"
+            ? w("同面双 Rail", "Paired rails")
+            : activeChoice?.access_wiring === "basepod_ndr"
+              ? w("双 QM9700 互联", "Dual QM9700")
+              : "",
+        ].filter(Boolean).join(" · "),
     computeTechnology: technology,
     dualPlane,
     separateRacks,
@@ -872,6 +873,7 @@ export function NetworkPlanningInputs({
       area: "compute",
       icon: Cpu,
       title: w("GPU 东西向", "GPU east–west"),
+      anchor: "interactive-compute-architecture",
       summary: demand.compute.length
         ? [
             reference && effectiveCompute
@@ -944,7 +946,7 @@ export function NetworkPlanningInputs({
                   change={change}
                   w={w}
                   networkGroup={activeGroup}
-                  linkRates={updatingRates ? undefined : rates.data}
+                  linkRates={updatingRates ? undefined : visibleRates}
                   effective={effective?.effective_storage_requirements?.find(
                     (item) => item.network_group === activeGroup,
                   )}
@@ -1247,7 +1249,15 @@ export function NetworkPlanningInputs({
                 description,
                 content,
                 anchor,
-              }) => (
+              }) => area === "compute" ? (
+                <section key={area} id={anchor} tabIndex={-1} className="space-y-3 px-1 py-4 focus-visible:ring-2 focus-visible:ring-ring">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold">
+                    <Cpu className="size-4 text-primary" aria-hidden="true" />
+                    {w("计算网架构", "Compute fabric architecture")}
+                  </h3>
+                  <div className="space-y-3">{content}</div>
+                </section>
+              ) : (
                 <div
                   key={area}
                   id={
@@ -1267,7 +1277,6 @@ export function NetworkPlanningInputs({
                     summary={summary}
                     action={
                       {
-                        compute: w("设置计算网", "Set compute fabric"),
                         access: w("设置带内网络", "Set in-band network"),
                         storage: w("设置存储网络", "Set storage network"),
                         oob: w("设置带外", "Set OOB"),
@@ -1326,22 +1335,27 @@ export function NetworkPlanningInputs({
                   {w("网络规划示意", "Network intent preview")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {w(
-                    "线旁显示两端共同支持的单链路线速。",
-                    "Labels show compatible catalog rates per link.",
-                  )}
+                  {activeChoice?.access_wiring === "paired_rails"
+                    ? w("同面双 Rail · 32 台接线块", "Paired rails · 32-node wiring blocks")
+                    : activeChoice?.access_wiring === "basepod_ndr"
+                      ? w("双 QM9700 互联", "Dual QM9700 with inter-switch links")
+                      : w("线旁显示两端共同支持的单链路线速。", "Labels show compatible catalog rates per link.")}
                 </p>
               </div>
             </div>
             <NetworkIntentCanvas
               {...canvas}
-              linkRates={updatingRates ? undefined : rates.data}
+              linkRates={updatingRates ? undefined : visibleRates}
               ratesStatus={
                 updatingRates ? "loading" : rates.isError ? "error" : "ready"
               }
               w={w}
               onEdit={(area) => {
-                if (!disabled) setEditing(area);
+                if (area === "compute") {
+                  const options = document.getElementById("interactive-compute-architecture");
+                  options?.scrollIntoView({ block: "nearest" });
+                  options?.focus({ preventScroll: true });
+                } else if (!disabled) setEditing(area);
               }}
             />
           </div>

@@ -213,6 +213,7 @@ func validateSitePlanningInput(in c.KickoffInteractiveInput) error {
 			r.ComputeTechnology != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputeTechnology.Valid()) ||
 			r.ComputePattern != nil && (r.Plane != c.KickoffRequirementCompute || !r.ComputePattern.Valid()) ||
 			r.ComputeReference != nil && (r.Plane != c.KickoffRequirementCompute || strings.TrimSpace(*r.ComputeReference) == "") ||
+			r.ComputeArchitectureId != nil && (r.Plane != c.KickoffRequirementCompute || r.ComputeReference == nil || r.ComputeTechnology == nil || r.ComputePattern == nil || r.AccessWiring != nil && !r.AccessWiring.Valid()) ||
 			r.AccessGroupNodes != nil && (r.Plane != c.KickoffRequirementCompute || !r.AccessGroupNodes.Valid()) ||
 			r.MinimumSurvivingGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumSurvivingGbps <= 0) ||
 			r.MinimumNodeAccessGbps != nil && (r.Plane != c.KickoffRequirementCompute || *r.MinimumNodeAccessGbps <= 0) ||
@@ -637,6 +638,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
+	if err := planning.ValidateArchitectureSelections(input, models); err != nil {
+		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
+	}
 	demand := input
 	designs := planning.ReferencePlans(input, proposal, models)
 	type preparedDesign struct {
@@ -1121,7 +1125,18 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 	return jobs.ErrYield
 }
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
-	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) && bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) && slices.Equal(deref(a.CustomerNotes), deref(b.CustomerNotes)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
+	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) &&
+		bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) &&
+		bytes.Equal(marsh(a.MaterialDemands), marsh(b.MaterialDemands)) &&
+		bytes.Equal(marsh(a.OpticChoices), marsh(b.OpticChoices)) &&
+		bytes.Equal(marsh(a.CableChoices), marsh(b.CableChoices)) &&
+		bytes.Equal(marsh(a.Resources), marsh(b.Resources)) &&
+		bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) &&
+		deref(a.CablingMethod) == deref(b.CablingMethod) &&
+		a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) &&
+		slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) &&
+		slices.Equal(deref(a.CustomerNotes), deref(b.CustomerNotes)) &&
+		deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
 }
 
 func excelOptional[T any](v *T) any {

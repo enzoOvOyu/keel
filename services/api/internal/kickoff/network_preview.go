@@ -1,20 +1,26 @@
 package kickoff
 
 import (
+	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/planning"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
 func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read"); err != nil {
+	project, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read")
+	if err != nil {
 		return err
 	}
 	var req c.KickoffNetworkPreviewInput
-	if err := iam.Decode(r, &req); err != nil {
+	if err := decodeInteractiveDraft(r, &req); err != nil {
 		return err
 	}
 	input := c.KickoffInteractiveInput{
@@ -26,6 +32,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		pattern := c.KickoffInteractiveInputComputePattern(*req.ComputePattern)
 		input.ComputePattern = &pattern
 	}
+	if req.PlanningInput != nil {
+		input = *req.PlanningInput
+	}
 	group := r.URL.Query().Get("network_group")
 	ids := []uuid.UUID{}
 	seen := map[uuid.UUID]bool{}
@@ -36,9 +45,15 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		}
 	}
 	for _, g := range input.DeviceGroups {
-		if deref(g.NetworkGroup) == group {
+		if req.PlanningInput != nil || deref(g.NetworkGroup) == group {
 			add(g.ModelRevisionId)
 		}
+	}
+	for _, rack := range input.Resources {
+		add(rack.ModelRevisionId)
+	}
+	for _, material := range deref(input.MaterialDemands) {
+		add(&material.ModelRevisionId)
 	}
 	reader, ok := s.CMDB.(importModelTemplates)
 	if !ok {
@@ -55,6 +70,108 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {
 		return err
 	}
-	iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
+	if req.PlanningInput == nil {
+		iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
+		return nil
+	}
+	links := planning.ArchitecturePreview(input, group, models)
+	if links[0].ComputeArchitectures != nil && s.SkillEnabled && s.Skill != nil {
+		if err := s.previewArchitectureEvidence(r, project, group, input, models, links[0].ComputeArchitectures); err != nil {
+			return err
+		}
+		links[0].RecommendedArchitectureId = (*links[0].ComputeArchitectures)[0].ArchitectureId
+	}
+	iam.JSON(w, http.StatusOK, links)
+	return nil
+}
+
+func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID, group string, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, choices *[]c.KickoffComputeArchitectureChoice) error {
+	var pack *uuid.UUID
+	actor := iam.Current(r)
+	if raw := r.URL.Query().Get("plan_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return iam.Invalid
+		}
+		err = s.IAM.Pool.QueryRow(r.Context(), `SELECT (j.versions->>'knowledge_pack_revision')::uuid FROM kickoff.interactive_plan p
+ JOIN kickoff.import_job j ON j.import_id=p.plan_id WHERE p.plan_id=$1 AND j.project_id=$2 AND j.tenant_id=$3
+ AND j.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, project, actor.TenantID, actor.DeploymentID).Scan(&pack)
+		if err == pgx.ErrNoRows {
+			return iam.Missing
+		}
+		if err != nil {
+			return err
+		}
+	} else if err := s.IAM.Pool.QueryRow(r.Context(), "SELECT (SELECT revision_id FROM platform.knowledge_active WHERE singleton)").Scan(&pack); err != nil {
+		return err
+	}
+	var networks []c.KickoffEffectiveComputeNetwork
+	for _, choice := range *choices {
+		networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: choice.Reference.ReferenceId,
+			PatternId: choice.PatternId, Technology: c.KickoffEffectiveComputeNetworkTechnology(choice.Technology)})
+	}
+	modelContext := make(map[string]any, len(models))
+	for id, m := range models {
+		modelContext[id.String()] = m
+	}
+	profiles := make([]string, len(input.EquipmentProfiles))
+	for i, profile := range input.EquipmentProfiles {
+		profiles[i] = string(profile)
+	}
+	evidence, _, _, _ := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
+		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
+	}, networks)
+	for i := range *choices {
+		choice := &(*choices)[i]
+		for _, item := range evidence {
+			if !skill.EvidenceMatchesReference(choice.Reference, item) {
+				continue
+			}
+			id, err := uuid.Parse(fmt.Sprint(item.Locator["source_revision_id"]))
+			if err != nil {
+				continue
+			}
+			if choice.Evidence == nil {
+				choice.Evidence = new([]c.KickoffArchitectureEvidence)
+			}
+			runes := []rune(item.Text)
+			entry := c.KickoffArchitectureEvidence{Excerpt: string(runes[:min(300, len(runes))]), SourceRevisionId: id}
+			entry.Title, _ = item.Locator["title"].(string)
+			entry.Section, _ = item.Locator["section"].(*string)
+			if page, ok := item.Locator["page"].(*int); ok && page != nil {
+				label := fmt.Sprint(*page)
+				entry.Page = &label
+			}
+			if slices.ContainsFunc(*choice.Evidence, func(previous c.KickoffArchitectureEvidence) bool {
+				return previous.SourceRevisionId == entry.SourceRevisionId &&
+					deref(previous.Page) == deref(entry.Page) && deref(previous.Section) == deref(entry.Section)
+			}) {
+				continue
+			}
+			*choice.Evidence = append(*choice.Evidence, entry)
+			if len(*choice.Evidence) >= 2 {
+				break
+			}
+		}
+	}
+	// The catalog preference remains first among equally documented options.
+	// Retrieved evidence only promotes an otherwise equally feasible choice.
+	slices.SortStableFunc(*choices, func(a, b c.KickoffComputeArchitectureChoice) int {
+		if deref(a.Feasible) != deref(b.Feasible) {
+			if deref(a.Feasible) {
+				return -1
+			}
+			return 1
+		}
+		if deref(a.Feasible) == deref(b.Feasible) {
+			if a.Evidence != nil && b.Evidence == nil {
+				return -1
+			}
+			if a.Evidence == nil && b.Evidence != nil {
+				return 1
+			}
+		}
+		return 0
+	})
 	return nil
 }

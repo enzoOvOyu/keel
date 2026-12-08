@@ -1,0 +1,68 @@
+package planning
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/google/uuid"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+func TestArchitectureRecommendsFromHostBOMWithNoSwitches(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	in.DeviceGroups = in.DeviceGroups[:1]
+	preview := ArchitecturePreview(in, "train", models)[0]
+	if preview.RecommendedArchitectureId == nil ||
+		!slices.ContainsFunc(value(preview.ComputeArchitectures), func(option c.KickoffComputeArchitectureChoice) bool {
+			return option.Reference.ReferenceId == "dgx-b300-spectrum" && !value(option.Feasible) &&
+				slices.ContainsFunc(value(option.Findings), func(f c.KickoffPlanningIssue) bool {
+					return f.Code == "COMPUTE_SWITCH_MODEL_REQUIRED" || f.Code == "COMPUTE_LEAF_REQUIRED"
+				})
+		}) {
+		t.Fatalf("host-only BOM needs a conditional reference and the actual inventory gap: %+v", preview)
+	}
+}
+
+func TestArchitectureSelectedWiringSurvivesGenerationAndInventoryChanges(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	choices := architectureOptions(in, "train", models, true)
+	index := slices.IndexFunc(choices, func(option c.KickoffComputeArchitectureChoice) bool {
+		return value(option.AccessWiring) == "paired_rails"
+	})
+	if len(choices) < 2 || index < 0 || !value(choices[index].Feasible) {
+		for _, c := range choices {
+			t.Logf("%s %v %+v", value(c.AccessWiring), value(c.Feasible), value(c.Findings))
+		}
+		t.Fatal("both Spectrum-X wiring choices must be offered when BOM inventory supports them")
+	}
+	choice := choices[index]
+	if value(choice.Preview)[0].EffectiveComputeRequirement.AccessWiring == nil {
+		t.Fatal("the alternate preview lost its exact access wiring")
+	}
+	req := &(*in.SiteConstraints.NetworkRequirements)[0]
+	req.ComputeArchitectureId = choice.ArchitectureId
+	req.ComputeReference = &choice.Reference.ReferenceId
+	req.AccessWiring = ptr(pairedRails)
+	if err := ValidateArchitectureSelections(in, models); err != nil {
+		t.Fatal(err)
+	}
+	plans := ReferencePlans(in, RecommendComputeProposal(in, models), models)
+	if len(plans) != 1 || value(networkRequirements(plans[0].Input.SiteConstraints)[networkRequirementKey{"train", "compute"}].AccessWiring) != pairedRails {
+		t.Fatalf("generation must preserve the selected non-default wiring: %+v", plans)
+	}
+	in.DeviceGroups = in.DeviceGroups[:1]
+	if err := ValidateArchitectureSelections(in, models); err == nil {
+		t.Fatal("the old confirmation must be rejected if its switch inventory is removed")
+	}
+}
+
+func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 14, uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43"))
+	in.DeviceGroups[0].AssetType = "rack_scale_system"
+	in.DeviceGroups[0].Platform = nil
+	options := architectureOptions(in, "train", models, false)
+	if len(options) != 2 || options[0].Reference.ScalableUnitSize != 3 || options[1].Reference.ScalableUnitSize != 14 ||
+		value(options[0].Feasible) || value(options[1].Feasible) {
+		t.Fatalf("Enterprise and NCP must retain distinct, conditional references: %+v", options)
+	}
+}

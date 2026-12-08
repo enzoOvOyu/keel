@@ -22,8 +22,32 @@ func (p *previewPool) add(ports []cm.CmdbPortTemplate) {
 // NetworkLinkPreview works on distinct model templates. Rates describe compatible
 // endpoint capabilities, before any port reservation, placement or cable matching.
 func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
+	out := networkLinkPreview(in, group, models, nil)
+	choices := previewComputeArchitectures(in, group, models)
+	if len(choices) > 0 {
+		out[0].ComputeArchitectures = &choices
+	}
+	return out
+}
+
+// ArchitecturePreview includes candidates and an independently calculated preview for each.
+func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
+	out := networkLinkPreview(in, group, models, nil)
+	choices := architectureOptions(in, group, models, true)
+	if len(choices) > 0 {
+		out[0].ComputeArchitectures = &choices
+		out[0].RecommendedArchitectureId = choices[0].ArchitectureId
+	} else if slices.ContainsFunc(in.DeviceGroups, func(g c.KickoffInteractiveDeviceGroup) bool {
+		return g.Quantity > 0 && value(g.NetworkGroup) == group && usesGPUFabric(g.AssetType, hostPlanningRole(g))
+	}) && !scheduledComputeGroups(in)[group] {
+		out[0].ArchitectureMissing = ptr("未匹配可执行参考，请核对已发布型号、技术和端口模式 / No executable reference matches the published model, transport and port modes")
+	}
+	return out
+}
+
+func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, selected *c.KickoffEngineeringProposal) []c.KickoffNetworkLinkPreview {
 	var compute, leaves, spines, cores, managed, managementSwitches, storageHosts, storageSystems, storageSwitches, storageShared, bmc, oob, oobAccessUplinks, oobCore previewPool
-	input, rule, networks := previewGroupInput(in, group, models)
+	input, rule, networks := previewGroupInput(in, group, models, selected)
 	modes := siteStorageModes(input.SiteConstraints)
 	mode := modes[group]
 	if len(modes) == 0 && value(in.IncludeStorage) {
@@ -122,10 +146,6 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 			out[0].EffectiveComputeRequirement = &req
 		}
 	}
-	choices := previewComputeArchitectures(in, group, models)
-	if len(choices) > 0 {
-		out[0].ComputeArchitectures = &choices
-	}
 
 	if cores.models > 0 {
 		out = append(out, previewRates("compute_core_uplink", spines, cores, technology, false))
@@ -148,13 +168,18 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	return out
 }
 
-func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, *skill.WiringProfile, []c.KickoffEffectiveComputeNetwork) {
+func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, selected *c.KickoffEngineeringProposal) (c.KickoffInteractiveInput, *skill.WiringProfile, []c.KickoffEffectiveComputeNetwork) {
 	in.DeviceGroups = slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(device c.KickoffInteractiveDeviceGroup) bool {
 		return value(device.NetworkGroup) != group || device.Quantity < 1
 	})
-	design := ReferencePlans(in, RecommendComputeProposal(in, models), models)[0]
-	proposal := design.Proposal
-	resolved, networks := ApplyReferenceRequirements(design.Input, proposal, models)
+	proposal := RecommendComputeProposal(in, models)
+	if selected != nil {
+		proposal = *selected
+	} else {
+		design := ReferencePlans(in, proposal, models)[0]
+		in, proposal = design.Input, design.Proposal
+	}
+	resolved, networks := ApplyReferenceRequirements(in, proposal, models)
 	if len(networks) == 0 {
 		req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 		if req.ComputeTechnology != nil {

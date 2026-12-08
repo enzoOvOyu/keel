@@ -108,7 +108,7 @@ func supportsSUSwitch(rule *skill.WiringProfile, g c.KickoffInteractiveDeviceGro
 	return len(referenceSwitchPorts(rule, m, switchSlots(m, "compute"))) > 0
 }
 
-func exactSUReferences(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, group string, hosts []c.KickoffInteractiveDeviceGroup, catalog c.KickoffEngineeringCatalog) []c.KickoffEngineeringReference {
+func exactSUReferences(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, group string, hosts []c.KickoffInteractiveDeviceGroup, catalog c.KickoffEngineeringCatalog, allowMissingSwitches ...bool) []c.KickoffEngineeringReference {
 	req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 	pattern, tech := string(value(in.ComputePattern)), string(in.NetworkTechnology)
 	if req.ComputePattern != nil {
@@ -153,7 +153,7 @@ func exactSUReferences(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			}
 			compatible = compatible || match
 		}
-		if fits && compatible {
+		if fits && (compatible || len(allowMissingSwitches) > 0 && allowMissingSwitches[0]) {
 			candidates = append(candidates, ref)
 		}
 	}
@@ -212,6 +212,36 @@ func basepodSwitch(m cm.CmdbModelRevision) bool {
 	return str(Ext(m), "manufacturer_part_number") == "920-9B210-00FN-0M0" || str(Ext(m), "legacy_opn") == "MQM9700-NS2F"
 }
 
+func referenceWiringOptions(in c.KickoffInteractiveInput, group string, nodes int, ref c.KickoffEngineeringReference, host c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []groupWiringChoice {
+	pattern := value(ref.RecommendedComputePattern)
+	rule := skill.ReferenceWiringForModel(c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{pattern}}, string(value(host.Platform)), models[value(host.ModelRevisionId)].ModelId)
+	base := groupWiringChoice{group: group, reference: ref.ReferenceId, pattern: pattern, rule: rule}
+	options := []groupWiringChoice{base}
+	if rule == nil {
+		return options
+	}
+	if ref.ReferenceId == "dgx-b300-spectrum" && nodes >= 32 {
+		option := base
+		option.wiring = pairedRails
+		options = append(options, option)
+	}
+	if rule.SUSize == 32 && !rule.NativeRailPorts && pattern == "ib-rail-leaf-spine" && nodes >= 2 && nodes <= 8 {
+		need, have := basepodCapacity(in, group, nodes, rule, models)
+		if have >= need {
+			option := base
+			option.wiring = basepodNDR
+			options = append(options, option)
+		} else {
+			message := fmt.Sprintf("双 QM9700 接法每台需 %d 个 400G 通道（含节点、交换机互联和已选 UFM），本期可用 %d 个 / Dual QM9700 wiring requires %d channels at 400G on each switch for nodes, inter-switch links and selected UFM. Available per switch: %d", need, have, need, have)
+			note := issue("network", "BASEPOD_WIRING_CAPACITY", group, message, need-have)
+			note.Severity = "info"
+			note.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute"), Required: ptr(need), Available: ptr(have)}
+			options[0].otherWiring = &note
+		}
+	}
+	return options
+}
+
 func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) []ReferencePlan {
 	in = WithoutDraftAccessGrouping(in)
 	base := ReferencePlan{Key: engineeringSolutionKey, Input: in, Proposal: proposal}
@@ -251,35 +281,24 @@ func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringP
 		for _, host := range hosts {
 			nodes += host.Quantity
 		}
+		req := reqs[networkRequirementKey{group, "compute"}]
 		for _, ref := range refs {
-			pattern := value(ref.RecommendedComputePattern)
-			host := hosts[0]
-			rule := skill.ReferenceWiringForModel(c.KickoffEngineeringProposal{ReferenceId: ref.ReferenceId, PatternIds: []string{pattern}}, string(value(host.Platform)), models[value(host.ModelRevisionId)].ModelId)
-			choice := groupWiringChoice{group: group, reference: ref.ReferenceId, pattern: pattern, rule: rule}
-			options = append(options, choice)
-			if reqs[networkRequirementKey{group, "compute"}].ComputeReference != nil {
-				continue
-			}
-			ndr := rule.SUSize == 32 && !rule.NativeRailPorts && pattern == "ib-rail-leaf-spine"
-			// B300 实际接线表支持同面双 Rail 共 Leaf。NDR SuperPOD 的每 Rail
-			// 单跳覆盖整个 SU，不能套用以太网接线块。
-			if ref.ReferenceId == "dgx-b300-spectrum" && nodes >= 32 {
-				choice.wiring = pairedRails
-				options = append(options, choice)
-			}
-			if ndr && nodes >= 2 && nodes <= 8 {
-				need, have := basepodCapacity(in, group, nodes, rule, models)
-				if have >= need {
-					choice.wiring = basepodNDR
-					options = append(options, choice)
-				} else {
-					message := fmt.Sprintf("双 QM9700 接法每台需 %d 个 400G 通道（含节点、交换机互联和已选 UFM），本期可用 %d 个 / Dual QM9700 wiring requires %d channels at 400G on each switch for nodes, inter-switch links and selected UFM. Available per switch: %d", need, have, need, have)
-					note := issue("network", "BASEPOD_WIRING_CAPACITY", group, message, need-have)
-					note.Severity = "info"
-					note.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group), Plane: ptr("compute"), Required: ptr(need), Available: ptr(have)}
-					options[len(options)-1].otherWiring = &note
+			choices := referenceWiringOptions(in, group, nodes, ref, hosts[0], models)
+			switch {
+			case req.ComputeArchitectureId != nil:
+				for _, choice := range choices {
+					if choice.wiring == value(req.AccessWiring) {
+						options = append(options, choice)
+					}
 				}
+			case req.ComputeReference != nil:
+				options = append(options, choices[0])
+			default:
+				options = append(options, choices...)
 			}
+		}
+		if len(options) == 0 {
+			continue
 		}
 		pools = append(pools, options)
 	}
@@ -300,9 +319,14 @@ func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringP
 		return d
 	}
 	plans := []ReferencePlan{build(-1, 0)}
-	for i, options := range pools {
-		for j := 1; j < len(options); j++ {
-			plans = append(plans, build(i, j))
+	confirmed := slices.ContainsFunc(value(value(in.SiteConstraints).NetworkRequirements), func(req c.KickoffSiteNetworkRequirement) bool {
+		return req.ComputeArchitectureId != nil
+	})
+	if !confirmed {
+		for i, options := range pools {
+			for j := 1; j < len(options); j++ {
+				plans = append(plans, build(i, j))
+			}
 		}
 	}
 	if len(plans) == 1 {
@@ -331,6 +355,7 @@ func withGroupWiring(design ReferencePlan, choice groupWiringChoice, models map[
 		}
 		req.ComputeTechnology = &tech
 	}
+	req.AccessWiring = nil
 	if choice.wiring != "" {
 		req.AccessWiring = ptr(choice.wiring)
 	}

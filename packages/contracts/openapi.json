@@ -43142,6 +43142,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "plan_id",
+            "in": "query",
+            "description": "Existing draft whose knowledge pack is used.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -59108,6 +59117,10 @@
             "minLength": 1,
             "description": "Applicable catalog reference ID for this compute group."
           },
+          "compute_architecture_id": {
+            "type": "string",
+            "description": "Stable identity of the confirmed compute reference, transport, pattern and access wiring."
+          },
           "access_group_nodes": {
             "type": "integer",
             "enum": [
@@ -59124,12 +59137,11 @@
           },
           "access_wiring": {
             "type": "string",
-            "readOnly": true,
             "enum": [
               "paired_rails",
               "basepod_ndr"
             ],
-            "description": "Generated physical wiring choice for this compute group. It is independent of SU membership and ignored on draft writes."
+            "description": "Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity."
           },
           "compute_cluster": {
             "type": "string",
@@ -94475,6 +94487,10 @@
           "network_technology"
         ],
         "properties": {
+          "planning_input": {
+            "description": "Effective project draft after applying BOM rows. This takes precedence over the legacy link preview fields.",
+            "$ref": "#/components/schemas/KickoffInteractiveInput"
+          },
           "device_groups": {
             "type": "array",
             "items": {
@@ -94529,30 +94545,6 @@
           }
         }
       },
-      "KickoffComputeArchitectureChoice": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "reference",
-          "pattern_id",
-          "technology"
-        ],
-        "properties": {
-          "reference": {
-            "$ref": "#/components/schemas/KickoffEngineeringReference"
-          },
-          "pattern_id": {
-            "type": "string"
-          },
-          "technology": {
-            "type": "string",
-            "enum": [
-              "roce",
-              "infiniband"
-            ]
-          }
-        }
-      },
       "KickoffNetworkLinkPreview": {
         "type": "object",
         "additionalProperties": false,
@@ -94592,6 +94584,13 @@
               "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
             }
           },
+          "recommended_architecture_id": {
+            "type": "string"
+          },
+          "architecture_missing": {
+            "type": "string",
+            "description": "Reason why the compute group has no evidence-backed candidate."
+          },
           "effective_compute": {
             "description": "Resolved reference and design requirements for the saved selections. Returned on compute_access only.",
             "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
@@ -94617,6 +94616,97 @@
               "format": "int64",
               "minimum": 1
             }
+          }
+        }
+      },
+      "KickoffArchitectureEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_revision_id",
+          "title",
+          "excerpt"
+        ],
+        "properties": {
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          }
+        }
+      },
+      "KickoffComputeArchitectureChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "pattern_id",
+          "technology"
+        ],
+        "properties": {
+          "architecture_id": {
+            "type": "string"
+          },
+          "feasible": {
+            "type": "boolean"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          },
+          "device_groups": {
+            "type": "array",
+            "description": "Sized groups for this candidate's selected network group.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "access_wiring": {
+            "type": "string",
+            "enum": [
+              "paired_rails",
+              "basepod_ndr"
+            ]
+          },
+          "preview": {
+            "type": "array",
+            "description": "Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffNetworkLinkPreview"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
+            }
+          },
+          "reference": {
+            "$ref": "#/components/schemas/KickoffEngineeringReference"
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "roce",
+              "infiniband"
+            ]
           }
         }
       },
