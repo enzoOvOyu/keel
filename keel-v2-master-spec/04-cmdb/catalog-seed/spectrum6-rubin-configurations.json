@@ -1,0 +1,506 @@
+[
+  {
+    "key": "sn6600-ld",
+    "model_name": "NVIDIA SN6600-LD",
+    "model_type": "switch",
+    "entity_scope": "switch_system",
+    "variant_name": "920-9N62F-00LI-GC1",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
+    "limitations": "Vendor reports typical FRO and TRO loads. OSFP cages expose two 800G ports, and their channel map depends on configured split.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-6",
+        "switch_capacity_bps": 102400000000000,
+        "typical_power_w": 3300,
+        "power_condition": "Vendor hardware manual typical system power with FRO where applicable."
+      },
+      "extensions": {
+        "product_kind": "switch",
+        "manufacturer_part_number": "920-9N62F-00LI-GC1",
+        "supply_kind": "DC"
+      },
+      "u_height": 2,
+      "height_mm": 88,
+      "width_mm": 438,
+      "depth_mm": 900,
+      "weight_kg": 33
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
+    ],
+    "port_template_ranges": [
+      {
+        "count": 64,
+        "path_prefix": "ports/",
+        "name_prefix": "OSFP cage ",
+        "connector": "OSFP",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1600000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x800G",
+            "child_count": 2,
+            "child_speed_bps": 800000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          },
+          {
+            "mode_name": "4x400G",
+            "child_count": 4,
+            "child_speed_bps": 400000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          },
+          {
+            "mode_name": "8x200G",
+            "child_count": 8,
+            "child_speed_bps": 200000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "sn6600",
+    "model_name": "NVIDIA SN6600",
+    "model_type": "switch",
+    "entity_scope": "switch_system",
+    "variant_name": "920-9N63F-00RI-3C0",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
+    "limitations": "AC variant documented in Enterprise RA. Normal front-panel ports are modeled at cage level.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-6",
+        "switch_capacity_bps": 102400000000000,
+        "typical_power_w": 3940,
+        "power_condition": "Vendor hardware manual typical system power with FRO where applicable.",
+        "maximum_power_w": 4000
+      },
+      "extensions": {
+        "product_kind": "switch",
+        "manufacturer_part_number": "920-9N63F-00RI-3C0",
+        "supply_kind": "AC"
+      },
+      "u_height": 3,
+      "height_mm": 133.35,
+      "width_mm": 438,
+      "depth_mm": 767,
+      "weight_kg": 52
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
+    ],
+    "port_template_ranges": [
+      {
+        "count": 64,
+        "path_prefix": "ports/",
+        "name_prefix": "OSFP cage ",
+        "connector": "OSFP",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1600000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x800G",
+            "child_count": 2,
+            "child_speed_bps": 800000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          },
+          {
+            "mode_name": "4x400G",
+            "child_count": 4,
+            "child_speed_bps": 400000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          },
+          {
+            "mode_name": "8x200G",
+            "child_count": 8,
+            "child_speed_bps": 200000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          }
+        ]
+      }
+    ],
+    "field_sources": {
+      "specification.infrastructure.maximum_power_w": [
+        "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/networking-hardware"
+      ]
+    }
+  },
+  {
+    "key": "sn6810-ld",
+    "model_name": "NVIDIA SN6810-LD",
+    "model_type": "switch",
+    "entity_scope": "switch_system",
+    "variant_name": "920-9N64K-00LI-GC0",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
+    "limitations": "Exact OPN manual and ordering table specify MMC-16. Integrated CPO uses no detachable switch transceiver.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-6",
+        "switch_capacity_bps": 102400000000000,
+        "typical_power_w": 1960,
+        "power_condition": "Vendor hardware manual typical system power with FRO where applicable.",
+        "maximum_power_w": 2200
+      },
+      "extensions": {
+        "product_kind": "switch",
+        "manufacturer_part_number": "920-9N64K-00LI-GC0",
+        "supply_kind": "DC"
+      },
+      "u_height": 2,
+      "height_mm": 87,
+      "width_mm": 438,
+      "depth_mm": 900,
+      "weight_kg": 32.5
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
+    ],
+    "port_template_ranges": [
+      {
+        "count": 128,
+        "path_prefix": "ports/",
+        "name_prefix": "MMC-16 cage ",
+        "connector": "MMC-16",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          800000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x400G",
+            "child_count": 2,
+            "child_speed_bps": 400000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          },
+          {
+            "mode_name": "4x200G",
+            "child_count": 4,
+            "child_speed_bps": 200000000000,
+            "source_software": "Spectrum-6 hardware manual, supported NOS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "sn6800-ld",
+    "model_name": "NVIDIA SN6800-LD",
+    "model_type": "switch",
+    "entity_scope": "switch_system",
+    "variant_name": "920-9N67K-00LA-GC0",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
+    "limitations": "Each MMC-16 groups four 200GbE ASIC lanes. It does not expose a native 800GbE client port or a configurable breakout. Electrical lane numbering is not inferred from connector index.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum-6",
+        "switch_capacity_bps": 409600000000000,
+        "typical_power_w": 8300,
+        "power_condition": "Vendor hardware manual typical system power with FRO where applicable.",
+        "maximum_power_w": 10500
+      },
+      "extensions": {
+        "product_kind": "switch",
+        "manufacturer_part_number": "920-9N67K-00LA-GC0",
+        "supply_kind": "DC"
+      },
+      "u_height": 5,
+      "height_mm": 220,
+      "width_mm": 438,
+      "depth_mm": 900,
+      "weight_kg": 95
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
+    ],
+    "port_template_ranges": [
+      {
+        "count": 512,
+        "path_prefix": "cpo/connectors/",
+        "name_prefix": "MMC-16 cage ",
+        "connector": "MMC-16",
+        "port_kind": "physical",
+        "supported_speed_bps": []
+      }
+    ]
+  },
+  {
+    "key": "mms4b10-xm-rhs",
+    "model_name": "NVIDIA MMS4B10-XM-RHS",
+    "model_type": "optic",
+    "entity_scope": "optic",
+    "variant_name": "980-9IAJ0-00XM00",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/mms4b10xmtro1600g/ordering-information",
+    "limitations": "2\u00d7800GbE DR4 optical engine. End-to-end 200GbE lane shuffling requires a separately qualified optical pinout and passive assembly.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      },
+      "extensions": {
+        "product_kind": "optic",
+        "manufacturer_part_number": "980-9IAJ0-00XM00",
+        "legacy_opn": "MMS4B10-XM-RHS",
+        "electrical_connector": "OSFP",
+        "optical_connector": "2x MPO-12/APC",
+        "aggregate_speed_bps": 1600000000000,
+        "optical_port_count": 2,
+        "per_optical_port_speed_bps": 800000000000,
+        "fiber_mode": "single_mode",
+        "wavelength_nm": 1310,
+        "reach_m": 500,
+        "cooling_shell": "riding_heat_sink",
+        "protocols": [
+          "Ethernet"
+        ]
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": []
+  },
+  {
+    "key": "mms4b10-xm",
+    "model_name": "NVIDIA MMS4B10-XM",
+    "model_type": "optic",
+    "entity_scope": "optic",
+    "variant_name": "980-9IAJ0-00XM01",
+    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "extension_schema_key": "nvidia-product-profile",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/mms4b10xmtro1600g/ordering-information",
+    "limitations": "2\u00d7800GbE DR4 optical engine. End-to-end 200GbE lane shuffling requires a separately qualified optical pinout and passive assembly.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      },
+      "extensions": {
+        "product_kind": "optic",
+        "manufacturer_part_number": "980-9IAJ0-00XM01",
+        "legacy_opn": "MMS4B10-XM",
+        "electrical_connector": "OSFP",
+        "optical_connector": "2x MPO-12/APC",
+        "aggregate_speed_bps": 1600000000000,
+        "optical_port_count": 2,
+        "per_optical_port_speed_bps": 800000000000,
+        "fiber_mode": "single_mode",
+        "wavelength_nm": 1310,
+        "reach_m": 500,
+        "cooling_shell": "integrated_heat_sink",
+        "protocols": [
+          "Ethernet"
+        ]
+      }
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": []
+  },
+  {
+    "key": "vera-rubin-nvl72-enterprise-compute-tray",
+    "model_name": "NVIDIA Vera Rubin NVL72 Compute Tray",
+    "model_type": "tray_module",
+    "entity_scope": "tray_module",
+    "variant_name": "Enterprise Spectrum-X reference",
+    "revision_label": "NVIDIA Enterprise RA 2026-12",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware",
+    "limitations": "Enterprise reference configuration. Slot identifiers denote reference cages. Exact OEM panel labels, factory-internal OOB wiring and operating power are project evidence.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "cpu/vera",
+        "component_type": "cpu",
+        "quantity": 2,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "gpu/rubin",
+        "component_type": "gpu",
+        "quantity": 4,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/connectx9-modules",
+        "component_type": "board",
+        "quantity": 4,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/connectx9-nics",
+        "component_type": "nic",
+        "quantity": 8,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "network/bluefield4-b4240v",
+        "component_type": "dpu",
+        "quantity": 1,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "storage/e1s-nvme",
+        "component_type": "drive",
+        "quantity": 4,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      },
+      {
+        "template_path": "storage/boot-e1s",
+        "component_type": "drive",
+        "quantity": 1,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "port_template_ranges": [
+      {
+        "count": 4,
+        "path_prefix": "cluster/OSFP",
+        "name_prefix": "Reference populated OSFP cage ",
+        "connector": "OSFP",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1600000000000
+        ],
+        "breakout_modes": [
+          {
+            "mode_name": "2x800G",
+            "child_count": 2,
+            "child_speed_bps": 800000000000,
+            "source_software": "NVIDIA Enterprise RA recommended compute configuration"
+          }
+        ]
+      },
+      {
+        "count": 2,
+        "path_prefix": "storage-inband/BF4-P",
+        "name_prefix": "BlueField-4 data port ",
+        "connector": "QSFP112",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          400000000000
+        ]
+      }
+    ]
+  },
+  {
+    "key": "vera-rubin-nvl72-enterprise-rack",
+    "model_name": "NVIDIA Vera Rubin NVL72",
+    "model_type": "rack_scale_system",
+    "entity_scope": "rack_scale_system",
+    "variant_name": "Enterprise Spectrum-X reference",
+    "revision_label": "NVIDIA Enterprise RA 2026-12",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware",
+    "limitations": "NVIDIA Enterprise Spectrum-X configuration, not an OEM orderable part number. Manufacturer provides final rack dimensions, U positions, installation power and internal wiring.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "rack_scale_system",
+        "power_condition": "Published 227 kW thermal design power; electrical maximum and measured draw are separate fields."
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "gpu/rubin",
+        "component_type": "gpu",
+        "quantity": 72,
+        "model_revision_id": null,
+        "slot_template_ref": null
+      }
+    ],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [],
+    "assembly_templates": [
+      {
+        "template_path": "compute-trays",
+        "asset_type": "compute_tray",
+        "quantity": 18,
+        "member_model_key": "vera-rubin-nvl72-enterprise-compute-tray",
+        "external_network_purposes": [
+          "compute",
+          "storage"
+        ]
+      },
+      {
+        "template_path": "nvlink-switch-trays",
+        "asset_type": "switch_tray",
+        "quantity": 9
+      },
+      {
+        "template_path": "rack-management",
+        "asset_type": "switch",
+        "quantity": 2
+      },
+      {
+        "template_path": "power-shelves",
+        "asset_type": "power_shelf",
+        "quantity": 4
+      }
+    ]
+  }
+]

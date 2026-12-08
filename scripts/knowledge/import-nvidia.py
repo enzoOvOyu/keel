@@ -3,6 +3,7 @@
 Set KEEL_SESSION and KEEL_CSRF in the environment; never pass secrets on argv.
 Only upload + ingest are issued. Approval and pack activation remain human actions.
 """
+import argparse
 import hashlib
 import json
 import os
@@ -13,7 +14,13 @@ root = Path(__file__).resolve().parents[2]
 base = os.environ.get("KEEL_API_URL", "http://localhost:8082/api/v1").rstrip("/")
 cookie, csrf = os.environ["KEEL_SESSION"], os.environ["KEEL_CSRF"]
 catalog = json.loads((root / "docs/knowledge/nvidia-source-manifest.json").read_text())
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--source", action="append", choices=[source["key"] for source in catalog["sources"]],
+                    help="Upload only the selected curated source key. Repeat for more than one.")
+args = parser.parse_args()
 for source in catalog["sources"]:
+    if args.source and source["key"] not in args.source:
+        continue
     if source["state"] == "excluded_deprecated_notice":
         continue
     source_path = root / source["local_path"]

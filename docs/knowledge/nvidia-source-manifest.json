@@ -1901,6 +1901,102 @@
       "license_note": "Official NVIDIA reference for internal engineering use.",
       "state": "downloaded_unscanned",
       "approval_state": "not_reviewed"
+    },
+    {
+      "key": "vera-rubin-enterprise-system-hardware",
+      "title": "NVIDIA Vera Rubin NVL72 Enterprise RA – System Hardware",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware",
+      "resolved_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware.md",
+      "local_path": "var/knowledge-sources/nvidia/vera-rubin-enterprise-system-hardware-0709e76cc7cd.md",
+      "checksum": "0709e76cc7cdaf835ee9d1d2594c9d9430eaffd074f4c0cadc1bb2ed1e877bff",
+      "size_bytes": 16753,
+      "acquired_at": "2026-12-08T07:07:56.822920+00:00",
+      "document_version": "NVIDIA official Markdown, retrieved 2026-12-08 (SHA-256 pinned)",
+      "applicability": "Rack and compute tray architecture; scale-out versus north–south adapters and OOB. Enterprise Spectrum-X edition.",
+      "domain_tags": [
+        "gpu-platform",
+        "network-infrastructure",
+        "rubin"
+      ],
+      "license_note": "Public NVIDIA documentation. Preserve source attribution; original bytes remain in Keel object storage.",
+      "state": "pending_review",
+      "approval_state": "not_reviewed",
+      "source_id": "01a2547b-05a4-77a6-8fe7-32b01d8df67c",
+      "source_revision_id": "86574114-789a-40a7-b7bb-d9979edf1772",
+      "extracted_chunk_count": 17
+    },
+    {
+      "key": "vera-rubin-enterprise-networking-physical-topologies",
+      "title": "NVIDIA Vera Rubin NVL72 Enterprise RA – Networking Physical Topologies",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/networking-physical-topologies",
+      "resolved_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/networking-physical-topologies.md",
+      "local_path": "var/knowledge-sources/nvidia/vera-rubin-enterprise-networking-physical-topologies-7c40f8144fe3.md",
+      "checksum": "7c40f8144fe33d0256f73d5330b47b5b8f9674a29d7a8c1ad39213d6232430bf",
+      "size_bytes": 5967,
+      "acquired_at": "2026-12-08T07:07:57.158787+00:00",
+      "document_version": "NVIDIA official Markdown, retrieved 2026-12-08 (SHA-256 pinned)",
+      "applicability": "NVIDIA Enterprise Spectrum-X physical design, separate east–west, north–south and OOB.",
+      "domain_tags": [
+        "gpu-platform",
+        "network-infrastructure",
+        "rubin"
+      ],
+      "license_note": "Public NVIDIA documentation. Preserve source attribution; original bytes remain in Keel object storage.",
+      "state": "pending_review",
+      "approval_state": "not_reviewed",
+      "source_id": "01a2547b-05f8-7e27-ab70-6231364996da",
+      "source_revision_id": "09e3e3ab-18c4-4a88-9eb7-47f8f220edfd",
+      "extracted_chunk_count": 7
+    },
+    {
+      "key": "vera-rubin-enterprise-network-logical-architecture",
+      "title": "NVIDIA Vera Rubin NVL72 Enterprise RA – Network Logical Architecture",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/network-logical-architecture",
+      "resolved_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/network-logical-architecture.md",
+      "local_path": "var/knowledge-sources/nvidia/vera-rubin-enterprise-network-logical-architecture-a84cac7e422a.md",
+      "checksum": "a84cac7e422a5a749ed410179beb6b3683f20cff82ecfa8bd63e09ab6fbdbfa0",
+      "size_bytes": 38108,
+      "acquired_at": "2026-12-08T07:07:57.521887+00:00",
+      "document_version": "NVIDIA official Markdown, retrieved 2026-12-08 (SHA-256 pinned)",
+      "applicability": "Enterprise dual-plane architecture. Includes per-SU rail and link counts. Distinct from NCP design #1151654.",
+      "domain_tags": [
+        "gpu-platform",
+        "network-infrastructure",
+        "rubin"
+      ],
+      "license_note": "Public NVIDIA documentation. Preserve source attribution; original bytes remain in Keel object storage.",
+      "state": "pending_review",
+      "approval_state": "not_reviewed",
+      "source_id": "01a2547b-0618-7c13-aa2e-203933d91711",
+      "source_revision_id": "5d8ca4a0-d7b8-4225-b460-56b2e8ac950a",
+      "extracted_chunk_count": 29
+    },
+    {
+      "key": "vera-rubin-enterprise-appendix-compute-node-configurations",
+      "title": "NVIDIA Vera Rubin NVL72 Enterprise RA – Appendix B – Compute Node Configurations",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/appendix-compute-node-configurations",
+      "resolved_url": "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/appendix-compute-node-configurations.md",
+      "local_path": "var/knowledge-sources/nvidia/vera-rubin-enterprise-appendix-compute-node-configurations-e3998bb288d6.md",
+      "checksum": "e3998bb288d6e20649c733e7255e24f91be9dcb8c2254a930692d36dc4fb5484",
+      "size_bytes": 16721,
+      "acquired_at": "2026-12-08T07:07:57.918434+00:00",
+      "document_version": "NVIDIA official Markdown, retrieved 2026-12-08 (SHA-256 pinned)",
+      "applicability": "Enterprise reference BOM ranges and optional roles, not site-specific lengths or physical lane mapping.",
+      "domain_tags": [
+        "gpu-platform",
+        "network-infrastructure",
+        "rubin"
+      ],
+      "license_note": "Public NVIDIA documentation. Preserve source attribution; original bytes remain in Keel object storage.",
+      "state": "pending_review",
+      "approval_state": "not_reviewed",
+      "source_id": "01a2547b-0636-71cd-99e1-93b75c898c39",
+      "source_revision_id": "a748d263-f618-4cc7-a712-ee841e4d10c3",
+      "extracted_chunk_count": 13
     }
   ],
   "active_publication": {

@@ -40,8 +40,27 @@ def normalized(value):
     return value
 
 
-def engineering_content(value):
-    return normalized({k: value.get(k, []) for k in FIELDS})
+def engineering_content(value, fields=FIELDS):
+    return normalized({k: value.get(k, []) for k in fields})
+
+
+def materialize_ports(row):
+    ports = copy.deepcopy(row.get('port_templates', []))
+    for item in row.get('port_template_ranges', []):
+        for index in range(1, item['count'] + 1):
+            ports.append({
+                'template_path': item['path_prefix'] + str(index),
+                'name': item['name_prefix'] + str(index),
+                'component_template_ref': None,
+                'port_kind': item['port_kind'],
+                'connector': item['connector'],
+                'supported_speed_bps': item['supported_speed_bps'],
+                'breakout_modes': [
+                    {**mode, 'requires_disabled_template_paths': []}
+                    for mode in item.get('breakout_modes', [])
+                ],
+            })
+    return ports
 
 
 def source_evidence(row):
@@ -53,7 +72,7 @@ def source_evidence(row):
             paths.extend('specification.' + name + '.' + key for key in value if key != 'schema_version')
         else:
             paths.append('specification.' + name)
-    for name in FIELDS[1:-1]:
+    for name in (*FIELDS[1:-1], 'assembly_templates'):
         paths.extend(name + '.' + template['template_path'] for template in row.get(name, []))
     evidence = []
     for path in paths:
@@ -63,7 +82,7 @@ def source_evidence(row):
             ordering = [u for u in other if 'ordering' in u]
             urls = ordering or urls
         elif path.startswith('port_templates.'):
-            urls += [u for u in other if 'introduction' in u]
+            urls += [u for u in other if 'introduction' in u or 'interconnect-for' in u]
         elif row['key'].startswith('mfp7e30-') and not path.endswith('length_m'):
             urls = [u for u in other if 'ordering' not in u] or urls
         urls = row.get('field_sources', {}).get(path, urls)
@@ -144,6 +163,14 @@ def main():
     models = collection('/cmdb/models')
     manufacturers = collection('/cmdb/manufacturers')
     published = {key: row['model_revision_id'] for key, row in old.items()}
+    baseline = old
+    if args.configurations != CONFIGURATIONS:
+        # A targeted addition preserves the current catalog. Its verification
+        # must not depend on replaying an unrelated historical seed.
+        baseline = {
+            key: request('GET', f"/cmdb/models/{row['model_id']}/revisions/{row['model_revision_id']}")[0]
+            for key, row in old.items()
+        }
     report = {'captured_at': rows[0]['captured_at'] if rows else None, 'asset_bindings_changed': 0,
               'old_published_revisions_changed': 0, 'extension_schemas': schema_ids,
               'configurations': [], 'failures': [],
@@ -180,8 +207,17 @@ def main():
             for component in row['component_templates']:
                 if component.get('component_model_key'):
                     component['model_revision_id'] = published[component['component_model_key']]
-            row['source_evidence'] = source_evidence(row)
-            body = {key: copy.deepcopy(row[key]) for key in FIELDS}
+            materialized = {**row, 'port_templates': materialize_ports(row)}
+            members = copy.deepcopy(row.get('assembly_templates', []))
+            for member in members:
+                if model_key := member.pop('member_model_key', None):
+                    member['model_revision_id'] = published[model_key]
+            materialized['assembly_templates'] = members
+            materialized['source_evidence'] = source_evidence(materialized)
+            if not row.get('port_template_ranges'):
+                row['source_evidence'] = materialized['source_evidence']
+            fields = [*FIELDS, 'assembly_templates'] if 'assembly_templates' in row else FIELDS
+            body = {key: copy.deepcopy(materialized.get(key, [])) for key in fields}
             for component in body['component_templates']:
                 component.pop('component_model_key', None)
             body.update(variant_id=row['variant_id'], revision_label=row['revision_label'],
@@ -195,7 +231,7 @@ def main():
             write(args.configurations, rows)
             revision_path = path + '/revisions/' + row['model_revision_id']
             current, etag = request('GET', revision_path)
-            if engineering_content(current) != engineering_content(body):
+            if engineering_content(current, fields) != engineering_content(body, fields):
                 raise RuntimeError('Content differs; never overwrite an existing revision: ' + row['key'])
             preview, _ = request('GET', revision_path + '/preview')
             if any(issue['blocking'] for issue in preview['issues']):
@@ -209,7 +245,7 @@ def main():
                     'approve_evidence': True, 'reason': 'User authorized official implementation model publication after source review'}, etag)
             verified, _ = request('GET', revision_path)
             preview, _ = request('GET', revision_path + '/preview')
-            if verified['state'] != 'published' or engineering_content(verified) != engineering_content(body) or any(i['blocking'] for i in preview['issues']):
+            if verified['state'] != 'published' or engineering_content(verified, fields) != engineering_content(body, fields) or any(i['blocking'] for i in preview['issues']):
                 raise RuntimeError('Publication readback mismatch: ' + row['key'])
             if any(e['review_state'] != 'approved' for e in verified['source_evidence']):
                 raise RuntimeError('Evidence approval readback mismatch: ' + row['key'])
@@ -230,10 +266,11 @@ def main():
     preserved = []
     for key, row in old.items():
         previous, _ = request('GET', '/cmdb/models/' + row['model_id'] + '/revisions/' + row['model_revision_id'])
-        unchanged = engineering_content(previous) == engineering_content(row)
+        unchanged = engineering_content(previous) == engineering_content(baseline[key])
         preserved.append({'key': key, 'model_revision_id': row['model_revision_id'],
                           'state': previous['state'], 'content_unchanged': unchanged})
-        if previous['state'] != 'published' or not unchanged:
+        expected_state = 'published' if baseline is old else baseline[key]['state']
+        if previous['state'] != expected_state or not unchanged:
             raise RuntimeError('Original published revision no longer matches curated content: ' + key)
     report['existing_published_revision_verification'] = preserved
     write(args.publication, report)

@@ -170,6 +170,7 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 	}
 	type networkPlane struct{ group, plane string }
 	fabrics := map[networkPlane]fabricCapacity{}
+	accessPlanes := map[string]map[string]bool{}
 	uplinks := map[fabricSwitch]int64{}
 	for _, e := range pairs {
 		if e.plane != "compute" {
@@ -201,6 +202,11 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 					entry.lanes[plane] = map[string]int64{}
 				}
 				entry.lanes[plane][e.b] += rate
+				group := entry.view.NetworkGroup
+				if accessPlanes[group] == nil {
+					accessPlanes[group] = map[string]bool{}
+				}
+				accessPlanes[group][plane] = true
 			}
 		}
 	}
@@ -324,7 +330,7 @@ func computeUnitAssessment(in c.KickoffInteractiveInput, ds []device, pairs []pa
 			continue
 		}
 		ratio := max(float32(1), value(requirements[networkRequirementKey{group, "compute"}].MaxInterSuOversubscription))
-		for _, plane := range []string{"A", "B", "compute"} {
+		for _, plane := range sortedStringKeys(accessPlanes[group]) {
 			fabric := fabrics[networkPlane{group, plane}]
 			for _, alternating := range []bool{false, true} {
 				from, to := map[string]int64{}, map[string]int64{}

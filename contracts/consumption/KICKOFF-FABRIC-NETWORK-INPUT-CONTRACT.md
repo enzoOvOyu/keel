@@ -414,6 +414,8 @@ Kickoff `1.63.0` 的 `network-preview` 保留原链路数组。在 `compute_acce
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
 
+跨 SU 共享容量检查使用该网络组实际端接记录中的平面 ID，按平面分别核算连续和交替 SU 分区。双平面的 A／B 缺端诊断仍由双平面规则提供。多平面物理生成需要实际设备端口、通道到 Plane／Rail 的映射、无源器件的双端口与内部通道对应、上联布线以及明确的线缆／模块型号修订。NVIDIA Vera Rubin Enterprise 与 NVOnline #1151654 各有自己的硬件和布线范围。CPO 内置分路按精确设备与固件证据处理，目录中的 MMC 笼口数量只表示物理连接位置。
+
 | 设备与计算网络 | 官方 SU | 接线与核查口径 |
 |---|---|---|
 | DGX H100、H200、B200 SuperPOD · NDR | 32 台服务器 | 每节点八条计算 Rail。规划有 UFM 时按其实际端口占用核算。[H100](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html) · [H200](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html) · [B200](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/abstract.html) |

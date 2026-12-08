@@ -1,0 +1,214 @@
+{
+  "captured_at": "2026-12-08T00:00:00Z",
+  "asset_bindings_changed": 0,
+  "old_published_revisions_changed": 0,
+  "extension_schemas": {
+    "nvidia-product-profile": "9d57a413-582f-4a4c-8b87-9c41a5ebc3eb"
+  },
+  "configurations": [
+    {
+      "key": "sn6600-ld",
+      "model_name": "NVIDIA SN6600-LD",
+      "model_id": "6d4ff8d8-09f0-4fc3-a800-4fbb2980049d",
+      "variant_id": "25e0bb34-1447-4279-8979-d27e37645d35",
+      "model_revision_id": "b02b14f3-b1c5-44fe-b073-458303efca32",
+      "state": "published",
+      "port_template_count": 64,
+      "component_template_count": 0,
+      "expected_preview_items": 50,
+      "blocking_issues": 0,
+      "approved_evidence_count": 141,
+      "content_verified": true,
+      "limitations": "Vendor reports typical FRO and TRO loads. OSFP cages expose two 800G ports, and their channel map depends on configured split."
+    },
+    {
+      "key": "sn6600",
+      "model_name": "NVIDIA SN6600",
+      "model_id": "611c085d-a718-4b3e-bb88-7d6477630d33",
+      "variant_id": "a2248dae-45f6-42c5-830f-59a33bbb85c4",
+      "model_revision_id": "e90bf9e8-384d-476d-a806-2b75af2a9e55",
+      "state": "published",
+      "port_template_count": 64,
+      "component_template_count": 0,
+      "expected_preview_items": 50,
+      "blocking_issues": 0,
+      "approved_evidence_count": 142,
+      "content_verified": true,
+      "limitations": "AC variant documented in Enterprise RA. Normal front-panel ports are modeled at cage level."
+    },
+    {
+      "key": "sn6810-ld",
+      "model_name": "NVIDIA SN6810-LD",
+      "model_id": "973af05b-0c49-4863-b803-8e762f78e592",
+      "variant_id": "e00c2d16-eb22-497d-90ca-b19d95fd66a9",
+      "model_revision_id": "afa8ba1f-5172-49a4-9fe4-40fd83f69609",
+      "state": "published",
+      "port_template_count": 128,
+      "component_template_count": 0,
+      "expected_preview_items": 50,
+      "blocking_issues": 0,
+      "approved_evidence_count": 270,
+      "content_verified": true,
+      "limitations": "Exact OPN manual and ordering table specify MMC-16. Integrated CPO uses no detachable switch transceiver."
+    },
+    {
+      "key": "sn6800-ld",
+      "model_name": "NVIDIA SN6800-LD",
+      "model_id": "98fc58a3-92e3-4a1a-bed3-7ce50d9b5593",
+      "variant_id": "2401e818-288a-4910-915f-1ee098ae0dad",
+      "model_revision_id": "664a1fde-a9a6-4db4-a33e-18b0ff2117cb",
+      "state": "published",
+      "port_template_count": 512,
+      "component_template_count": 0,
+      "expected_preview_items": 50,
+      "blocking_issues": 0,
+      "approved_evidence_count": 1038,
+      "content_verified": true,
+      "limitations": "Each MMC-16 groups four 200GbE ASIC lanes. It does not expose a native 800GbE client port or a configurable breakout. Electrical lane numbering is not inferred from connector index."
+    },
+    {
+      "key": "mms4b10-xm-rhs",
+      "model_name": "NVIDIA MMS4B10-XM-RHS",
+      "model_id": "2e7af0e0-19b7-4681-b584-bb53d728e8ac",
+      "variant_id": "51de5034-8bcf-4004-826a-ec6b70d4c43f",
+      "model_revision_id": "a086ccf9-80c4-4b2b-b87a-5cfeb6c3aa05",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 14,
+      "content_verified": true,
+      "limitations": "2×800GbE DR4 optical engine. End-to-end 200GbE lane shuffling requires a separately qualified optical pinout and passive assembly."
+    },
+    {
+      "key": "mms4b10-xm",
+      "model_name": "NVIDIA MMS4B10-XM",
+      "model_id": "952fb591-ef0f-434c-87fc-c294e27cbcb6",
+      "variant_id": "b7c2304b-477f-4cff-aba6-a5d76d646016",
+      "model_revision_id": "6c5c3790-08cf-42f5-a968-93bd4276f7a5",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 0,
+      "expected_preview_items": 0,
+      "blocking_issues": 0,
+      "approved_evidence_count": 14,
+      "content_verified": true,
+      "limitations": "2×800GbE DR4 optical engine. End-to-end 200GbE lane shuffling requires a separately qualified optical pinout and passive assembly."
+    },
+    {
+      "key": "vera-rubin-nvl72-enterprise-compute-tray",
+      "model_name": "NVIDIA Vera Rubin NVL72 Compute Tray",
+      "model_id": "48eb8ba2-82cb-4beb-8082-3d685ca924db",
+      "variant_id": "f03a0e9b-5adf-42b4-992c-ee4f755dcc0f",
+      "model_revision_id": "10fb015f-c2a6-4f23-9bf1-9a26d967bfec",
+      "state": "published",
+      "port_template_count": 6,
+      "component_template_count": 7,
+      "expected_preview_items": 13,
+      "blocking_issues": 0,
+      "approved_evidence_count": 14,
+      "content_verified": true,
+      "limitations": "Enterprise reference configuration. Slot identifiers denote reference cages. Exact OEM panel labels, factory-internal OOB wiring and operating power are project evidence."
+    },
+    {
+      "key": "vera-rubin-nvl72-enterprise-rack",
+      "model_name": "NVIDIA Vera Rubin NVL72",
+      "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
+      "variant_id": "395468fd-4692-4e79-a261-27a3c5f12255",
+      "model_revision_id": "2f33a555-9041-4951-b71f-857e4e093028",
+      "state": "published",
+      "port_template_count": 0,
+      "component_template_count": 1,
+      "expected_preview_items": 1,
+      "blocking_issues": 0,
+      "approved_evidence_count": 7,
+      "content_verified": true,
+      "limitations": "NVIDIA Enterprise Spectrum-X configuration, not an OEM orderable part number. Manufacturer provides final rack dimensions, U positions, installation power and internal wiring."
+    }
+  ],
+  "failures": [],
+  "limitations": [
+    "Vendor reports typical FRO and TRO loads. OSFP cages expose two 800G ports, and their channel map depends on configured split.",
+    "AC variant documented in Enterprise RA. Normal front-panel ports are modeled at cage level.",
+    "Exact OPN manual and ordering table specify MMC-16. Integrated CPO uses no detachable switch transceiver.",
+    "Each MMC-16 groups four 200GbE ASIC lanes. It does not expose a native 800GbE client port or a configurable breakout. Electrical lane numbering is not inferred from connector index.",
+    "2×800GbE DR4 optical engine. End-to-end 200GbE lane shuffling requires a separately qualified optical pinout and passive assembly.",
+    "Enterprise reference configuration. Slot identifiers denote reference cages. Exact OEM panel labels, factory-internal OOB wiring and operating power are project evidence.",
+    "NVIDIA Enterprise Spectrum-X configuration, not an OEM orderable part number. Manufacturer provides final rack dimensions, U positions, installation power and internal wiring."
+  ],
+  "existing_published_revision_verification": [
+    {
+      "key": "h200-sxm",
+      "model_revision_id": "9ec43d64-7f5e-56d4-893c-4f14f766f404",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "h200-nvl",
+      "model_revision_id": "a1233ac4-341c-5775-88a3-6c61be633e02",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-h200",
+      "model_revision_id": "229f37dc-16ba-5fc1-b980-9e591d9e90e6",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-b200",
+      "model_revision_id": "13e1f379-73ab-5a69-9726-9d08f6e669ac",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "hgx-b300",
+      "model_revision_id": "35d80a6f-52fd-595b-92ac-345970d440f3",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-h200",
+      "model_revision_id": "626b3eb9-bdc1-5989-920b-f53beb83ccd3",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b200",
+      "model_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0",
+      "state": "deprecated",
+      "content_unchanged": true
+    },
+    {
+      "key": "dgx-b300",
+      "model_revision_id": "db412bc9-1a1e-5d09-9e50-292a66d9e57f",
+      "state": "deprecated",
+      "content_unchanged": true
+    },
+    {
+      "key": "b300-gpu",
+      "model_revision_id": "7745ac1e-997d-5e70-897c-112e16b88d5d",
+      "state": "deprecated",
+      "content_unchanged": true
+    },
+    {
+      "key": "gb200",
+      "model_revision_id": "885193d4-e7e0-51d7-82eb-c9eef223c1c9",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "gb300",
+      "model_revision_id": "fb735243-f20e-58dc-b32a-21a19a43b522",
+      "state": "published",
+      "content_unchanged": true
+    },
+    {
+      "key": "sn5610",
+      "model_revision_id": "fc9ebf87-5b45-5f57-a9c0-6dafa378a8e7",
+      "state": "deprecated",
+      "content_unchanged": true
+    }
+  ]
+}

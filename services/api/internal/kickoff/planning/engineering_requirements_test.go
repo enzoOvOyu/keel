@@ -409,13 +409,19 @@ func TestEffectiveComputeNetworkWithoutMatchedReference(t *testing.T) {
 }
 
 func TestCrossSURemoteCoreAndConcurrentCapacityAreLimitedBySharedLinks(t *testing.T) {
+	t.Run("default plane", func(t *testing.T) { checkSharedSUCapacity(t, "") })
+	t.Run("eighth plane", func(t *testing.T) { checkSharedSUCapacity(t, "P8") })
+}
+
+func checkSharedSUCapacity(t *testing.T, planningPlane string) {
+	t.Helper()
 	const rate = 400_000_000_000
 	port := cm.CmdbPortTemplate{SupportedSpeedBps: []int{rate}}
 	unitRef := c.KickoffEngineeringReference{ReferenceId: "gb200-nvl72", ScalableUnitSize: 8}
 	var devices []device
 	var pairs []pair
 	add := func(a, b string) {
-		pairs = append(pairs, pair{a: a, b: b, ap: port, bp: port, plane: "compute", group: "IB"})
+		pairs = append(pairs, pair{a: a, b: b, ap: port, bp: port, plane: "compute", group: "IB", planningPlane: planningPlane})
 	}
 	units := map[string]computeUnit{}
 	for _, n := range []string{"1", "2", "3", "4"} {
