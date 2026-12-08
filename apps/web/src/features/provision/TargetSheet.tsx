@@ -13,7 +13,7 @@ import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { isSimulation } from "./AlignmentModel";
 import { BootState, pxeStatus } from "./PxeBoot";
-import { State } from "./ExecutionShared";
+import { hasInstallationHandoff, State } from "./ExecutionShared";
 import type { Batch, S, Target, Words } from "./ExecutionShared";
 import {
   usePinnedProvisionTarget,
@@ -109,7 +109,7 @@ export function TargetSheet({
                 )}
               />
             )}
-            {installed && (
+            {hasInstallationHandoff(target) && (
               <Button asChild size="sm" variant="outline" className="ml-auto">
                 <Link
                   to={`/provision/workbench/plan?batch_id=${batch.batch_id}&target_id=${target.target_id}`}

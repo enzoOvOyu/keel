@@ -143,6 +143,17 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 	if pending.Installed != 2 || pending.Active != 2 {
 		t.Fatalf("batch must continue polling during automatic discovery: %+v", pending)
 	}
+	var installed h.ProvisionBatchDetail
+	read(batchPath, &installed)
+	if len(installed.Targets) != len(x.targets) {
+		t.Fatalf("batch lost targets during handoff: %+v", installed.Targets)
+	}
+	for _, target := range installed.Targets {
+		if target.State != "installed" || value(target.InstalledManagementAddress) == "" ||
+			value(target.InstalledSerialNumber) == "" || target.DiscoveryState == nil || *target.DiscoveryState != "pending" {
+			t.Fatalf("missing installed identity during discovery: %+v", target)
+		}
+	}
 	var runCount, memberCount int
 	if err := x.pool.QueryRow(x.ctx, `SELECT jsonb_array_length(j.payload->'baselines'),count(x.baseline_id) FROM kickoff.job j JOIN provision.baseline_run x ON x.result->>'collection_id'=j.job_id::text WHERE j.job_id=$1 GROUP BY j.job_id`, collection).Scan(&memberCount, &runCount); err != nil || runCount != 2 || memberCount != 2 {
 		t.Fatalf("dispatch %d, runs %d: %v", memberCount, runCount, err)

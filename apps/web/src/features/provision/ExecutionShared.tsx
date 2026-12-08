@@ -4,6 +4,16 @@ import { Badge } from "@keel/ui/components/badge";
 
 export type S = components["schemas"];
 export type Target = S["ProvisionInstallTarget"];
+
+// 和实施节点的后端前置条件一致。网络回采用于端口编译，不阻断 OS 方案。
+export function hasInstallationHandoff(target?: Target) {
+  return (
+    target?.state === "installed" &&
+    !!target.installed_management_address &&
+    !!target.installed_serial_number
+  );
+}
+
 export type Batch = S["ProvisionBatch"];
 export type Manifest = S["ProvisionManifest"];
 export type Words = (zh: string, en: string) => string;

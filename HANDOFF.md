@@ -179,6 +179,8 @@
 
 ## Provision
 
+- **PXE 到系统实施。** 批次和设备侧栏用已接受的装机回报、管理地址及序列号判定交接，实施选择器沿用同一条件。自动网络回采仍独立显示和刷新。隔离 Docker 双节点实跑首启 HTTP 和 SSH，错序列号被拒绝，核验后两台合并到同一回采。浏览器核对批次交接链接。 [首启回归](services/api/internal/provision/first_boot_discovery_test.go)
+
 - **PXE 装机工作台 · Provision 0.24.0。** 默认按批次打开并保留 URL 中的批次和阶段筛选。工作台用一张设备表跟踪装机，在侧栏完成批次创建、设备回报查看和 DHCP 引导交接。选历史装机输入时以该发布与 CMDB Revision 创建批次。首启报文通过身份检查后记录首次回报时间，SSH 登录未通过时仍处于安装流程；自动回采在安装确认后继续刷新批次。隔离库回归覆盖 SSH 待核验、重放和回采收敛，桌面浏览器使用隔离 API 数据走查批次切换、筛选、交接和新建回到批次。实际 DHCP、写盘和现场启动待实机验收。 [Provision API](contracts/openapi/provision.yaml) · [首启回归](services/api/internal/provision/first_boot_discovery_test.go)
 
 - 本地 13 项目模拟验收中，10 个有效交接项目的全部 981 个 CI 已完成 Provision，32 份 Installed Revision 与固定规划成员逐项对账。B300 两台存储节点通过四阶段模拟实施和工程事实登记。修复首次确认方案的跳转竞争及 Flows 大脚本环境变量长度超限。大规模 B300、GB200、GB300 仍需完成新版规划入库并重发交接。[逐项目验收](docs/qa/provision-alignment/cohort-simulation-2026-12-02.md)

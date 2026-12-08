@@ -39,7 +39,11 @@ import { isSimulation } from "./AlignmentModel";
 import { BatchBmcPreparation, BmcState } from "./BatchBmcPreparation";
 
 import { useProvisionBatch, useProvisionBatches } from "./Execution";
-import { executeHeaders, short } from "./ExecutionShared";
+import {
+  executeHeaders,
+  hasInstallationHandoff,
+  short,
+} from "./ExecutionShared";
 import type { Batch, S, Scope, Target, Words } from "./ExecutionShared";
 import {
   BootState,
@@ -181,7 +185,7 @@ export function PxeWorkspace({
   ).length;
   const bootService = detail.data?.boot_service;
   const simulated = targets.length > 0 && targets.every(isSimulation);
-  const hasInstalled = targets.some((target) => target.state === "installed");
+  const handoffCount = targets.filter(hasInstallationHandoff).length;
 
   const prepareBmc = canManageBmc && params.get("panel") === "bmc";
   const selected = targets.find(
@@ -372,10 +376,11 @@ export function PxeWorkspace({
                   <Download />
                   {w("下载装机结果", "Download installation report")}
                 </Button>
-                {hasInstalled && (
+                {handoffCount > 0 && (
                   <Button size="sm" variant="outline" asChild>
                     <Link to={"/provision/workbench/plan?" + next}>
-                      {w("查看系统实施", "View system implementation")}
+                      {w("进入系统实施", "Open system implementation")} ·{" "}
+                      {handoffCount}
                       <ArrowRight />
                     </Link>
                   </Button>
