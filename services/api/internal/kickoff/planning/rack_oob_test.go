@@ -68,3 +68,45 @@ func TestRackOOBUsesSameAssemblyAndKeepsExternalUplinksSeparate(t *testing.T) {
 		}
 	}
 }
+
+func TestRubinNCPOOBUsesDocumentedToRAndTwo100GUplinks(t *testing.T) {
+	root := "rubin"
+	copper := cm.CmdbPortTemplate{Name: "local", TemplatePath: "ports/1", Connector: ptr("RJ45"), SupportedSpeedBps: []int{bitsPerGb}, PortKind: "ethernet"}
+	makeSwitch := func(key, member string) device {
+		return device{key: key, parent: root, assemblyPath: member, kind: "switch", role: "oob_switch",
+			model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{copper})}}
+	}
+	a, b := makeSwitch("bf4-tor", ncpBF4ToR), makeSwitch("host-tor", ncpHostToR)
+	bf4, host := copper, copper
+	bf4.Name, bf4.TemplatePath = "BF4 BMC", "oob/bf4-bmc"
+	host.Name, host.TemplatePath = "Host BMC", "oob/host-bmc"
+	tray := device{key: "tray", parent: root, kind: "compute_tray",
+		model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{host, bf4})}}
+	ds := []device{b, a, tray}
+	links, issues := connectRackOOB(ds, rackOOBAccessByAssembly(ds), map[string]bool{})
+	if len(links) != 2 || len(issues) != 0 {
+		t.Fatalf("expected both BMC links: %v, %v", links, issues)
+	}
+	for _, link := range links {
+		if link.pa == bf4.Name && link.b != a.key || link.pa == host.Name && link.b != b.key {
+			t.Fatalf("wrong management assignment: %+v", link)
+		}
+	}
+	qsfp := func(name string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: name, TemplatePath: "ports/" + name, Connector: ptr("QSFP28"),
+			SupportedSpeedBps: []int{100 * bitsPerGb}, PortKind: "ethernet"}
+	}
+	a.model.PortTemplates = ptr([]cm.CmdbPortTemplate{qsfp("1"), qsfp("2")})
+	aggregation := device{key: "aggregation", model: a.model}
+	used := map[string]bool{}
+	asgn := connectOOBUplinks(nil, []device{a}, []device{aggregation}, func(_, _ device, from, to cm.CmdbPortTemplate) bool {
+		if used["from/"+from.Name] || used["to/"+to.Name] {
+			return false
+		}
+		used["from/"+from.Name], used["to/"+to.Name] = true, true
+		return true
+	}, 1)
+	if len(used) != 4 || len(asgn) != 0 {
+		t.Fatalf("expected two distinct compatible 100G port pairs: %v, %v", used, asgn)
+	}
+}

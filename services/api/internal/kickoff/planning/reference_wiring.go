@@ -150,17 +150,25 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 	}
 	var issues []c.KickoffPlanningIssue
 	for _, leaf := range access {
+		limit, expected, uplinkRate := target, requiredUplinks, rate
+		if leaf.parent != "" {
+			expected = target
+		}
+		ncpToR := leaf.assemblyPath == ncpBF4ToR || leaf.assemblyPath == ncpHostToR
+		if ncpToR {
+			limit, expected, uplinkRate = max(limit, 2), max(expected, 2), 100*bitsPerGb
+		}
 		peers := map[string]bool{}
 		count := 0
 		for _, a := range available(leaf) {
 			for _, b := range aggregation {
-				if peers[b.key] {
+				if peers[b.key] && (!ncpToR || requiredUplinks > 1) {
 					continue
 				}
 				linked := false
 				for _, bp := range ports[b.key] {
 					if isCopperAccess(a) != isCopperAccess(bp) ||
-						rate > 0 && (!slices.Contains(a.SupportedSpeedBps, rate) || !slices.Contains(bp.SupportedSpeedBps, rate)) {
+						uplinkRate > 0 && (!slices.Contains(a.SupportedSpeedBps, uplinkRate) || !slices.Contains(bp.SupportedSpeedBps, uplinkRate)) {
 						continue
 					}
 					if add(leaf, b, a, bp) {
@@ -174,13 +182,9 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 					break
 				}
 			}
-			if count >= target {
+			if count >= limit {
 				break
 			}
-		}
-		expected := requiredUplinks
-		if leaf.parent != "" {
-			expected = target
 		}
 		if count < expected {
 			groups := []string{leaf.group}
@@ -190,10 +194,13 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 				}
 			}
 			rateName := ""
-			if rate > 0 {
-				rateName = fmt.Sprintf(" %d Gbps", rate/bitsPerGb)
+			if uplinkRate > 0 {
+				rateName = fmt.Sprintf(" %d Gbps", uplinkRate/bitsPerGb)
 			}
 			message := fmt.Sprintf("带外上联需要 %d 个对端，已接 %d 个。请核对接入和汇聚两端剩余的%s 兼容端口 / OOB uplinks have %d of %d peers. Review unused compatible%s ports on both the access and aggregation switches.", expected, count, rateName, count, expected, rateName)
+			if ncpToR && requiredUplinks == 1 {
+				message = fmt.Sprintf("Rubin NCP 带外 ToR 需要 %d 条 100 Gb/s 上联，已规划 %d 条 / Rubin NCP management ToR requires %d 100 Gb/s uplinks; %d planned", expected, count, expected, count)
+			}
 			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, message, expected-count)
 			i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: leaf.groupInput.NetworkGroup, Plane: ptr("oob"),
 				GroupKeys: &groups, ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(expected), Available: ptr(count)}

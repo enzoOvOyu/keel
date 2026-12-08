@@ -11,15 +11,16 @@
       "model_name": "NVIDIA SN6600-LD",
       "model_id": "6d4ff8d8-09f0-4fc3-a800-4fbb2980049d",
       "variant_id": "25e0bb34-1447-4279-8979-d27e37645d35",
-      "model_revision_id": "b02b14f3-b1c5-44fe-b073-458303efca32",
+      "model_revision_id": "e8ec8e08-cc86-4f03-a9ee-0d5ba90243ab",
       "state": "published",
-      "port_template_count": 64,
+      "port_template_count": 66,
       "component_template_count": 0,
       "expected_preview_items": 50,
       "blocking_issues": 0,
-      "approved_evidence_count": 141,
+      "approved_evidence_count": 143,
       "content_verified": true,
-      "limitations": "Vendor reports typical FRO and TRO loads. OSFP cages expose two 800G ports, and their channel map depends on configured split."
+      "limitations": "Vendor reports typical FRO and TRO loads. OSFP cages expose two 800G ports, and their channel map depends on configured split.",
+      "oob_based_on_revision_id": "b02b14f3-b1c5-44fe-b073-458303efca32"
     },
     {
       "key": "sn6600",
@@ -41,30 +42,32 @@
       "model_name": "NVIDIA SN6810-LD",
       "model_id": "973af05b-0c49-4863-b803-8e762f78e592",
       "variant_id": "e00c2d16-eb22-497d-90ca-b19d95fd66a9",
-      "model_revision_id": "afa8ba1f-5172-49a4-9fe4-40fd83f69609",
+      "model_revision_id": "2d43b6b1-b898-4ed7-aace-f71f2ed9fd56",
       "state": "published",
-      "port_template_count": 128,
+      "port_template_count": 130,
       "component_template_count": 0,
       "expected_preview_items": 50,
       "blocking_issues": 0,
-      "approved_evidence_count": 270,
+      "approved_evidence_count": 272,
       "content_verified": true,
-      "limitations": "Exact OPN manual and ordering table specify MMC-16. Integrated CPO uses no detachable switch transceiver."
+      "limitations": "Exact OPN manual and ordering table specify MMC-16. Integrated CPO uses no detachable switch transceiver.",
+      "oob_based_on_revision_id": "afa8ba1f-5172-49a4-9fe4-40fd83f69609"
     },
     {
       "key": "sn6800-ld",
       "model_name": "NVIDIA SN6800-LD",
       "model_id": "98fc58a3-92e3-4a1a-bed3-7ce50d9b5593",
       "variant_id": "2401e818-288a-4910-915f-1ee098ae0dad",
-      "model_revision_id": "664a1fde-a9a6-4db4-a33e-18b0ff2117cb",
+      "model_revision_id": "3a779472-d670-4b1b-842b-e7c7bbfedf84",
       "state": "published",
-      "port_template_count": 512,
+      "port_template_count": 514,
       "component_template_count": 0,
       "expected_preview_items": 50,
       "blocking_issues": 0,
-      "approved_evidence_count": 1038,
+      "approved_evidence_count": 1040,
       "content_verified": true,
-      "limitations": "Each MMC-16 groups four 200GbE ASIC lanes. It does not expose a native 800GbE client port or a configurable breakout. Electrical lane numbering is not inferred from connector index."
+      "limitations": "Each MMC-16 groups four 200GbE ASIC lanes. It does not expose a native 800GbE client port or a configurable breakout. Electrical lane numbering is not inferred from connector index.",
+      "oob_based_on_revision_id": "664a1fde-a9a6-4db4-a33e-18b0ff2117cb"
     },
     {
       "key": "mms4b10-xm-rhs",
@@ -125,6 +128,16 @@
       "approved_evidence_count": 7,
       "content_verified": true,
       "limitations": "NVIDIA Enterprise Spectrum-X configuration, not an OEM orderable part number. Manufacturer provides final rack dimensions, U positions, installation power and internal wiring."
+    },
+    {
+      "key": "sn2201-m-dc",
+      "model_id": "cc5b7a47-cf62-46fd-9dc9-06332f6edb3a",
+      "variant_id": "ffe83460-71f8-446e-bf80-28c7f8571201",
+      "model_revision_id": "b7f9a84e-4f83-42a4-9630-620a0e8cc217",
+      "state": "published",
+      "port_template_count": 53,
+      "approved_evidence_count": 68,
+      "content_verified": true
     }
   ],
   "failures": [],
@@ -218,19 +231,28 @@
         "key": "vera-rubin-nvl72-ncp-octal-compute-tray",
         "model_id": "48eb8ba2-82cb-4beb-8082-3d685ca924db",
         "variant_id": "6a1bc41b-055f-4848-8841-43ed105a34e0",
-        "model_revision_id": "5ee9a1c1-d4c4-4802-8443-e33d34346959",
+        "model_revision_id": "f8a9db92-235a-455f-8e77-a015c12e2509",
         "state": "published",
-        "port_template_count": 7,
-        "assembly_template_count": 0
+        "port_template_count": 8,
+        "assembly_template_count": 0,
+        "oob_based_on_revision_id": "5ee9a1c1-d4c4-4802-8443-e33d34346959",
+        "approved_evidence_count": 21,
+        "content_verified": true
       },
       {
         "key": "vera-rubin-nvl72-ncp-octal-rack",
         "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
         "variant_id": "df7a979b-7e01-47df-929e-6d262c7c8ebe",
-        "model_revision_id": "f4027ec8-b47b-4faf-ada2-1650d2e1df78",
+        "model_revision_id": "9c6ef929-c062-4de2-8cdf-f1813d68ca9b",
         "state": "published",
-        "port_template_count": 0,
-        "assembly_template_count": 2
+        "port_template_count": 3,
+        "assembly_template_count": 5,
+        "based_on_revision_id": "f4027ec8-b47b-4faf-ada2-1650d2e1df78",
+        "planning_power_reference_w": 227000,
+        "planning_power_source": "1151654 / 2026-08-12 / p. 39",
+        "oob_based_on_revision_id": "6219ef41-df55-40fb-8f25-c5d773fc77e8",
+        "approved_evidence_count": 11,
+        "content_verified": true
       }
     ]
   }

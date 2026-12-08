@@ -5,7 +5,7 @@
     "model_type": "switch",
     "entity_scope": "switch_system",
     "variant_name": "920-9N62F-00LI-GC1",
-    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "revision_label": "NVIDIA Hardware Reference 2026-12 · OOB ports",
     "extension_schema_key": "nvidia-product-profile",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
@@ -33,7 +33,26 @@
     "component_templates": [],
     "slot_templates": [],
     "interface_templates": [],
-    "port_templates": [],
+    "port_templates": [
+      {
+        "template_path": "oob/management",
+        "name": "Management Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      },
+      {
+        "template_path": "oob/bmc",
+        "name": "BMC Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      }
+    ],
+    "field_sources": {
+      "port_templates.oob/management": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"],
+      "port_templates.oob/bmc": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"]
+    },
     "other_source_urls": [
       "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
       "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
@@ -155,7 +174,7 @@
     "model_type": "switch",
     "entity_scope": "switch_system",
     "variant_name": "920-9N64K-00LI-GC0",
-    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "revision_label": "NVIDIA Hardware Reference 2026-12 · OOB ports",
     "extension_schema_key": "nvidia-product-profile",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
@@ -184,7 +203,26 @@
     "component_templates": [],
     "slot_templates": [],
     "interface_templates": [],
-    "port_templates": [],
+    "port_templates": [
+      {
+        "template_path": "oob/management",
+        "name": "Management Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      },
+      {
+        "template_path": "oob/bmc",
+        "name": "BMC Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      }
+    ],
+    "field_sources": {
+      "port_templates.oob/management": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"],
+      "port_templates.oob/bmc": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"]
+    },
     "other_source_urls": [
       "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
       "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
@@ -222,7 +260,7 @@
     "model_type": "switch",
     "entity_scope": "switch_system",
     "variant_name": "920-9N67K-00LA-GC0",
-    "revision_label": "NVIDIA Hardware Reference 2026-12",
+    "revision_label": "NVIDIA Hardware Reference 2026-12 · OOB ports",
     "extension_schema_key": "nvidia-product-profile",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://networking-docs.nvidia.com/sn6000hw/specifications",
@@ -251,7 +289,26 @@
     "component_templates": [],
     "slot_templates": [],
     "interface_templates": [],
-    "port_templates": [],
+    "port_templates": [
+      {
+        "template_path": "oob/management",
+        "name": "Management Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      },
+      {
+        "template_path": "oob/bmc",
+        "name": "BMC Ethernet",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
+      }
+    ],
+    "field_sources": {
+      "port_templates.oob/management": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"],
+      "port_templates.oob/bmc": ["https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications"]
+    },
     "other_source_urls": [
       "https://networking-docs.nvidia.com/sn6000hw/ordering-information",
       "https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches"
@@ -266,6 +323,102 @@
         "supported_speed_bps": []
       }
     ]
+  },
+  {
+    "key": "sn2201-m-dc",
+    "model_name": "NVIDIA SN2201",
+    "model_type": "switch",
+    "entity_scope": "switch_system",
+    "variant_name": "920-9N110-00R1-NC0 (SN2201_M DC)",
+    "revision_label": "NVIDIA SN2201_M DC busbar · MGX",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/sn2201hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn2201hw/interface-specifications"
+    ],
+    "limitations": "Native DC busbar model for MGX. The 1 Gb/s mode on the QSFP28 uplink depends on the documented QSA and SFP combination.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "switch",
+        "switch_asic": "NVIDIA Spectrum",
+        "input_voltage_min_v": 40,
+        "input_voltage_max_v": 60,
+        "typical_power_w": 100,
+        "power_condition": "ATIS, passive cable configuration"
+      },
+      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7",
+      "extensions": {
+        "product_kind": "switch",
+        "manufacturer_part_number": "920-9N110-00R1-NC0",
+        "supply_kind": "DC",
+        "legacy_opn": "MSN2201-CSMRC"
+      },
+      "u_height": 1,
+      "height_mm": 43.6,
+      "width_mm": 438,
+      "depth_mm": 781,
+      "weight_kg": 11.39
+    },
+    "component_templates": [],
+    "slot_templates": [],
+    "interface_templates": [],
+    "port_templates": [
+      {
+        "template_path": "management/eth0",
+        "name": "MGT",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      }
+    ],
+    "port_template_ranges": [
+      {
+        "count": 48,
+        "path_prefix": "ports/",
+        "name_prefix": "RJ45 port ",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          10000000,
+          100000000,
+          1000000000
+        ]
+      },
+      {
+        "count": 4,
+        "first_ordinal": 49,
+        "path_prefix": "ports/",
+        "name_prefix": "QSFP28 port ",
+        "connector": "QSFP28",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          10000000000,
+          25000000000,
+          40000000000,
+          50000000000,
+          56000000000,
+          100000000000
+        ]
+      }
+    ],
+    "field_sources": {
+      "specification.extensions.manufacturer_part_number": [
+        "https://networking-docs.nvidia.com/sn2201hw/ordering-information"
+      ],
+      "specification.extensions.supply_kind": [
+        "https://networking-docs.nvidia.com/sn2201hw/ordering-information"
+      ],
+      "specification.extensions.legacy_opn": [
+        "https://networking-docs.nvidia.com/sn2201hw/ordering-information"
+      ],
+      "port_templates.management/eth0": [
+        "https://networking-docs.nvidia.com/sn2201hw/interface-specifications"
+      ]
+    }
   },
   {
     "key": "mms4b10-xm-rhs",
@@ -509,7 +662,7 @@
     "model_type": "tray_module",
     "entity_scope": "tray_module",
     "variant_name": "NCP Spectrum-X 8-plane reference",
-    "revision_label": "NCP 1151654 \u00b7 200G lane profile",
+    "revision_label": "NCP 1151654 \u00b7 200G lanes and separate BMC",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
     "limitations": "Reference port names and planned lane capabilities, pages 14 and 29\u201332. OEM port aliases, electrical limits, facility and passive paths require the selected configuration.",
@@ -688,6 +841,16 @@
         "supported_speed_bps": [
           1000000000
         ]
+      },
+      {
+        "template_path": "oob/bf4-bmc",
+        "name": "BlueField-4 BMC",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ],
+        "component_template_ref": "network/bluefield4-b4240v"
       }
     ],
     "port_template_ranges": [
@@ -705,7 +868,10 @@
     "other_source_urls": [
       "https://networking-docs.nvidia.com/cablevalidationtool/2.1.1/troubleshooting-matrix",
       "https://docs.nvidia.com/dccpu/vera-mn-perf-tuning-guide/system.html"
-    ]
+    ],
+    "field_source_revisions": {
+      "port_templates.oob/bf4-bmc": "1151654 / 2026-08-12 / p. 16"
+    }
   },
   {
     "key": "vera-rubin-nvl72-ncp-octal-rack",
@@ -713,7 +879,7 @@
     "model_type": "rack_scale_system",
     "entity_scope": "rack_scale_system",
     "variant_name": "NCP Spectrum-X 8-plane reference",
-    "revision_label": "NCP 1151654 \u00b7 14-rack SU",
+    "revision_label": "NCP 1151654 \u00b7 14-rack SU, power and OOB",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
     "limitations": "NVIDIA NCP reference. The installed OEM revision supplies electrical limits, slot positions and physical part identity.",
@@ -721,7 +887,22 @@
       "infrastructure": {
         "schema_version": "cmdb.infrastructure.v1",
         "category": "rack_scale_system"
+      },
+      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7",
+      "extensions": {
+        "power_profiles": [
+          {
+            "basis": "approximate",
+            "power_w": 227000,
+            "condition": "NVIDIA NCP RD #1151654, 2026-08-12, p. 39. Integrated 1,008-GPU building block, per Vera Rubin NVL72 compute rack."
+          }
+        ]
       }
+    },
+    "field_sources": {
+      "specification.extensions.power_profiles": [
+        "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
+      ]
     },
     "component_templates": [
       {
@@ -734,7 +915,35 @@
     ],
     "slot_templates": [],
     "interface_templates": [],
-    "port_templates": [],
+    "port_templates": [
+      {
+        "template_path": "nvlink-switch-trays/oob/mgmt-1",
+        "name": "Reference tray management 1",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      },
+      {
+        "template_path": "nvlink-switch-trays/oob/mgmt-2",
+        "name": "Reference tray management 2",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      },
+      {
+        "template_path": "nvlink-switch-trays/oob/service",
+        "name": "Reference tray OOB",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      }
+    ],
     "assembly_templates": [
       {
         "template_path": "compute-trays",
@@ -749,11 +958,45 @@
       {
         "template_path": "nvlink-switch-trays",
         "asset_type": "switch_tray",
-        "quantity": 9
+        "quantity": 9,
+        "port_template_prefix": "nvlink-switch-trays"
+      },
+      {
+        "template_path": "oob/bf4-tor",
+        "asset_type": "switch",
+        "quantity": 1,
+        "member_model_key": "sn2201-m-dc",
+        "external_network_purposes": [
+          "oob"
+        ]
+      },
+      {
+        "template_path": "oob/host-tor",
+        "asset_type": "switch",
+        "quantity": 1,
+        "member_model_key": "sn2201-m-dc",
+        "external_network_purposes": [
+          "oob"
+        ]
+      },
+      {
+        "template_path": "power-shelves",
+        "asset_type": "power_shelf",
+        "quantity": 4
       }
     ],
     "other_source_urls": [
       "https://docs.nvidia.com/dgx/dgxvr-user-guide/hardware.html"
-    ]
+    ],
+    "field_source_revisions": {
+      "assembly_templates.nvlink-switch-trays": "1151654 / 2026-08-12 / p. 16",
+      "assembly_templates.oob/bf4-tor": "1151654 / 2026-08-12 / p. 16",
+      "assembly_templates.oob/host-tor": "1151654 / 2026-08-12 / p. 16",
+      "assembly_templates.power-shelves": "1151654 / 2026-08-12 / p. 16",
+      "port_templates.nvlink-switch-trays/oob/mgmt-1": "1151654 / 2026-08-12 / p. 16",
+      "port_templates.nvlink-switch-trays/oob/mgmt-2": "1151654 / 2026-08-12 / p. 16",
+      "port_templates.nvlink-switch-trays/oob/service": "1151654 / 2026-08-12 / p. 16",
+      "specification.extensions.power_profiles": "1151654 / 2026-08-12 / p. 39"
+    }
   }
 ]

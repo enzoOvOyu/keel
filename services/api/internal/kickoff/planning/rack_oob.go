@@ -26,6 +26,32 @@ func rackOOBAccessByAssembly(ds []device) map[string][]rackOOBAccess {
 	return out
 }
 
+// The NCP rack template assigns fixed management responsibilities to its two
+// ToRs. Apply the assignment by member and port template paths within that rack.
+const ncpBF4ToR = "oob/bf4-tor/1"
+const ncpHostToR = "oob/host-tor/1"
+
+func rackOOBTarget(d device, port cm.CmdbPortTemplate, peers []rackOOBAccess) string {
+	hasNCPToR := false
+	for _, peer := range peers {
+		if peer.device.assemblyPath == ncpBF4ToR || peer.device.assemblyPath == ncpHostToR {
+			hasNCPToR = true
+			break
+		}
+	}
+	if !hasNCPToR {
+		return ""
+	}
+	switch {
+	case d.kind == "compute_tray" && port.TemplatePath == "oob/bf4-bmc":
+		return ncpBF4ToR
+	case d.kind == "compute_tray" && port.TemplatePath == "oob/host-bmc", d.kind == "switch_tray":
+		return ncpHostToR
+	default:
+		return ""
+	}
+}
+
 // 柜内端接按整柜实例隔离。柜外汇聚继续使用独立上联预算。
 func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[string]bool) ([]pair, []c.KickoffPlanningIssue) {
 	var links []pair
@@ -60,9 +86,13 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 			}
 			var selected *rackOOBAccess
 			var target cm.CmdbPortTemplate
+			targetPath := rackOOBTarget(d, port, peers)
 			if !used[end] && isCopperAccess(port) && networkPort(port, "ethernet") {
 				for i := range peers {
 					peer := &peers[i]
+					if targetPath != "" && peer.device.assemblyPath != targetPath {
+						continue
+					}
 					if selected != nil && selected.used <= peer.used {
 						continue
 					}

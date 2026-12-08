@@ -993,8 +993,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			if plane == "oob" && len(oobAggregation) == 0 {
 				for _, leaf := range leaves {
 					if leaf.parent != "" {
-						i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "整柜带外缺柜外上联。请在设备需求将柜外交换机设为带外管理，并选择管理汇聚角色 / For rack OOB uplinks, select the OOB management purpose and the management aggregation role for upstream switches in Device Demand", 1)
-						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), NetworkGroup: &group, Plane: &plane}
+						required := max(1, value(requirement.MinimumUplinkPeers))
+						message := "整柜带外缺柜外上联。请在设备需求将柜外交换机设为带外管理，并选择管理汇聚角色 / For rack OOB uplinks, select the OOB management purpose and the management aggregation role for upstream switches in Device Demand"
+						if leaf.assemblyPath == ncpBF4ToR || leaf.assemblyPath == ncpHostToR {
+							required = max(required, 2)
+							message = "Rubin NCP 带外 ToR 的 100 Gb/s 上联缺少柜外汇聚交换机 / Rubin NCP management ToR needs an aggregation switch for its 100 Gb/s uplinks"
+						}
+						i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, message, required)
+						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), NetworkGroup: &group, Plane: &plane, Required: &required, Available: ptr(0)}
 						issues = append(issues, i)
 					}
 				}
