@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	OutOfBandTopic      = "oob_access_architecture"
 	HostAccessTopic     = "host_access_architecture"
 	StorageAccessTopic  = "storage_access_architecture"
 	b300NetworkDocument = "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html"
@@ -22,6 +23,12 @@ func accessKnowledgeTopics(in Input) (management, storage bool) {
 	return
 }
 
+func outOfBandKnowledgeRequested(in Input) bool {
+	input, _ := in.Context["input"].(map[string]any)
+	oob, _ := input["include_oob"].(bool)
+	return oob
+}
+
 // Published CPU and storage evidence also applies to recommendations without
 // a GPU compute reference. Model ports provide the project-specific counts.
 func accessKnowledgeQueries(in Input, sources []knowledge.PlanningSource) []knowledge.PlanningQuery {
@@ -31,7 +38,12 @@ func accessKnowledgeQueries(in Input, sources []knowledge.PlanningSource) []know
 		b300 := sameReferenceDocument(b300NetworkDocument, source.URL)
 		basepod := strings.HasPrefix(source.URL, basepodDeployPath) &&
 			(strings.HasSuffix(source.URL, "/network-overview.html") || strings.HasSuffix(source.URL, "/DG11192005-Deployment-Guide.pdf"))
-		if management && (b300 || basepod) {
+		rubin := source.URL == "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
+		if outOfBandKnowledgeRequested(in) && (b300 || basepod || rubin) {
+			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: OutOfBandTopic,
+				Query: `"out of band" OR "out-of-band" OR BMC OR IPMI`})
+		}
+		if management && (b300 || basepod || rubin) {
 			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: HostAccessTopic,
 				Query: `"in-band management" OR "in-band network" OR "bonded interface" OR "control plane" OR "multi-chassis link aggregation"`})
 		}
@@ -47,6 +59,6 @@ func AccessKnowledgeMatches(topic string, item Evidence) bool {
 	if !item.Approved {
 		return false
 	}
-	return slices.Contains([]string{HostAccessTopic, StorageAccessTopic, "dedicated_storage"}, topic) &&
+	return slices.Contains([]string{HostAccessTopic, StorageAccessTopic, OutOfBandTopic, "dedicated_storage"}, topic) &&
 		(item.Locator["topic"] == topic || item.Locator[topic] == true)
 }

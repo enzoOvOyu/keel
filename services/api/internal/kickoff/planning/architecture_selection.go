@@ -141,8 +141,7 @@ func architectureOpticFindings(in c.KickoffInteractiveInput, proposal c.KickoffE
 	return findings
 }
 
-func architectureOptions(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, includePreview bool) []c.KickoffComputeArchitectureChoice {
-	in = architectureAlternativesInput(WithoutDraftAccessGrouping(in), group)
+func architectureHosts(in c.KickoffInteractiveInput, group string) ([]c.KickoffInteractiveDeviceGroup, int) {
 	hosts := []c.KickoffInteractiveDeviceGroup{}
 	nodes := 0
 	for _, device := range in.DeviceGroups {
@@ -152,17 +151,54 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 			nodes += device.Quantity
 		}
 	}
+	return hosts, nodes
+}
+
+// ArchitectureReferenceTargets identifies document queries from the exact BOM.
+// It does not size equipment or construct a candidate.
+func ArchitectureReferenceTargets(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffEffectiveComputeNetwork {
+	in = architectureAlternativesInput(WithoutDraftAccessGrouping(in), group)
+	hosts, nodes := architectureHosts(in, group)
+	if len(hosts) == 0 {
+		return nil
+	}
+	var targets []c.KickoffEffectiveComputeNetwork
+	for _, ref := range exactSUReferences(in, models, group, hosts, skill.EngineeringCatalog(), true) {
+		pattern := value(ref.RecommendedComputePattern)
+		technology := "roce"
+		if pattern == "ib-rail-leaf-spine" {
+			technology = "infiniband"
+		}
+		targets = append(targets, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: ref.ReferenceId,
+			PatternId: pattern, Technology: c.KickoffEffectiveComputeNetworkTechnology(technology)})
+	}
+	for _, entry := range matrixReferenceMatches(in, group, nodes, hosts, models) {
+		targets = append(targets, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: entry.Reference.ReferenceId,
+			PatternId: entry.PatternId, Technology: c.KickoffEffectiveComputeNetworkTechnology(entry.Technology)})
+	}
+	return targets
+}
+
+func architectureOptions(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, includePreview bool, supported ...[]string) []c.KickoffComputeArchitectureChoice {
+	in = architectureAlternativesInput(WithoutDraftAccessGrouping(in), group)
+	hosts, nodes := architectureHosts(in, group)
+	allows := func(id string) bool {
+		return len(supported) == 0 || slices.Contains(supported[0], id)
+	}
 	if len(hosts) == 0 {
 		return nil
 	}
 	if scheduledComputeGroups(in)[group] {
-		options := matrixArchitectureOptions(in, group, nodes, hosts, models)
+		options := matrixArchitectureOptions(in, group, nodes, hosts, models, allows)
 		return slices.DeleteFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return o.ReferenceSizing == nil })
 	}
 	proposal := RecommendComputeProposal(in, models)
 	preferred := deviceGroupReference(proposal, group, in, models)
 	var out []c.KickoffComputeArchitectureChoice
 	for _, ref := range exactSUReferences(in, models, group, hosts, skill.EngineeringCatalog(), true) {
+		if !allows(ref.ReferenceId) {
+			continue
+		}
 		for _, option := range referenceWiringOptions(in, group, nodes, ref, hosts[0], models) {
 			base := ReferencePlan{Key: engineeringSolutionKey, Input: in, Proposal: proposal}
 			design := withGroupWiring(base, option, models)
@@ -224,7 +260,7 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 		}
 	}
 	if len(out) == 0 {
-		out = matrixArchitectureOptions(in, group, nodes, hosts, models)
+		out = matrixArchitectureOptions(in, group, nodes, hosts, models, allows)
 	}
 	slices.SortStableFunc(out, func(a, b c.KickoffComputeArchitectureChoice) int {
 		if value(a.Feasible) != value(b.Feasible) {
@@ -246,7 +282,7 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 	return out
 }
 
-func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
+func matrixReferenceMatches(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
 	first := hosts[0]
 	product := models[value(first.ModelRevisionId)].ModelId
 	if slices.ContainsFunc(hosts, func(host c.KickoffInteractiveDeviceGroup) bool {
@@ -258,7 +294,13 @@ func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes
 	if req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]; req.ComputeTechnology != nil {
 		technology = string(*req.ComputeTechnology)
 	}
-	options := skill.MatchingHardwareReferences(product, first.AssetType, nodes, technology)
+	return skill.MatchingHardwareReferences(product, first.AssetType, nodes, technology)
+}
+
+func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision, allows func(string) bool) []c.KickoffComputeArchitectureChoice {
+	options := slices.DeleteFunc(matrixReferenceMatches(in, group, nodes, hosts, models), func(option c.KickoffComputeArchitectureChoice) bool {
+		return !allows(option.Reference.ReferenceId)
+	})
 	for i := range options {
 		option := &options[i]
 		option.ArchitectureId = ptr(architectureID(group, option.Reference.ReferenceId, option.PatternId, string(option.Technology), ""))

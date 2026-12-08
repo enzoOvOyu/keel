@@ -28,7 +28,7 @@ The downloaded LinkX 400G guide is now a **deprecation notice**. It is retained 
 
 ## CPU 与存储组网证据
 
-本地已发布知识包 `01a22af7-51a7-7710-8432-3549108d3f33` 包含 NVIDIA DGX B300 Network Fabrics、H100/H200 BasePOD 部署指南及 DDN AI400X3 专项设计。电缆和端口能力通过型号库与本期 BOM 求交，知识检索提供组网依据。BasePOD 的双交换机接入用于解释带内及共网方式。DDN 的 GB200 专项资料用于解释 AI400X3 产品架构，B300 的项目线速由已选型号与实际兼容端口确定。项目指定吞吐量与源文件证据各自保留。
+当前本地知识包 `01a256a0-359e-73b6-82f4-162c20fbc963` 保留 NVIDIA DGX B300、BasePOD 和 Rubin 资料，并补充 DDN AI400X3 通用产品资料及 VAST DASE 组网资料。两份新增资料已在 RAGFlow 按知识包来源修订绑定。B300 项目可以引用 AI400X3 通用产品资料，GB200 专项参考仅用于相应项目网络组。VAST 区分客户端接入、内部 NVMe 网络、集群管理和 IPMI。实际传输、线速、接口和线缆沿型号库及本期 BOM 核算。 [DDN 工程证据](DDN-AI400X3-NETWORK-EVIDENCE.md) · [VAST 工程证据](VAST-DASE-NETWORK-EVIDENCE.md)
 
 - GPU 集群的独立存储、带内、带外职责与端点。[NVIDIA DGX B300 Network Fabrics](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html)
 - 控制节点、管理与存储共享接入的工程参考。[NVIDIA DGX BasePOD Networking](https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/network-overview.html)

@@ -784,6 +784,7 @@ export function NetworkPlanningInputs({
   }[mode];
   const storageIntent = storagePlan?.intent;
   const accessPreview = rates.data?.find((link) => link.link === "management_access");
+  const oobPreview = rates.data?.find((link) => link.link === "oob_access");
   const accessSpeeds = accessPreview?.speeds_bps.map((rate) => `${rate / 1e9} Gbps`).join(" / ");
   const storageSummary = storageIntent
     ? [
@@ -995,6 +996,12 @@ export function NetworkPlanningInputs({
                     {w("本组尚未找到兼容的存储端点及线速，请核对已选设备和端口模式。", "No compatible storage endpoints and rates were found for this group. Check the selected devices and port modes.")}
                   </p>
                 )}
+                {storagePreview && (storageIntent?.solution === "ddn_ai400x3" || storageIntent?.solution === "vast_dase") &&
+                  !storagePreview.architecture_evidence?.length && (
+                  <p className="text-sm text-warning">
+                    {w("知识包缺少该存储产品的部署参考，当前速率依据已登记端口。", "The knowledge pack has no reference for this storage product. Rates use registered ports.")}
+                  </p>
+                )}
                 {[...new Set(storagePreview?.architecture_evidence?.map((item) => item.title))].map((title) => (
                   <p key={title} className="text-xs text-muted-foreground">{title}</p>
                 ))}
@@ -1104,6 +1111,9 @@ export function NetworkPlanningInputs({
                 )}
               </div>
             )}
+          {[...new Set(oobPreview?.architecture_evidence?.map((item) => item.title))].map((title) => (
+            <p key={title} className="text-xs text-muted-foreground">{title}</p>
+          ))}
           {hasOobHandoffs && (
             <ExternalHandoffs
               value={value}

@@ -508,31 +508,38 @@ func TestDedicatedStorageRequiresReachabilityBeforeReportingCapacity(t *testing.
 }
 
 func TestStoragePrefersConfiguredBreakoutOverNearerNativeCage(t *testing.T) {
-	const rate = 200_000_000_000
-	port := func(name, connector string, speeds ...int) cm.CmdbPortTemplate {
-		return cm.CmdbPortTemplate{Name: name, TemplatePath: name, PortKind: "ethernet", Connector: ptr(connector), SupportedSpeedBps: speeds}
-	}
-	node := func(key, kind, role string, ports ...cm.CmdbPortTemplate) device {
-		return device{key: key, group: key, kind: kind, role: role,
-			groupInput: c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("storage")},
-			model:      cm.CmdbModelRevision{PortTemplates: &ports}}
-	}
-	mode := &[]cm.CmdbBreakoutMode{{ModeName: "4x200G", ChildCount: 4, ChildSpeedBps: rate}}
-	split := port("ports/2"+planningModePath+"4x200G/1", "OSFP", rate)
-	split.BreakoutModes = mode
-	ds := []device{
-		node("host", "server", "gpu_compute", port("storage/front", "QSFP112", rate)),
-		node("leaf-a", "switch", "storage_switch", port("ports/1", "OSFP", 800_000_000_000), port("ports/2", "OSFP", rate)),
-		node("leaf-b", "switch", "storage_switch", port("ports/1", "OSFP", 800_000_000_000), split),
-	}
-	site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
-		NetworkGroup: "storage", Mode: "dedicated", MinimumMemberCount: ptr(1),
-		Intent: &c.StorageNetworkIntent{Solution: "custom", Transport: "roce", LinkGbps: 400, HostLinkGbps: ptr(200)},
-	}})}
-	wired, _ := networkWithSite(ds, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
-	if !slices.ContainsFunc(wired, func(link pair) bool {
-		return link.a == "host" && link.b == "leaf-b" && isPlannedChannel(link.bp)
-	}) {
-		t.Fatalf("expected the configured 200G breakout to serve the host, got %+v", wired)
+	for _, tc := range []struct {
+		mode        string
+		rate, lanes int
+	}{{"4x200G", 200, 4}, {"2x400G", 400, 2}} {
+		t.Run(tc.mode, func(t *testing.T) {
+			rate := tc.rate * 1_000_000_000
+			port := func(name, connector string, speeds ...int) cm.CmdbPortTemplate {
+				return cm.CmdbPortTemplate{Name: name, TemplatePath: name, PortKind: "ethernet", Connector: ptr(connector), SupportedSpeedBps: speeds}
+			}
+			node := func(key, kind, role string, ports ...cm.CmdbPortTemplate) device {
+				return device{key: key, group: key, kind: kind, role: role,
+					groupInput: c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("storage")},
+					model:      cm.CmdbModelRevision{PortTemplates: &ports}}
+			}
+			mode := &[]cm.CmdbBreakoutMode{{ModeName: tc.mode, ChildCount: tc.lanes, ChildSpeedBps: rate}}
+			split := port("ports/2"+planningModePath+tc.mode+"/1", "OSFP", rate)
+			split.BreakoutModes = mode
+			ds := []device{
+				node("host", "server", "gpu_compute", port("storage/front", "QSFP112", rate)),
+				node("leaf-a", "switch", "storage_switch", port("ports/1", "OSFP", 800_000_000_000), port("ports/2", "OSFP", rate)),
+				node("leaf-b", "switch", "storage_switch", port("ports/1", "OSFP", 800_000_000_000), port("ports/1a", "OSFP", rate), split),
+			}
+			site := &c.KickoffSitePlanningConstraints{StorageGroups: ptr([]c.KickoffSiteStorageGroup{{
+				NetworkGroup: "storage", Mode: "dedicated", MinimumMemberCount: ptr(1),
+				Intent: &c.StorageNetworkIntent{Solution: "custom", Transport: "roce", LinkGbps: 200, HostLinkGbps: ptr(tc.rate)},
+			}})}
+			wired, _ := networkWithSite(ds, c.KickoffEngineeringProposal{PatternIds: []string{"storage-fanout"}}, site)
+			if !slices.ContainsFunc(wired, func(link pair) bool {
+				return link.a == "host" && link.b == "leaf-b" && isPlannedChannel(link.bp)
+			}) {
+				t.Fatalf("expected the configured breakout to serve the host, got %+v", wired)
+			}
+		})
 	}
 }

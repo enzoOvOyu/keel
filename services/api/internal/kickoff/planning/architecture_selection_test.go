@@ -143,3 +143,25 @@ func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
 		t.Fatalf("a neighboring executable reference cannot generate speculative wires for Rubin: %+v", recipe)
 	}
 }
+
+func TestArchitecturePreviewUsesOnlyKnowledgeSupportedReferences(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 64, dgxB300Model)
+	targets := ArchitectureReferenceTargets(in, "train", models)
+	if !slices.ContainsFunc(targets, func(target c.KickoffEffectiveComputeNetwork) bool {
+		return target.ReferenceId == "dgx-b300-spectrum" && target.Technology == "roce"
+	}) {
+		t.Fatalf("BOM must be able to request the applicable source: %+v", targets)
+	}
+	for _, references := range [][]string{nil, {"dgx-b200-quantum"}} {
+		preview := ArchitecturePreview(in, "train", models, references)[0]
+		if preview.ComputeArchitectures != nil || preview.RecommendedArchitectureId != nil || preview.EffectiveCompute != nil || preview.EffectiveComputeRequirement != nil {
+			t.Fatal("an unsupported reference was turned into a selectable architecture")
+		}
+	}
+	preview := ArchitecturePreview(in, "train", models, []string{"dgx-b300-spectrum"})[0]
+	if options := value(preview.ComputeArchitectures); len(options) < 2 || slices.ContainsFunc(options, func(o c.KickoffComputeArchitectureChoice) bool {
+		return o.Reference.ReferenceId != "dgx-b300-spectrum"
+	}) {
+		t.Fatalf("the selected reference must keep its applicable wiring options: %+v", options)
+	}
+}

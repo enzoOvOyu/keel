@@ -18,12 +18,17 @@ const rubinEngineeringIndex = `(s.publisher='Keel engineering'
  AND s.canonical_url='https://partners.nvidia.com/DocumentDetails?DocID=1151654'
  AND s.checksum='b7c606d03df537c2890388065c22a532d9c4b3734f936cd1374da60628126119')`
 
+const vastEngineeringSource = `(s.publisher='VAST Data' AND s.canonical_url IN (
+ 'https://www.vastdata.com/whitepaper',
+ 'https://www.vastdata.com/resources/forms/white-papers/architecting-the-ai-data-center-with-vast-ai-os-for-nvidia-dgx-b300-superpod',
+ 'https://www.vastdata.com/resources/forms/white-papers/ncp-high-performance-storage-reference-design-for-nvidia-gb200-and-gb300'))`
+
 func (s *Service) PlanningSources(ctx context.Context, pack uuid.UUID) ([]PlanningSource, error) {
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT s.source_revision_id,s.canonical_url,s.title,s.applicability
  FROM platform.knowledge_source s JOIN platform.knowledge_pack p ON s.source_revision_id=ANY(p.source_revision_ids)
  WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded') AND (s.publisher IN ('NVIDIA','DDN') OR (s.publisher='Cisco'
  AND s.canonical_url='https://www.cisco.com/c/en/us/products/collateral/data-center-networking/vr-nvl72-cra.html')
- OR `+rubinEngineeringIndex+`) ORDER BY s.canonical_url,s.source_revision_id`, pack)
+ OR `+vastEngineeringSource+` OR `+rubinEngineeringIndex+`) ORDER BY s.canonical_url,s.source_revision_id`, pack)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +65,7 @@ func (s *Service) PlanningSearch(ctx context.Context, pack uuid.UUID, queries []
  WHERE c.source_revision_id=q.source AND c.search_vector @@ websearch_to_tsquery('english',q.query)
  ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query)) DESC,c.ordinal LIMIT 2) c
  WHERE p.state='passed' AND s.state IN ('approved','superseded')
-   AND (s.publisher='NVIDIA' OR (s.publisher='DDN' AND q.topic='dedicated_storage') OR
+   AND (s.publisher='NVIDIA' OR (s.publisher='DDN' AND q.topic='dedicated_storage') OR (`+vastEngineeringSource+` AND q.topic='dedicated_storage') OR
      (s.publisher='Cisco' AND s.canonical_url='https://www.cisco.com/c/en/us/products/collateral/data-center-networking/vr-nvl72-cra.html')
      OR `+rubinEngineeringIndex+`)
  ORDER BY q.topic,s.canonical_url,c.ordinal`, pack, marshal(queries))

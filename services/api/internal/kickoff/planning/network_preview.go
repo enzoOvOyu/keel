@@ -31,9 +31,15 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 }
 
 // ArchitecturePreview includes candidates and an independently calculated preview for each.
-func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffNetworkLinkPreview {
+func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, supported ...[]string) []c.KickoffNetworkLinkPreview {
 	out := networkLinkPreview(in, group, models, nil)
-	choices := architectureOptions(in, group, models, true)
+	// In a knowledge-backed request the baseline is a capability preview.
+	// A compute recommendation comes only from a supported candidate below.
+	if len(supported) > 0 {
+		out[0].EffectiveCompute = nil
+		out[0].EffectiveComputeRequirement = nil
+	}
+	choices := architectureOptions(in, group, models, true, supported...)
 	if len(choices) > 0 {
 		for i := range choices {
 			choice := &choices[i]
@@ -46,7 +52,27 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 			choice.Preview = ptr(networkLinkPreview(draft, group, models, &proposal))
 		}
 		out[0].ComputeArchitectures = &choices
+		if len(supported) > 0 {
+			slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
+				if value(a.Feasible) != value(b.Feasible) {
+					if value(a.Feasible) {
+						return -1
+					}
+					return 1
+				}
+				return slices.Index(supported[0], a.Reference.ReferenceId) - slices.Index(supported[0], b.Reference.ReferenceId)
+			})
+		}
 		out[0].RecommendedArchitectureId = choices[0].ArchitectureId
+		if len(supported) > 0 {
+			for _, link := range value(choices[0].Preview) {
+				if link.Link == "compute_access" {
+					out[0].EffectiveCompute = link.EffectiveCompute
+					out[0].EffectiveComputeRequirement = link.EffectiveComputeRequirement
+					break
+				}
+			}
+		}
 	} else if slices.ContainsFunc(in.DeviceGroups, func(g c.KickoffInteractiveDeviceGroup) bool {
 		return g.Quantity > 0 && value(g.NetworkGroup) == group && usesGPUFabric(g.AssetType, hostPlanningRole(g))
 	}) && !scheduledComputeGroups(in)[group] {

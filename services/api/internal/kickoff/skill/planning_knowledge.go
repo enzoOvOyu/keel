@@ -3,6 +3,7 @@ package skill
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/url"
 	"slices"
 	"sort"
@@ -211,6 +212,9 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 	queries := []knowledge.PlanningQuery{}
 	seen := map[string]bool{}
 	for _, ref := range catalog.References {
+		if reviewComplete && len(reviewRefs) == 0 {
+			break
+		}
 		if len(reviewRefs) > 0 && !contains(reviewRefs, ref.ReferenceId) {
 			continue
 		}
@@ -390,7 +394,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	}
 	// Reserve evidence for each access design even when no GPU reference matched.
 	for _, chunk := range chunks {
-		if chunk.Topic != HostAccessTopic && chunk.Topic != StorageAccessTopic || documentPageMarker.MatchString(strings.TrimSpace(chunk.Text)) {
+		if chunk.Topic != HostAccessTopic && chunk.Topic != StorageAccessTopic && chunk.Topic != OutOfBandTopic || documentPageMarker.MatchString(strings.TrimSpace(chunk.Text)) {
 			continue
 		}
 		text, start, end := documentKnowledgeExcerpt(chunk.Text, "", 900)
@@ -465,7 +469,7 @@ func referenceWiringSource(pages []string, sources map[uuid.UUID]knowledge.Plann
 }
 
 func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []string, sources map[uuid.UUID]knowledge.PlanningSource, state *planningKnowledge) *RetrievalEvidence {
-	if r.Retriever == nil || len(state.Catalog.References) == 0 {
+	if r.Retriever == nil {
 		return nil
 	}
 	names := make([]string, 0, len(state.Catalog.References))
@@ -501,10 +505,11 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match", Rejected: map[string]int{}}
 	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
 	type search struct {
-		query ragflow.Query
-		ref   string
-		topic string
-		terms []string
+		query  ragflow.Query
+		ref    string
+		topic  string
+		terms  []string
+		access bool
 	}
 	var searches []search
 	for _, ref := range state.Catalog.References {
@@ -562,9 +567,28 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			}
 		}
 	}
+	if scoped, _ := in.Context["network_architecture_skill"].(bool); scoped {
+		for _, querySource := range accessKnowledgeQueries(*in, slices.Collect(maps.Values(sources))) {
+			targeted := ragflow.Query{Domains: []string{"network-infrastructure", "deployment"}, Limit: 2, SourceRevision: querySource.Source}
+			var terms []string
+			switch querySource.Topic {
+			case HostAccessTopic:
+				terms = []string{"in-band", "host management", "control plane"}
+			case OutOfBandTopic:
+				terms = []string{"out-of-band", "out of band", "BMC", "IPMI"}
+			case StorageAccessTopic:
+				terms = []string{"storage fabric", "storage network", "storage ethernet"}
+			}
+			targeted.Question = "Reference architecture device roles, switch and endpoint wiring: " + strings.Join(terms, ", ")
+			searches = append(searches, search{query: targeted, topic: querySource.Topic, terms: terms, access: true})
+		}
+	}
 	complete, _ := in.Context["compute_review_complete"].(bool)
-	if len(searches) == 0 || !complete {
+	if !complete && len(state.Catalog.References) > 0 {
 		searches = append(searches, search{query: query})
+	}
+	if len(searches) == 0 {
+		return nil
 	}
 	type receipt struct {
 		result ragflow.Result
@@ -639,9 +663,10 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			}
 			// BasePOD proves the supplemental wiring only; it cannot vouch for a SuperPOD SU size.
 			basepodRefs, _ := in.Context["basepod_wiring_refs"].([]string)
-			use := slices.Contains(basepodRefs, request.ref) && sameReferenceDocument(BasePODNDRWiringSource, source.URL)
+			use := request.access && id == request.query.SourceRevision && anchor != "" ||
+				slices.Contains(basepodRefs, request.ref) && sameReferenceDocument(BasePODNDRWiringSource, source.URL)
 			for _, ref := range state.Catalog.References {
-				if request.ref != "" && ref.ReferenceId != request.ref {
+				if request.access || request.ref != "" && ref.ReferenceId != request.ref {
 					continue
 				}
 				if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return planningReferenceExcerpt(v, source.URL, text) }) {
@@ -656,6 +681,11 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				continue
 			}
 			if duplicate {
+				if request.access {
+					if i := slices.IndexFunc(in.Evidence, func(e Evidence) bool { return e.ID == chunkRef }); i >= 0 {
+						in.Evidence[i].Locator[request.topic] = true
+					}
+				}
 				continue
 			}
 			seen[key] = includedExcerpt{ref: chunkRef, text: text}
@@ -683,19 +713,32 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 
 type storageKnowledgeTarget struct {
 	solution, product, transport string
+	gb200Scope                   bool
 }
 
 func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
 	input, _ := in.Context["input"].(map[string]any)
 	scope, _ := input["site_scope"].(map[string]any)
 	groups, _ := scope["storage_groups"].([]c.KickoffSiteStorageGroup)
+	devices, _ := input["device_groups"].([]c.KickoffInteractiveDeviceGroup)
+	gb200Groups := map[string]bool{}
+	for _, device := range devices {
+		if device.Quantity > 0 && device.AssetType == "rack_scale_system" && device.Platform != nil && *device.Platform == "gb200" {
+			group := ""
+			if device.NetworkGroup != nil {
+				group = *device.NetworkGroup
+			}
+			gb200Groups[group] = true
+		}
+	}
 	seen := map[storageKnowledgeTarget]bool{}
 	var targets []storageKnowledgeTarget
 	for _, group := range groups {
 		if group.Mode != "dedicated" || group.Intent == nil {
 			continue
 		}
-		target := storageKnowledgeTarget{solution: string(group.Intent.Solution), transport: string(group.Intent.Transport)}
+		target := storageKnowledgeTarget{solution: string(group.Intent.Solution), transport: string(group.Intent.Transport),
+			gb200Scope: gb200Groups[group.NetworkGroup]}
 		switch group.Intent.Solution {
 		case "ddn_ai400x3":
 			target.product = "DDN AI400X3"
@@ -736,16 +779,46 @@ func ddnPlanningSource(source knowledge.PlanningSource) bool {
 		storageProductToken(source.Title+" "+u.Path, "ai400x3")
 }
 
+func ddnStorageTargetMatches(target storageKnowledgeTarget, source knowledge.PlanningSource) bool {
+	return ddnPlanningSource(source) && (target.gb200Scope || !storageProductToken(source.Title+" "+source.URL, "gb200"))
+}
+
+func vastPlanningSource(source knowledge.PlanningSource) bool {
+	return slices.Contains([]string{
+		"https://www.vastdata.com/whitepaper",
+		"https://www.vastdata.com/resources/forms/white-papers/architecting-the-ai-data-center-with-vast-ai-os-for-nvidia-dgx-b300-superpod",
+		"https://www.vastdata.com/resources/forms/white-papers/ncp-high-performance-storage-reference-design-for-nvidia-gb200-and-gb300",
+	}, source.URL)
+}
+
+func StorageProductEvidence(product string, item Evidence) bool {
+	if !AccessKnowledgeMatches("dedicated_storage", item) {
+		return false
+	}
+	if products, ok := item.Locator["storage_products"].([]string); ok {
+		return slices.Contains(products, product)
+	}
+	return false
+}
+
 func (r Runner) addPublishedStorageKnowledge(ctx context.Context, pack uuid.UUID, sources []knowledge.PlanningSource, targets []storageKnowledgeTarget, out *storageRetrieval) error {
 	var queries []knowledge.PlanningQuery
+	products := map[uuid.UUID]string{}
 	for _, target := range targets {
-		if target.solution != "ddn_ai400x3" || len(out.support[target.solution]) > 0 {
+		if len(out.support[target.solution]) > 0 {
 			continue
 		}
 		for _, source := range sources {
-			if ddnPlanningSource(source) {
-				queries = append(queries, knowledge.PlanningQuery{Source: source.Revision, Topic: "dedicated_storage",
-					Query: `"AI400X3" OR "RoCE" OR "400GbE" OR "GB200"`})
+			query := ""
+			switch {
+			case target.solution == "ddn_ai400x3" && ddnStorageTargetMatches(target, source):
+				query = `"AI400X3" OR "RoCE" OR "400GbE" OR "GB200"`
+			case target.solution == "vast_dase" && vastPlanningSource(source):
+				query = `"DASE" OR "host network" OR "front-end network" OR "NFS over RDMA"`
+			}
+			if query != "" && products[source.Revision] == "" {
+				products[source.Revision] = target.solution
+				queries = append(queries, knowledge.PlanningQuery{Source: source.Revision, Topic: "dedicated_storage", Query: query})
 			}
 		}
 	}
@@ -760,18 +833,19 @@ func (r Runner) addPublishedStorageKnowledge(ctx context.Context, pack uuid.UUID
 		out.support = map[string][]uuid.UUID{}
 	}
 	for _, chunk := range chunks {
-		if containsUUID(out.support["ddn_ai400x3"], chunk.ChunkId) {
+		product := products[chunk.SourceRevisionId]
+		if containsUUID(out.support[product], chunk.ChunkId) {
 			continue
 		}
 		excerpt, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1400)
 		if excerpt == "" {
 			continue
 		}
-		out.support["ddn_ai400x3"] = append(out.support["ddn_ai400x3"], chunk.ChunkId)
+		out.support[product] = append(out.support[product], chunk.ChunkId)
 		out.references = append(out.references, RegionKnowledge{Ref: chunk.ChunkId, Title: chunk.Title, SourceURL: chunk.CanonicalURL, Version: chunk.DocumentVersion})
 		out.evidence = append(out.evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", Approved: true, Text: excerpt,
 			Locator: map[string]any{"origin": "published_pack", "topic": "dedicated_storage", "source_revision_id": chunk.SourceRevisionId,
-				"canonical_url": chunk.CanonicalURL, "title": chunk.Title, "version": chunk.DocumentVersion}})
+				"canonical_url": chunk.CanonicalURL, "title": chunk.Title, "version": chunk.DocumentVersion, "storage_products": []string{product}}})
 		out.published++
 	}
 	if out.published > 0 {
@@ -789,10 +863,10 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 		Domains: []string{"network-infrastructure", "device-specifications", "deployment"},
 		Limit:   8, Question: strings.Join(terms, "; ") + " storage fabric reference architecture client NIC controller uplink switch port speed and topology",
 	}
-	if len(targets) == 1 && targets[0].solution == "ddn_ai400x3" {
+	if len(targets) == 1 {
 		var refs []uuid.UUID
 		for id, source := range sources {
-			if ddnPlanningSource(source) {
+			if targets[0].solution == "ddn_ai400x3" && ddnStorageTargetMatches(targets[0], source) || targets[0].solution == "vast_dase" && vastPlanningSource(source) {
 				refs = append(refs, id)
 			}
 		}
@@ -822,14 +896,14 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 		// Only exact product or generic NVIDIA storage architecture evidence
 		// belongs in the dedicated storage context. An adjacent SKU is not evidence.
 		ref := retrievalReference(result.ID, chunk)
-		matched := false
+		var products []string
 		for _, target := range targets {
 			applies := false
 			switch target.solution {
 			case "ddn_ai400x3":
-				applies = storageProductToken(material, "ai400x3")
+				applies = ddnStorageTargetMatches(target, source) && storageProductToken(material, "ai400x3")
 			case "vast_dase":
-				applies = strings.Contains(material, "vast") &&
+				applies = vastPlanningSource(source) && strings.Contains(material, "vast") &&
 					(strings.Contains(material, "dase") || strings.Contains(material, "c-node") && strings.Contains(material, "d-box"))
 			case "dell_powerscale_f710":
 				applies = strings.Contains(material, "powerscale") && storageProductToken(material, "f710")
@@ -839,13 +913,13 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 			}
 			if applies && !containsUUID(out.support[target.solution], ref) {
 				out.support[target.solution] = append(out.support[target.solution], ref)
-				matched = true
+				products = append(products, target.solution)
 			}
 		}
-		if !matched {
+		if len(products) == 0 {
 			out.rejected["product_scope_mismatch"]++
 		}
-		if matched && !slices.ContainsFunc(out.evidence, func(e Evidence) bool { return e.ID == ref }) {
+		if len(products) > 0 && !slices.ContainsFunc(out.evidence, func(e Evidence) bool { return e.ID == ref }) {
 			out.references = append(out.references, RegionKnowledge{
 				Ref: ref, ChunkID: chunk.ID, DocumentID: chunk.DocumentID, DatasetID: chunk.DatasetID,
 				Title: source.Title, Version: result.KnowledgeVersion, SourceURL: source.URL,
@@ -853,7 +927,7 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 			out.evidence = append(out.evidence, Evidence{ID: ref, Kind: "knowledge_pack", Approved: true, Text: text,
 				Locator: map[string]any{"origin": "ragflow", "topic": "dedicated_storage", "source_revision_id": id,
 					"canonical_url": source.URL, "title": source.Title, "applicability": source.Applicability,
-					"knowledge_version": result.KnowledgeVersion, "retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID}})
+					"knowledge_version": result.KnowledgeVersion, "retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID, "storage_products": products}})
 		}
 	}
 	if len(out.evidence) > 0 {

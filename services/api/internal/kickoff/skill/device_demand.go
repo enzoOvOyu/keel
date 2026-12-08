@@ -18,7 +18,7 @@ const deviceDemandPrompt = `Choose the most useful next action from the provided
 // Official search can help locate a missing source, but does not approve it or change planning facts.
 func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in Input, networks []c.KickoffEffectiveComputeNetwork) ([]Evidence, []string, string, *RetrievalEvidence) {
 	management, storage := accessKnowledgeTopics(in)
-	if len(networks) == 0 && !management && !storage {
+	if len(networks) == 0 && !management && !storage && !outOfBandKnowledgeRequested(in) {
 		return nil, nil, "", nil
 	}
 	refs, _ := in.Context["review_reference_ids"].([]string)
@@ -43,7 +43,7 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 			}
 		}
 	}
-	if len(refs) == 0 && !management && !storage {
+	if len(refs) == 0 && !management && !storage && !outOfBandKnowledgeRequested(in) {
 		return nil, nil, "", nil
 	}
 	if r.Knowledge == nil || in.PackRevision == nil {
@@ -65,7 +65,7 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 		}
 	}
 	var candidate string
-	if r.OfficialReferences != nil && len(missing) > 0 {
+	if scoped, _ := in.Context["network_architecture_skill"].(bool); !scoped && r.OfficialReferences != nil && len(missing) > 0 {
 		// Send catalog identifiers only. Search hits are discovery pointers,
 		// separate from the approved source revisions sent to the model.
 		if found, err := r.OfficialReferences.Find(ctx, strings.Join(missing, " ")+" official compute fabric scalable unit architecture"); err == nil && len(found) > 0 {

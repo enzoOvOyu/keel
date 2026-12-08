@@ -2,6 +2,7 @@ package kickoff
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 
@@ -90,7 +91,7 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		return nil
 	}
 	input = planning.ResolveAccessArchitecture(input, models)
-	links := planning.ArchitecturePreview(input, group, models)
+	fullInput := input
 	input.DeviceGroups = slices.DeleteFunc(slices.Clone(input.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
 		return deref(g.NetworkGroup) != group
 	})
@@ -105,47 +106,39 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		}
 		input.SiteConstraints = &site
 	}
-	if s.SkillEnabled && s.Skill != nil && (links[0].ComputeArchitectures != nil ||
-		skill.HasHostAccessDemand(input.DeviceGroups) || len(deref(deref(input.SiteConstraints).StorageGroups)) > 0) {
-		if err := s.previewArchitectureEvidence(r, project, group, input, models, links); err != nil {
+	refs := planning.ArchitectureReferenceTargets(fullInput, group, models)
+	var selection skill.NetworkArchitecture
+	if s.SkillEnabled && s.Skill != nil {
+		selection, err = s.selectNetworkArchitecture(r, project, input, models, refs)
+		if err != nil {
 			return err
 		}
 	}
+	links := planning.ArchitecturePreview(fullInput, group, models, selection.References)
+	applyNetworkArchitectureEvidence(links, selection.Evidence, len(refs) > 0 && len(selection.References) == 0)
 	iam.JSON(w, http.StatusOK, links)
 	return nil
 }
 
-func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID, group string, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, links []c.KickoffNetworkLinkPreview) error {
-	choices := deref(links[0].ComputeArchitectures)
+func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, targets []c.KickoffEffectiveComputeNetwork) (skill.NetworkArchitecture, error) {
 	var pack *uuid.UUID
 	actor := iam.Current(r)
 	if raw := r.URL.Query().Get("plan_id"); raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil {
-			return iam.Invalid
+			return skill.NetworkArchitecture{}, iam.Invalid
 		}
 		err = s.IAM.Pool.QueryRow(r.Context(), `SELECT (j.versions->>'knowledge_pack_revision')::uuid FROM kickoff.interactive_plan p
  JOIN kickoff.import_job j ON j.import_id=p.plan_id WHERE p.plan_id=$1 AND j.project_id=$2 AND j.tenant_id=$3
  AND j.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, project, actor.TenantID, actor.DeploymentID).Scan(&pack)
 		if err == pgx.ErrNoRows {
-			return iam.Missing
+			return skill.NetworkArchitecture{}, iam.Missing
 		}
 		if err != nil {
-			return err
+			return skill.NetworkArchitecture{}, err
 		}
 	} else if err := s.IAM.Pool.QueryRow(r.Context(), "SELECT (SELECT revision_id FROM platform.knowledge_active WHERE singleton)").Scan(&pack); err != nil {
-		return err
-	}
-	var networks []c.KickoffEffectiveComputeNetwork
-	seenReferences := map[[3]string]bool{}
-	for _, choice := range choices {
-		key := [3]string{choice.Reference.ReferenceId, choice.PatternId, string(choice.Technology)}
-		if seenReferences[key] {
-			continue
-		}
-		seenReferences[key] = true
-		networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: choice.Reference.ReferenceId,
-			PatternId: choice.PatternId, Technology: c.KickoffEffectiveComputeNetworkTechnology(choice.Technology)})
+		return skill.NetworkArchitecture{}, err
 	}
 	modelContext := make(map[string]any, len(models))
 	for id, m := range models {
@@ -155,9 +148,33 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 	for i, profile := range input.EquipmentProfiles {
 		profiles[i] = string(profile)
 	}
-	evidence, _, _, _ := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
-		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, networks...), EquipmentProfiles: profiles,
-	}, networks)
+	selection := s.Skill.SelectNetworkArchitecture(r.Context(), skill.Input{
+		TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project,
+		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, targets...), EquipmentProfiles: profiles,
+	}, targets)
+	var vector, published int
+	var storageVector int
+	for _, item := range selection.Evidence {
+		if item.Locator["origin"] == "ragflow" {
+			vector++
+			if skill.AccessKnowledgeMatches("dedicated_storage", item) {
+				storageVector++
+			}
+		} else {
+			published++
+		}
+	}
+	slog.InfoContext(r.Context(), "kickoff network architecture evidence", "project_id", project, "pack_revision", pack,
+		"reference_ids", selection.References, "ragflow_chunks", vector, "storage_ragflow_chunks", storageVector, "published_chunks", published)
+	return selection, nil
+}
+
+func applyNetworkArchitectureEvidence(links []c.KickoffNetworkLinkPreview, evidence []skill.Evidence, computeKnowledgeMissing bool) {
+	if computeKnowledgeMissing {
+		message := "当前知识包缺少适用于本组设备的计算网参考，请核对已发布资料 / The published knowledge pack has no applicable compute reference for this equipment"
+		links[0].ArchitectureMissing = &message
+	}
+	choices := deref(links[0].ComputeArchitectures)
 	for i := range choices {
 		choice := &choices[i]
 		for _, item := range evidence {
@@ -170,54 +187,37 @@ func (s *Service) previewArchitectureEvidence(r *http.Request, project uuid.UUID
 			}
 		}
 	}
-	// The catalog preference remains first among equally documented options.
-	// Retrieved evidence only promotes an otherwise equally feasible choice.
-	slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
-		if deref(a.Feasible) != deref(b.Feasible) {
-			if deref(a.Feasible) {
-				return -1
-			}
-			return 1
-		}
-		if deref(a.Feasible) == deref(b.Feasible) {
-			if a.Evidence != nil && b.Evidence == nil {
-				return -1
-			}
-			if a.Evidence == nil && b.Evidence != nil {
-				return 1
-			}
-		}
-		return 0
-	})
-	if len(choices) > 0 {
-		links[0].RecommendedArchitectureId = choices[0].ArchitectureId
-	}
 	for i := range links {
 		link := &links[i]
+		topic, product := "", ""
 		switch link.Link {
 		case "management_access":
-			for _, item := range evidence {
-				if skill.AccessKnowledgeMatches(skill.HostAccessTopic, item) {
-					addArchitectureEvidence(&link.ArchitectureEvidence, item)
-				}
-				if len(deref(link.ArchitectureEvidence)) >= 2 {
-					break
-				}
-			}
+			topic = skill.HostAccessTopic
+		case "oob_access", "oob_uplink":
+			topic = skill.OutOfBandTopic
 		case "storage_access", "storage_appliance_access", "storage_converged":
-			for _, item := range evidence {
-				if skill.AccessKnowledgeMatches(skill.StorageAccessTopic, item) ||
-					link.EffectiveStorageRequirement != nil && link.EffectiveStorageRequirement.Intent != nil &&
-						skill.AccessKnowledgeMatches("dedicated_storage", item) {
-					addArchitectureEvidence(&link.ArchitectureEvidence, item)
-				}
-				if len(deref(link.ArchitectureEvidence)) >= 3 {
-					break
-				}
+			topic = skill.StorageAccessTopic
+			if link.EffectiveStorageRequirement != nil && link.EffectiveStorageRequirement.Intent != nil {
+				product = string(link.EffectiveStorageRequirement.Intent.Solution)
+			}
+		}
+		for _, item := range evidence {
+			if product != "" && skill.StorageProductEvidence(product, item) {
+				addArchitectureEvidence(&link.ArchitectureEvidence, item)
+			}
+		}
+		if (product == "ddn_ai400x3" || product == "vast_dase") && link.ArchitectureEvidence == nil {
+			continue
+		}
+		for _, item := range evidence {
+			if len(deref(link.ArchitectureEvidence)) >= 3 {
+				break
+			}
+			if topic != "" && skill.AccessKnowledgeMatches(topic, item) {
+				addArchitectureEvidence(&link.ArchitectureEvidence, item)
 			}
 		}
 	}
-	return nil
 }
 
 func addArchitectureEvidence(out **[]c.KickoffArchitectureEvidence, item skill.Evidence) {

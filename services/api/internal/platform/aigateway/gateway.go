@@ -132,7 +132,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if r.Task == "provision.command_assistance" {
 		profile = "flows.authoring"
 	}
-	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" || r.Task == "kickoff.customer_bom" {
+	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" || r.Task == "kickoff.customer_bom" || r.Task == "kickoff.network_architecture" {
 		profile = "kickoff.interactive_engineering_plan"
 	}
 
@@ -394,7 +394,7 @@ func requestReservation(m route, r Request) (int, error) {
 
 func operationTask(task string) bool {
 	switch task {
-	case "provision.command_assistance", "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing", "kickoff.customer_bom":
+	case "provision.command_assistance", "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing", "kickoff.customer_bom", "kickoff.network_architecture":
 		return true
 	default:
 		return false
