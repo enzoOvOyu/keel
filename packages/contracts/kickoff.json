@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.70.0",
+    "version": "1.71.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -12983,6 +12983,88 @@
           "uplinks_per_leaf": {
             "type": "integer",
             "minimum": 1
+          },
+          "tray_optic_part_number": {
+            "type": "string",
+            "description": "Published orderable part for the reference tray optical engine. Compare with the project assembly before purchase."
+          },
+          "tray_optic_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "planned_access_lanes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nominal_tray_access_gbps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "converged_two_tier_max_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "converged_reference_max_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tray_lanes": {
+            "description": "Reference tray coordinates. OEM aliases and panel paths remain project evidence.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffReferenceTrayLane"
+            }
+          }
+        }
+      },
+      "KickoffReferenceTrayLane": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["plane", "rail", "cage", "mpo", "lane", "cx9", "gpu"],
+        "properties": {
+          "plane": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rail": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cage": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mpo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lane": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cx9": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "gpu": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "KickoffPlanningReferenceChoices": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["network_group", "choices"],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
+            }
           }
         }
       },
@@ -15422,6 +15504,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "compute_reference_choices": {
+            "type": "array",
+            "description": "Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningReferenceChoices"
+            }
+          },
           "effective_device_groups": {
             "type": "array",
             "description": "Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.",

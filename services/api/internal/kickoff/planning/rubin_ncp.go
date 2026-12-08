@@ -9,13 +9,37 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
 const (
 	rubinNCPReference = "vera-rubin-nvl72-ncp"
 	rubinRacksPerSU   = 14
+	rubinTraysPerRack = 18
+	rubinTrayOpticOPN = "980-9IAJ0-00XM00"
 )
+
+func IsRubinReferenceOptic(model cm.CmdbModelRevision) bool {
+	return strings.EqualFold(str(Ext(model), "manufacturer_part_number"), rubinTrayOpticOPN)
+}
+
+// Reference coordinates in #1151654 pp. 29–32 and CVT vr200_octoplane.
+// Cage is the slide's physical OSFP ordinal. A CVT/OEM alias remains separate.
+type rubinTrayLane struct{ cage, mpo, lane, cx9, gpu int }
+
+func rubinNCPTrayLane(plane, rail int) rubinTrayLane {
+	// Each GPU uses two CX9 ASICs, one per four-plane group. Each
+	// enabled cage combines the four-lane halves of two adjacent ASICs.
+	cage := 1 + 4*((rail-1)/2) + 2*((plane-1)/4)
+	half := (rail - 1) % 2
+	return rubinTrayLane{cage: cage, mpo: cage + half, lane: 1 + half*4 + (plane-1)%4,
+		cx9: cage + half, gpu: rail}
+}
+
+func (lane rubinTrayLane) templatePath() string {
+	return fmt.Sprintf("cluster/OSFP%d%s8x200G/%d", lane.cage, planningModePath, lane.lane)
+}
 
 type rubinNCPImplementation struct {
 	name          string
@@ -49,14 +73,191 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.Ki
 	case uplinks == 256:
 		pages = []int{23, 30, 32, 36}
 	}
+	trayLanes := make([]c.KickoffReferenceTrayLane, 0, planes*rails)
+	for rail := 1; rail <= rails; rail++ {
+		for plane := 1; plane <= planes; plane++ {
+			lane := rubinNCPTrayLane(plane, rail)
+			trayLanes = append(trayLanes, c.KickoffReferenceTrayLane{Plane: plane, Rail: rail,
+				Cage: lane.cage, Mpo: lane.mpo, Lane: lane.lane, Cx9: lane.cx9, Gpu: lane.gpu})
+		}
+	}
 	return c.KickoffComputeReferenceSizing{
 		DocumentId: "1151654", DocumentRevision: "2026-08-12", SourcePages: pages,
 		Implementation: variant.name, Racks: racks, RacksPerSu: rubinRacksPerSU, UnitCount: units,
 		Planes: planes, Rails: rails, LeafCount: logicalLeaves * physicalGroups,
 		SpineCount: perPlaneSpines * physicalGroups, AccessLaneGbps: 200,
 		AccessShuffle: variant.accessShuffle, UplinkShuffle: variant.accessShuffle && units >= 33,
-		UplinksPerLeaf: uplinks,
+		UplinksPerLeaf: uplinks, TrayLanes: &trayLanes,
+		TrayOpticPartNumber: ptr(rubinTrayOpticOPN), TrayOpticCount: ptr(racks * rubinTraysPerRack * 4),
+		PlannedAccessLanes: ptr(racks * rubinTraysPerRack * planes * rails), NominalTrayAccessGbps: ptr(planes * rails * 200),
+		ConvergedTwoTierMaxSu: ptr(4), ConvergedReferenceMaxSu: ptr(32),
 	}
+}
+
+// Resolve NCP from the same exact inventory as the rest of the generation.
+// A verified schedule has a unique wiring identity. Material and endpoint
+// findings remain attached to the generation when physical compilation fails.
+func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningReferenceChoices) {
+	groups := map[string]bool{}
+	for _, group := range in.DeviceGroups {
+		if group.AssetType == "rack_scale_system" && slices.ContainsFunc(
+			skill.MatchingHardwareReferences(models[value(group.ModelRevisionId)].ModelId, group.AssetType, 1, "roce"),
+			func(choice c.KickoffComputeArchitectureChoice) bool {
+				return choice.Reference.ReferenceId == rubinNCPReference
+			}) {
+			groups[value(group.NetworkGroup)] = true
+		}
+	}
+	var result []c.KickoffPlanningReferenceChoices
+	in = applyRubinOpticDefaults(in, models, groups)
+	activated := map[string]bool{}
+	site := value(in.SiteConstraints)
+	requirements := slices.Clone(value(site.NetworkRequirements))
+	for _, group := range slices.Sorted(maps.Keys(groups)) {
+		i := slices.IndexFunc(requirements, func(req c.KickoffSiteNetworkRequirement) bool {
+			return req.NetworkGroup == group && req.Plane == "compute"
+		})
+		if (i < 0 || requirements[i].ComputeTechnology == nil) && in.NetworkTechnology == "infiniband" ||
+			i >= 0 && value(requirements[i].ComputeTechnology) == c.KickoffGroupInfiniBand {
+			continue
+		}
+		options := slices.DeleteFunc(architectureOptions(in, group, models, false),
+			func(choice c.KickoffComputeArchitectureChoice) bool { return choice.ReferenceSizing == nil })
+		if len(options) == 0 {
+			continue
+		}
+		result = append(result, c.KickoffPlanningReferenceChoices{NetworkGroup: group, Choices: options})
+		if i >= 0 && requirements[i].ComputeArchitectureId != nil {
+			activated[group] = value(requirements[i].ComputeReference) == rubinNCPReference
+			continue
+		}
+		qualified := slices.IndexFunc(options, func(choice c.KickoffComputeArchitectureChoice) bool {
+			return value(choice.Feasible)
+		})
+		if qualified < 0 {
+			continue
+		}
+		if i < 0 {
+			i = len(requirements)
+			requirements = append(requirements, c.KickoffSiteNetworkRequirement{NetworkGroup: group, Plane: "compute"})
+		}
+		choice := options[qualified]
+		requirements[i].ComputeArchitectureId = choice.ArchitectureId
+		requirements[i].ComputeReference = &choice.Reference.ReferenceId
+		requirements[i].ComputeTechnology = ptr(c.KickoffGroupRoCE)
+		requirements[i].ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(choice.PatternId))
+		activated[group] = true
+	}
+	if len(result) > 0 {
+		site.NetworkRequirements = &requirements
+		in.SiteConstraints = &site
+	}
+	return applyRubinSwitchModes(in, models, activated), result
+}
+
+// The reference VR200 template names its actual MPO halves and electrical
+// lanes. Derive the transceiver attachment for that template. OEM aliases,
+// panels and Fiber SKUs still come from their published profiles.
+func applyRubinOpticDefaults(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, groups map[string]bool) c.KickoffInteractiveInput {
+	if len(groups) == 0 || len(value(value(in.SiteConstraints).OpticalShuffleRoutes)) == 0 {
+		return in
+	}
+	var modelID uuid.UUID
+	for id, model := range models {
+		if IsRubinReferenceOptic(model) {
+			if modelID != uuid.Nil {
+				return in // Multiple revisions need the project's explicit selection.
+			}
+			modelID = id
+		}
+	}
+	if modelID == uuid.Nil {
+		return in
+	}
+	byKey := map[string]string{}
+	for _, group := range in.DeviceGroups {
+		if group.AssetType == "rack_scale_system" && groups[value(group.NetworkGroup)] {
+			byKey[group.GroupKey] = value(group.NetworkGroup)
+		}
+	}
+	attach := func(device, port string, expected rubinTrayLane) *c.KickoffOpticalShuffleOptic {
+		if _, ok := scheduledDeviceGroup(device, byKey); !ok {
+			return nil
+		}
+		if port != expected.templatePath() {
+			return nil
+		}
+		return &c.KickoffOpticalShuffleOptic{ModelRevisionId: modelID, ConnectorOrdinal: 1 + (expected.lane-1)/4,
+			OpticalChannel: 1 + (expected.lane-1)%4}
+	}
+	site := value(in.SiteConstraints)
+	routes := slices.Clone(value(site.OpticalShuffleRoutes))
+	for i := range routes {
+		route := &routes[i]
+		if route.PlannedCompute == nil || route.PlannedCompute.LineRateBps != 200_000_000_000 {
+			continue
+		}
+		plane := rubinCoordinate(route.PlannedCompute.Plane, "plane", 8)
+		rail := rubinCoordinate(value(route.PlannedCompute.Rail), "rail", 4)
+		if plane == 0 || rail == 0 {
+			continue
+		}
+		lane := rubinNCPTrayLane(plane, rail)
+		if route.SourceOptic == nil {
+			route.SourceOptic = attach(route.SourceDevice, route.SourcePort, lane)
+		}
+		if route.DestinationOptic == nil {
+			route.DestinationOptic = attach(route.DestinationDevice, route.DestinationPort, lane)
+		}
+	}
+	site.OpticalShuffleRoutes = &routes
+	in.SiteConstraints = &site
+	return in
+}
+
+func rubinCoordinate(value, prefix string, highest int) int {
+	value = strings.TrimSpace(strings.ToLower(value))
+	n, _ := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(value, prefix)))
+	if n < 1 || n > highest {
+		return 0
+	}
+	return n
+}
+
+func applyRubinSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, groups map[string]bool) c.KickoffInteractiveInput {
+	if len(groups) == 0 {
+		return in
+	}
+	in.DeviceGroups = slices.Clone(in.DeviceGroups)
+	for i, group := range in.DeviceGroups {
+		if !groups[value(group.NetworkGroup)] || !computeSwitchGroup(group) || len(value(group.PortModes)) > 0 {
+			continue
+		}
+		model := models[value(group.ModelRevisionId)]
+		switch str(Ext(model), "manufacturer_part_number") {
+		case "920-9N62F-00LI-GC1", "920-9N64K-00LI-GC0":
+			modes := compatibleSwitchModes(model, map[int]bool{200_000_000_000: true})
+			if len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+			}
+		}
+	}
+	return in
+}
+
+func applyRubinTrayMode(model cm.CmdbModelRevision) cm.CmdbModelRevision {
+	var modes []c.KickoffPlanningPortMode
+	for _, port := range value(model.PortTemplates) {
+		for _, mode := range value(port.BreakoutModes) {
+			if mode.ModeName == "8x200G" && mode.SourceSoftware == "NVIDIA NCP 1151654 / CVT vr200_octoplane" {
+				modes = append(modes, c.KickoffPlanningPortMode{TemplatePath: port.TemplatePath, ModeName: mode.ModeName})
+			}
+		}
+	}
+	if len(modes) > 0 {
+		model, _ = planningModel(c.KickoffInteractiveDeviceGroup{PortModes: &modes}, model)
+	}
+	return model
 }
 
 func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, racks int, matrix []c.KickoffComputeArchitectureChoice, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
@@ -77,7 +278,9 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 	if scheduledComputeGroups(in)[group] {
 		// The explicit circuit importer carries the actual OEM/channel mapping.
 		// Reuse the same resolver as generation, including rate and port occupancy.
-		ds, _ := planningDevices(in, models, Policy(in))
+		in = applyRubinOpticDefaults(in, models, map[string]bool{group: true})
+		scheduledInput := applyRubinSwitchModes(in, models, map[string]bool{group: true})
+		ds, _ := planningDevices(scheduledInput, models, Policy(in))
 		links, scheduleErr = scheduleOpticalCompute(ds, in.SiteConstraints)
 		devices = make(map[string]device, len(ds))
 		for _, d := range ds {
@@ -126,6 +329,8 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 			choice.Reference.ScalableUnitSize = sizing.RacksPerSu
 			choice.Reference.PatternIds = []string{base.PatternId}
 			choice.ReferenceSizing = &sizing
+			groups := rubinCandidateDeviceGroups(in, models, group, variant, sizing.LeafCount-leaves, sizing.SpineCount-spines)
+			choice.DeviceGroups = &groups
 			choice.ArchitectureId = ptr(architectureID(group, base.Reference.ReferenceId, base.PatternId, string(base.Technology), fmt.Sprintf("%s/%d", variant.name, uplinks)))
 			deficit := max(0, max(0, sizing.LeafCount-leaves)+max(0, sizing.SpineCount-spines)-flexible)
 			findings := []c.KickoffPlanningIssue{}
@@ -134,6 +339,16 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 					fmt.Sprintf("本方案需要 %d 台 Leaf、%d 台 Spine，按已登记角色还缺 %d 台兼容交换机 / Requires %d leaf and %d spine switches; the role-aware inventory is short by %d", sizing.LeafCount, sizing.SpineCount, deficit, sizing.LeafCount, sizing.SpineCount, deficit), deficit)
 				finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Plane: ptr("compute"), Required: ptr(sizing.LeafCount + sizing.SpineCount), Available: &sizing.StockedSwitches}
 				findings = append(findings, finding)
+			}
+			req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
+			if minimum := value(req.MinimumNodeAccessGbps); minimum > value(sizing.NominalTrayAccessGbps) {
+				findings = append(findings, issue("network", "RUBIN_NCP_TRAY_RATE_LIMIT", group,
+					fmt.Sprintf("托盘参考单向线速为 %d Gbps，低于本期 %d Gbps 要求 / Reference tray line rate is %d Gbps, below the requested %d Gbps",
+						value(sizing.NominalTrayAccessGbps), minimum, value(sizing.NominalTrayAccessGbps), minimum), 1))
+			}
+			if sizing.UnitCount > value(sizing.ConvergedReferenceMaxSu) && siteStorageModes(in.SiteConstraints)[group] == "converged" {
+				findings = append(findings, issue("network", "RUBIN_NCP_CONVERGED_SCALE", group,
+					"本期融合存储与管理网超过 NCP 参考范围 32 SU，需要对应规模的南北向设计 / This converged storage and management fabric exceeds the 32-SU NCP reference and needs its own scale-out design", 1))
 			}
 			wiringErr := scheduleErr
 			if wiringErr == nil {
@@ -159,11 +374,60 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 	return append(options, slices.Delete(matrix, refIndex, refIndex+1)...)
 }
 
+// Allocate unassigned, interchangeable BOM stock against exact reference
+// roles. Explicit placement and named roles remain attached to their groups.
+// The newly named groups describe a candidate; the uploaded BOM stays intact.
+func rubinCandidateDeviceGroups(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, networkGroup string, variant rubinNCPImplementation, leafNeeded, spineNeeded int) []c.KickoffInteractiveDeviceGroup {
+	var groups []c.KickoffInteractiveDeviceGroup
+	seen := make(map[string]bool, len(in.DeviceGroups))
+	for _, group := range in.DeviceGroups {
+		seen[group.GroupKey] = true
+	}
+	needed := map[string]int{"leaf": max(0, leafNeeded), "spine": max(0, spineNeeded)}
+	for _, group := range in.DeviceGroups {
+		if value(group.NetworkGroup) != networkGroup {
+			continue
+		}
+		if !computeSwitchGroup(group) {
+			groups = append(groups, group)
+			continue
+		}
+		if !strings.EqualFold(str(Ext(models[value(group.ModelRevisionId)]), "manufacturer_part_number"), variant.partNumber) {
+			continue
+		}
+		role := switchGroupRole(group)
+		if role != "" && role != "unassigned" || (group.FixedUStart != nil || len(value(group.FixedUPositions)) > 0) {
+			groups = append(groups, group)
+			continue
+		}
+		for _, role := range []string{"leaf", "spine"} {
+			count := min(group.Quantity, needed[role])
+			if count == 0 {
+				continue
+			}
+			allocated := group
+			allocated.Quantity, allocated.Role = count, &role
+			allocated.GroupKey = group.GroupKey + "-" + role
+			for serial := 2; seen[allocated.GroupKey]; serial++ {
+				allocated.GroupKey = fmt.Sprintf("%s-%s-%d", group.GroupKey, role, serial)
+			}
+			seen[allocated.GroupKey] = true
+			groups = append(groups, allocated)
+			group.Quantity -= count
+			needed[role] -= count
+		}
+	}
+	return groups
+}
+
 // The chart gives exact lane counts, but only a qualified project schedule can
 // bind them to physical OEM ports. Check every tray, leaf and spine in that scope.
 func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizing, variant rubinNCPImplementation, devices map[string]device, links []pair, routes map[[4]string]c.KickoffOpticalShuffleRoute) error {
 	if len(links) == 0 {
-		return fmt.Errorf("定容已核算；缺当前 OEM 的端口与光路通道表 / Sizing is calculated; the selected OEM port and optical channel schedule is required")
+		if sizing.AccessShuffle {
+			return fmt.Errorf("接入需要实际 Shuffle 面板料号、通道表和两端光纤料号 / Access requires the selected shuffle panel, channel map and fiber SKUs")
+		}
+		return fmt.Errorf("直连接入需要本期 MMC-16 ↔ MPO 光纤料号、通道与端口映射 / Direct access requires the project MMC-16 to MPO fiber SKU, channel and endpoint mapping")
 	}
 	type planeRail struct{ plane, rail int }
 	type switchPlane struct {
@@ -193,15 +457,6 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 	for i, rack := range racks {
 		rackSU[rack] = i/rubinRacksPerSU + 1
 	}
-	parse := func(value, prefix string, max int) int {
-		value = strings.TrimSpace(strings.ToLower(value))
-		value = strings.TrimSpace(strings.TrimPrefix(value, prefix))
-		n, _ := strconv.Atoi(value)
-		if n < 1 || n > max {
-			return 0
-		}
-		return n
-	}
 	add := func(m map[string]map[int]bool, k string, p int) {
 		if m[k] == nil {
 			m[k] = map[int]bool{}
@@ -212,7 +467,7 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 		if link.group != group {
 			continue
 		}
-		plane := parse(link.planningPlane, "plane", sizing.Planes)
+		plane := rubinCoordinate(link.planningPlane, "plane", sizing.Planes)
 		a, b := devices[link.a], devices[link.b]
 		ta, ha := scheduledComputeRole(a)
 		tb, hb := scheduledComputeRole(b)
@@ -241,13 +496,21 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 		}
 		if ha {
 			add(leafPlanes, b.key, plane)
-			r := planeRail{plane, parse(link.rail, "rail", sizing.Rails)}
+			r := planeRail{plane, rubinCoordinate(link.rail, "rail", sizing.Rails)}
 			leaf := switchPlane{b.key, plane}
 			if planesByTray[a.key] == nil {
 				planesByTray[a.key] = map[planeRail]bool{}
 			}
 			if r.rail == 0 || planesByTray[a.key][r] || leafRail[leaf] != 0 && leafRail[leaf] != r.rail {
 				return fmt.Errorf("%s 存在缺失或重复的 Plane／Rail 分配 / %s has a missing or duplicate plane/rail assignment", a.key, a.key)
+			}
+			trayPort := link.ap.TemplatePath
+			if link.b == a.key {
+				trayPort = link.bp.TemplatePath
+			}
+			if strings.HasPrefix(trayPort, "cluster/OSFP") && strings.Contains(trayPort, planningModePath+"8x200G/") &&
+				trayPort != rubinNCPTrayLane(plane, r.rail).templatePath() {
+				return fmt.Errorf("%s 的 %s 与参考 Plane／Rail 映射不一致 / %s port %s does not match the reference plane/rail", a.key, trayPort, a.key, trayPort)
 			}
 			leafRail[leaf] = r.rail
 			su := rackSU[a.parent]
@@ -282,7 +545,7 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 			return fmt.Errorf("%s 未覆盖每个 Plane／Rail / %s does not cover every plane and rail", d.key, d.key)
 		}
 	}
-	if trays != sizing.Racks*18 || len(leafPlanes) != sizing.LeafCount || len(spinePlanes) != sizing.SpineCount {
+	if trays != sizing.Racks*rubinTraysPerRack || len(leafPlanes) != sizing.LeafCount || len(spinePlanes) != sizing.SpineCount {
 		return fmt.Errorf("托盘、Leaf 或 Spine 的实际端接范围与参考定容不一致 / Wired tray, leaf, or spine membership differs from reference sizing")
 	}
 	validPlaneGroup := func(planes map[int]bool) bool {

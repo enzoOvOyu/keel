@@ -120,12 +120,23 @@ func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
 		slices.ContainsFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return value(o.Feasible) }) {
 		t.Fatalf("NCP switch sizing and Enterprise SU must remain distinct, and require qualified paths: %+v", options)
 	}
+	compiled, review := ResolveRubinReferenceChoices(in, models)
+	if len(review) != 1 || len(review[0].Choices) != 3 || value(review[0].Choices[0].ReferenceSizing.PlannedAccessLanes) != 8064 ||
+		len(value(review[0].Choices[0].ReferenceSizing.TrayLanes)) != 32 {
+		t.Fatalf("generation must retain all calculated NCP choices against one input: %+v", review)
+	}
+	if networkRequirements(compiled.SiteConstraints)[networkRequirementKey{"train", "compute"}].ComputeArchitectureId != nil {
+		t.Fatal("reference counts must not pin an unqualified physical fit")
+	}
 	in.NetworkTechnology = "infiniband"
 	(*in.SiteConstraints.NetworkRequirements)[0].ComputeTechnology = nil
 	(*in.SiteConstraints.NetworkRequirements)[0].ComputePattern = nil
 	options = architectureOptions(in, "train", models, false)
 	if len(options) != 1 || options[0].Technology != "infiniband" || value(options[0].Feasible) {
 		t.Fatalf("explicit InfiniBand must expose only the matching evidence gap: %+v", options)
+	}
+	if _, review := ResolveRubinReferenceChoices(in, models); len(review) != 0 {
+		t.Fatal("the Spectrum-X solver must not override explicit InfiniBand intent")
 	}
 	proposal := c.KickoffEngineeringProposal{ReferenceId: "dgx-b300-xdr", PatternIds: []string{"ib-rail-leaf-spine"}}
 	if recipe := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)["train"]; !recipe.missingWiring {

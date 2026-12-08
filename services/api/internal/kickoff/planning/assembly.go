@@ -25,6 +25,9 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 		}
 		for _, member := range value(d.model.AssemblyTemplates) {
 			model := assemblyMemberModel(d.model, member, models)
+			if member.AssetType == "compute_tray" {
+				model = applyRubinTrayMode(model)
+			}
 			for n := 0; n < member.Quantity; n++ {
 				m := model
 				g := d.groupInput

@@ -23569,22 +23569,33 @@ type KickoffComputeArchitectureChoiceTechnology string
 
 // KickoffComputeReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
 type KickoffComputeReferenceSizing struct {
-	AccessLaneGbps   int    `json:"access_lane_gbps"`
-	AccessShuffle    bool   `json:"access_shuffle"`
-	DocumentId       string `json:"document_id"`
-	DocumentRevision string `json:"document_revision"`
-	Implementation   string `json:"implementation"`
-	LeafCount        int    `json:"leaf_count"`
-	Planes           int    `json:"planes"`
-	Racks            int    `json:"racks"`
-	RacksPerSu       int    `json:"racks_per_su"`
-	Rails            int    `json:"rails"`
-	SourcePages      []int  `json:"source_pages"`
-	SpineCount       int    `json:"spine_count"`
-	StockedSwitches  int    `json:"stocked_switches"`
-	UnitCount        int    `json:"unit_count"`
-	UplinkShuffle    bool   `json:"uplink_shuffle"`
-	UplinksPerLeaf   int    `json:"uplinks_per_leaf"`
+	AccessLaneGbps          int    `json:"access_lane_gbps"`
+	AccessShuffle           bool   `json:"access_shuffle"`
+	ConvergedReferenceMaxSu *int   `json:"converged_reference_max_su,omitempty"`
+	ConvergedTwoTierMaxSu   *int   `json:"converged_two_tier_max_su,omitempty"`
+	DocumentId              string `json:"document_id"`
+	DocumentRevision        string `json:"document_revision"`
+	Implementation          string `json:"implementation"`
+	LeafCount               int    `json:"leaf_count"`
+	NominalTrayAccessGbps   *int   `json:"nominal_tray_access_gbps,omitempty"`
+	Planes                  int    `json:"planes"`
+	PlannedAccessLanes      *int   `json:"planned_access_lanes,omitempty"`
+	Racks                   int    `json:"racks"`
+	RacksPerSu              int    `json:"racks_per_su"`
+	Rails                   int    `json:"rails"`
+	SourcePages             []int  `json:"source_pages"`
+	SpineCount              int    `json:"spine_count"`
+	StockedSwitches         int    `json:"stocked_switches"`
+
+	// TrayLanes Reference tray coordinates. OEM aliases and panel paths remain project evidence.
+	TrayLanes      *[]KickoffReferenceTrayLane `json:"tray_lanes,omitempty"`
+	TrayOpticCount *int                        `json:"tray_optic_count,omitempty"`
+
+	// TrayOpticPartNumber Published orderable part for the reference tray optical engine. Compare with the project assembly before purchase.
+	TrayOpticPartNumber *string `json:"tray_optic_part_number,omitempty"`
+	UnitCount           int     `json:"unit_count"`
+	UplinkShuffle       bool    `json:"uplink_shuffle"`
+	UplinksPerLeaf      int     `json:"uplinks_per_leaf"`
 }
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
@@ -25347,6 +25358,12 @@ type KickoffPlanningRecordList struct {
 	NextCursor *string                 `json:"next_cursor"`
 }
 
+// KickoffPlanningReferenceChoices defines model for KickoffPlanningReferenceChoices.
+type KickoffPlanningReferenceChoices struct {
+	Choices      []KickoffComputeArchitectureChoice `json:"choices"`
+	NetworkGroup string                             `json:"network_group"`
+}
+
 // KickoffPlanningRun defines model for KickoffPlanningRun.
 type KickoffPlanningRun struct {
 	CreatedAt        time.Time                        `json:"created_at"`
@@ -25412,10 +25429,13 @@ type KickoffPlanningSolution struct {
 	ComputeAccessGroupNodes *int                              `json:"compute_access_group_nodes,omitempty"`
 	ComputeAccessReview     *[]KickoffComputeAccessReview     `json:"compute_access_review,omitempty"`
 	ComputeNetworks         *[]KickoffEffectiveComputeNetwork `json:"compute_networks,omitempty"`
-	ComputeUnits            *[]KickoffComputeUnitPlan         `json:"compute_units,omitempty"`
-	ConnectionCount         int                               `json:"connection_count"`
-	CrossRowCount           int                               `json:"cross_row_count"`
-	DeviceCount             int                               `json:"device_count"`
+
+	// ComputeReferenceChoices Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification.
+	ComputeReferenceChoices *[]KickoffPlanningReferenceChoices `json:"compute_reference_choices,omitempty"`
+	ComputeUnits            *[]KickoffComputeUnitPlan          `json:"compute_units,omitempty"`
+	ConnectionCount         int                                `json:"connection_count"`
+	CrossRowCount           int                                `json:"cross_row_count"`
+	DeviceCount             int                                `json:"device_count"`
 
 	// EffectiveDeviceGroups Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.
 	EffectiveDeviceGroups        *[]KickoffInteractiveDeviceGroup `json:"effective_device_groups,omitempty"`
@@ -25643,6 +25663,17 @@ type KickoffReconcileResult struct {
 	Processed      int                `json:"processed"`
 	Ready          int                `json:"ready"`
 	ReviewRevision int64              `json:"review_revision"`
+}
+
+// KickoffReferenceTrayLane defines model for KickoffReferenceTrayLane.
+type KickoffReferenceTrayLane struct {
+	Cage  int `json:"cage"`
+	Cx9   int `json:"cx9"`
+	Gpu   int `json:"gpu"`
+	Lane  int `json:"lane"`
+	Mpo   int `json:"mpo"`
+	Plane int `json:"plane"`
+	Rail  int `json:"rail"`
 }
 
 // KickoffRelease defines model for KickoffRelease.

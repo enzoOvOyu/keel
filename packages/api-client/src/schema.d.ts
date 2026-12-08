@@ -11448,6 +11448,179 @@ export interface components {
             confirm_commit: boolean;
             expected_input_version: number;
         };
+        KickoffReferenceTrayLane: {
+            plane: number;
+            rail: number;
+            cage: number;
+            mpo: number;
+            lane: number;
+            cx9: number;
+            gpu: number;
+        };
+        /** @description Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies. */
+        KickoffComputeReferenceSizing: {
+            document_id: string;
+            document_revision: string;
+            source_pages: number[];
+            implementation: string;
+            racks: number;
+            racks_per_su: number;
+            unit_count: number;
+            planes: number;
+            rails: number;
+            leaf_count: number;
+            spine_count: number;
+            stocked_switches: number;
+            access_lane_gbps: number;
+            access_shuffle: boolean;
+            uplink_shuffle: boolean;
+            uplinks_per_leaf: number;
+            /** @description Published orderable part for the reference tray optical engine. Compare with the project assembly before purchase. */
+            tray_optic_part_number?: string;
+            tray_optic_count?: number;
+            planned_access_lanes?: number;
+            nominal_tray_access_gbps?: number;
+            converged_two_tier_max_su?: number;
+            converged_reference_max_su?: number;
+            /** @description Reference tray coordinates. OEM aliases and panel paths remain project evidence. */
+            tray_lanes?: components["schemas"]["KickoffReferenceTrayLane"][];
+        };
+        KickoffComputeArchitectureChoice: {
+            architecture_id?: string;
+            reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
+            feasible?: boolean;
+            findings?: components["schemas"]["KickoffPlanningIssue"][];
+            /** @description Sized groups for this candidate's selected network group. */
+            device_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            /** @enum {string} */
+            access_wiring?: "paired_rails" | "basepod_ndr";
+            /** @description Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates. */
+            preview?: components["schemas"]["KickoffNetworkLinkPreview"][];
+            evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
+            reference: components["schemas"]["KickoffEngineeringReference"];
+            pattern_id: string;
+            /** @enum {string} */
+            technology: "ethernet" | "roce" | "infiniband";
+        };
+        KickoffSiteNetworkRequirement: {
+            network_group: string;
+            /** @enum {string} */
+            plane: "compute" | "management" | "storage" | "oob";
+            /**
+             * @description Explicit technology for this compute group. Omission uses the project preference or the model reference.
+             * @enum {string}
+             */
+            compute_technology?: "ethernet" | "roce" | "infiniband";
+            /**
+             * @description Explicit wiring pattern for this compute group.
+             * @enum {string}
+             */
+            compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
+            /** @description Applicable catalog reference ID for this compute group. */
+            compute_reference?: string;
+            /** @description Stable identity of the confirmed compute reference, transport, pattern and access wiring. */
+            compute_architecture_id?: string;
+            /**
+             * @description Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
+             * @enum {integer}
+             */
+            access_group_nodes?: 8 | 32 | 64;
+            /**
+             * @description Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
+             * @enum {string}
+             */
+            access_wiring?: "paired_rails" | "basepod_ndr";
+            /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
+            compute_cluster?: string;
+            /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
+            compute_pod?: string;
+            /** @description Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable. */
+            compact_reference_su?: boolean;
+            /** @description Compute A/B switches must use disjoint declared site failure domains. */
+            independent_failure_domains?: boolean;
+            /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
+            max_inter_su_oversubscription?: number;
+            /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
+            minimum_surviving_gbps?: number;
+            /** @description Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget. */
+            minimum_node_access_gbps?: number;
+            /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
+            minimum_uplink_peers?: number;
+            /** @description Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches. */
+            existing_switches_only?: boolean;
+        };
+        KickoffSiteStorageGroup: {
+            network_group: string;
+            /** @enum {string} */
+            mode: "dedicated" | "converged" | "none";
+            /** @enum {string} */
+            source?: "project" | "existing";
+            intent?: components["schemas"]["storage_network_intent"];
+            minimum_host_gbps?: number;
+            /** @description Explicit concurrent read demand of the storage network group in Gbit/s. */
+            aggregate_read_gbps?: number;
+            /** @description Explicit concurrent write demand of the storage network group in Gbit/s. */
+            aggregate_write_gbps?: number;
+            minimum_member_count?: number;
+        };
+        KickoffArchitectureEvidence: {
+            /** Format: uuid */
+            source_revision_id: string;
+            title: string;
+            excerpt: string;
+            page?: string;
+            section?: string;
+        };
+        KickoffNetworkLinkPreview: {
+            /** @enum {string} */
+            link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
+            /** @enum {string} */
+            state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
+            /** @description Exact hardware-compatible reference choices for the selected group. Returned on compute_access only. */
+            compute_architectures?: components["schemas"]["KickoffComputeArchitectureChoice"][];
+            recommended_architecture_id?: string;
+            /** @description Reason why the compute group has no evidence-backed candidate. */
+            architecture_missing?: string;
+            /** @description Resolved reference and design requirements for the saved selections. Returned on compute_access only. */
+            effective_compute?: components["schemas"]["KickoffEffectiveComputeNetwork"];
+            /** @description Effective compute constraints for the current selection. Returned on compute_access only. */
+            effective_compute_requirement?: components["schemas"]["KickoffSiteNetworkRequirement"];
+            /** @description Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override. */
+            effective_storage_requirement?: components["schemas"]["KickoffSiteStorageGroup"];
+            /** @description Published architecture evidence for this access network. */
+            architecture_evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
+            /** @description Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links. */
+            compatible_speeds_bps?: number[];
+            /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
+            speeds_bps: number[];
+        };
+        KickoffEngineeringReference: {
+            reference_id: string;
+            version: string;
+            platforms: string[];
+            /** @description Hardware matrix family such as nvl72, hgx_nvl8, or other. */
+            hardware_family?: string;
+            /** @description Published reference track such as enterprise, dgx, ncp, or partner. */
+            reference_track?: string;
+            form_factor: string;
+            source_urls: string[];
+            pattern_ids: string[];
+            /** @description Exact catalog products for which this is the preferred reference. Missing means a platform-level reference. */
+            preferred_model_ids?: string[];
+            /** @description Preferred compute wiring pattern for this reference. */
+            recommended_compute_pattern?: string;
+            /** @description Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern. */
+            minimum_surviving_gbps?: number;
+            /** @description Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned. */
+            minimum_reference_size?: number;
+            scalable_unit_kind: string;
+            /** @description Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference. */
+            scalable_unit_size: number;
+        };
+        KickoffPlanningReferenceChoices: {
+            network_group: string;
+            choices: components["schemas"]["KickoffComputeArchitectureChoice"][];
+        };
         KickoffFabricProfileSource: {
             /** Format: uuid */
             workspace_id: string;
@@ -11633,67 +11806,6 @@ export interface components {
             leaf_failures?: components["schemas"]["KickoffLeafFailure"][];
             critical_uplink?: components["schemas"]["KickoffUplinkFailure"];
         };
-        KickoffSiteNetworkRequirement: {
-            network_group: string;
-            /** @enum {string} */
-            plane: "compute" | "management" | "storage" | "oob";
-            /**
-             * @description Explicit technology for this compute group. Omission uses the project preference or the model reference.
-             * @enum {string}
-             */
-            compute_technology?: "ethernet" | "roce" | "infiniband";
-            /**
-             * @description Explicit wiring pattern for this compute group.
-             * @enum {string}
-             */
-            compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
-            /** @description Applicable catalog reference ID for this compute group. */
-            compute_reference?: string;
-            /** @description Stable identity of the confirmed compute reference, transport, pattern and access wiring. */
-            compute_architecture_id?: string;
-            /**
-             * @description Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units.
-             * @enum {integer}
-             */
-            access_group_nodes?: 8 | 32 | 64;
-            /**
-             * @description Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity.
-             * @enum {string}
-             */
-            access_wiring?: "paired_rails" | "basepod_ndr";
-            /** @description Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown. */
-            compute_cluster?: string;
-            /** @description User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location. */
-            compute_pod?: string;
-            /** @description Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable. */
-            compact_reference_su?: boolean;
-            /** @description Compute A/B switches must use disjoint declared site failure domains. */
-            independent_failure_domains?: boolean;
-            /** @description Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target. */
-            max_inter_su_oversubscription?: number;
-            /** @description Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s. */
-            minimum_surviving_gbps?: number;
-            /** @description Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget. */
-            minimum_node_access_gbps?: number;
-            /** @description Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count. */
-            minimum_uplink_peers?: number;
-            /** @description Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches. */
-            existing_switches_only?: boolean;
-        };
-        KickoffSiteStorageGroup: {
-            network_group: string;
-            /** @enum {string} */
-            mode: "dedicated" | "converged" | "none";
-            /** @enum {string} */
-            source?: "project" | "existing";
-            intent?: components["schemas"]["storage_network_intent"];
-            minimum_host_gbps?: number;
-            /** @description Explicit concurrent read demand of the storage network group in Gbit/s. */
-            aggregate_read_gbps?: number;
-            /** @description Explicit concurrent write demand of the storage network group in Gbit/s. */
-            aggregate_write_gbps?: number;
-            minimum_member_count?: number;
-        };
         KickoffPlanningMetric: {
             rack_key: string;
             device_count: number;
@@ -11710,6 +11822,8 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            /** @description Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification. */
+            compute_reference_choices?: components["schemas"]["KickoffPlanningReferenceChoices"][];
             /** @description Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups. */
             effective_device_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
             /** @description Historical project wiring group size. Official SU sizes and references are recorded per group in compute_units. */
@@ -12271,29 +12385,6 @@ export interface components {
              * @description Readable source revision explicitly copied; no automatic updates.
              */
             based_on_revision_id?: string;
-        };
-        KickoffEngineeringReference: {
-            reference_id: string;
-            version: string;
-            platforms: string[];
-            /** @description Hardware matrix family such as nvl72, hgx_nvl8, or other. */
-            hardware_family?: string;
-            /** @description Published reference track such as enterprise, dgx, ncp, or partner. */
-            reference_track?: string;
-            form_factor: string;
-            source_urls: string[];
-            pattern_ids: string[];
-            /** @description Exact catalog products for which this is the preferred reference. Missing means a platform-level reference. */
-            preferred_model_ids?: string[];
-            /** @description Preferred compute wiring pattern for this reference. */
-            recommended_compute_pattern?: string;
-            /** @description Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern. */
-            minimum_surviving_gbps?: number;
-            /** @description Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned. */
-            minimum_reference_size?: number;
-            scalable_unit_kind: string;
-            /** @description Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference. */
-            scalable_unit_size: number;
         };
         KickoffEngineeringPattern: {
             pattern_id: string;
@@ -19698,73 +19789,6 @@ export interface components {
             include_storage?: boolean;
             network_requirements?: components["schemas"]["KickoffSiteNetworkRequirement"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
-        };
-        /** @description Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies. */
-        KickoffComputeReferenceSizing: {
-            document_id: string;
-            document_revision: string;
-            source_pages: number[];
-            implementation: string;
-            racks: number;
-            racks_per_su: number;
-            unit_count: number;
-            planes: number;
-            rails: number;
-            leaf_count: number;
-            spine_count: number;
-            stocked_switches: number;
-            access_lane_gbps: number;
-            access_shuffle: boolean;
-            uplink_shuffle: boolean;
-            uplinks_per_leaf: number;
-        };
-        KickoffNetworkLinkPreview: {
-            /** @enum {string} */
-            link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
-            /** @enum {string} */
-            state: "compatible" | "endpoint_missing" | "rate_unknown" | "incompatible";
-            /** @description Exact hardware-compatible reference choices for the selected group. Returned on compute_access only. */
-            compute_architectures?: components["schemas"]["KickoffComputeArchitectureChoice"][];
-            recommended_architecture_id?: string;
-            /** @description Reason why the compute group has no evidence-backed candidate. */
-            architecture_missing?: string;
-            /** @description Resolved reference and design requirements for the saved selections. Returned on compute_access only. */
-            effective_compute?: components["schemas"]["KickoffEffectiveComputeNetwork"];
-            /** @description Effective compute constraints for the current selection. Returned on compute_access only. */
-            effective_compute_requirement?: components["schemas"]["KickoffSiteNetworkRequirement"];
-            /** @description Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override. */
-            effective_storage_requirement?: components["schemas"]["KickoffSiteStorageGroup"];
-            /** @description Published architecture evidence for this access network. */
-            architecture_evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
-            /** @description Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links. */
-            compatible_speeds_bps?: number[];
-            /** @description Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds. */
-            speeds_bps: number[];
-        };
-        KickoffArchitectureEvidence: {
-            /** Format: uuid */
-            source_revision_id: string;
-            title: string;
-            excerpt: string;
-            page?: string;
-            section?: string;
-        };
-        KickoffComputeArchitectureChoice: {
-            architecture_id?: string;
-            reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
-            feasible?: boolean;
-            findings?: components["schemas"]["KickoffPlanningIssue"][];
-            /** @description Sized groups for this candidate's selected network group. */
-            device_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
-            /** @enum {string} */
-            access_wiring?: "paired_rails" | "basepod_ndr";
-            /** @description Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates. */
-            preview?: components["schemas"]["KickoffNetworkLinkPreview"][];
-            evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
-            reference: components["schemas"]["KickoffEngineeringReference"];
-            pattern_id: string;
-            /** @enum {string} */
-            technology: "ethernet" | "roce" | "infiniband";
         };
         KickoffFabricSpareConfirmation: {
             /** Format: uuid */

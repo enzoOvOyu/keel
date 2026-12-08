@@ -58437,6 +58437,627 @@
           "expected_input_version"
         ]
       },
+      "KickoffReferenceTrayLane": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plane",
+          "rail",
+          "cage",
+          "mpo",
+          "lane",
+          "cx9",
+          "gpu"
+        ],
+        "properties": {
+          "plane": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rail": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cage": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mpo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lane": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cx9": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "gpu": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "KickoffComputeReferenceSizing": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.",
+        "required": [
+          "document_id",
+          "document_revision",
+          "source_pages",
+          "implementation",
+          "racks",
+          "racks_per_su",
+          "unit_count",
+          "planes",
+          "rails",
+          "leaf_count",
+          "spine_count",
+          "stocked_switches",
+          "access_lane_gbps",
+          "access_shuffle",
+          "uplink_shuffle",
+          "uplinks_per_leaf"
+        ],
+        "properties": {
+          "document_id": {
+            "type": "string"
+          },
+          "document_revision": {
+            "type": "string"
+          },
+          "source_pages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "implementation": {
+            "type": "string"
+          },
+          "racks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "racks_per_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "planes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rails": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "leaf_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "spine_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "stocked_switches": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "access_lane_gbps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "access_shuffle": {
+            "type": "boolean"
+          },
+          "uplink_shuffle": {
+            "type": "boolean"
+          },
+          "uplinks_per_leaf": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tray_optic_part_number": {
+            "type": "string",
+            "description": "Published orderable part for the reference tray optical engine. Compare with the project assembly before purchase."
+          },
+          "tray_optic_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "planned_access_lanes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nominal_tray_access_gbps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "converged_two_tier_max_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "converged_reference_max_su": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tray_lanes": {
+            "description": "Reference tray coordinates. OEM aliases and panel paths remain project evidence.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffReferenceTrayLane"
+            }
+          }
+        }
+      },
+      "KickoffComputeArchitectureChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "pattern_id",
+          "technology"
+        ],
+        "properties": {
+          "architecture_id": {
+            "type": "string"
+          },
+          "reference_sizing": {
+            "$ref": "#/components/schemas/KickoffComputeReferenceSizing"
+          },
+          "feasible": {
+            "type": "boolean"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          },
+          "device_groups": {
+            "type": "array",
+            "description": "Sized groups for this candidate's selected network group.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "access_wiring": {
+            "type": "string",
+            "enum": [
+              "paired_rails",
+              "basepod_ndr"
+            ]
+          },
+          "preview": {
+            "type": "array",
+            "description": "Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffNetworkLinkPreview"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
+            }
+          },
+          "reference": {
+            "$ref": "#/components/schemas/KickoffEngineeringReference"
+          },
+          "pattern_id": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "roce",
+              "infiniband"
+            ]
+          }
+        }
+      },
+      "KickoffSiteNetworkRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "plane"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string",
+            "enum": [
+              "compute",
+              "management",
+              "storage",
+              "oob"
+            ],
+            "x-enum-varnames": [
+              "KickoffRequirementCompute",
+              "KickoffRequirementManagement",
+              "KickoffRequirementStorage",
+              "KickoffRequirementOOB"
+            ]
+          },
+          "compute_technology": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "roce",
+              "infiniband"
+            ],
+            "x-enum-varnames": [
+              "KickoffGroupEthernet",
+              "KickoffGroupRoCE",
+              "KickoffGroupInfiniBand"
+            ],
+            "description": "Explicit technology for this compute group. Omission uses the project preference or the model reference."
+          },
+          "compute_pattern": {
+            "type": "string",
+            "enum": [
+              "roce-rail-leaf-spine",
+              "ib-rail-leaf-spine",
+              "ethernet-dual-plane"
+            ],
+            "x-enum-varnames": [
+              "KickoffGroupRoCERail",
+              "KickoffGroupIBRail",
+              "KickoffGroupDualPlane"
+            ],
+            "description": "Explicit wiring pattern for this compute group."
+          },
+          "compute_reference": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Applicable catalog reference ID for this compute group."
+          },
+          "compute_architecture_id": {
+            "type": "string",
+            "description": "Stable identity of the confirmed compute reference, transport, pattern and access wiring."
+          },
+          "access_group_nodes": {
+            "type": "integer",
+            "enum": [
+              8,
+              32,
+              64
+            ],
+            "x-enum-varnames": [
+              "KickoffAccess8",
+              "KickoffAccess32",
+              "KickoffAccess64"
+            ],
+            "description": "Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units."
+          },
+          "access_wiring": {
+            "type": "string",
+            "enum": [
+              "paired_rails",
+              "basepod_ndr"
+            ],
+            "description": "Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity."
+          },
+          "compute_cluster": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown."
+          },
+          "compute_pod": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
+          },
+          "compact_reference_su": {
+            "type": "boolean",
+            "description": "Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable."
+          },
+          "independent_failure_domains": {
+            "type": "boolean",
+            "description": "Compute A/B switches must use disjoint declared site failure domains."
+          },
+          "max_inter_su_oversubscription": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 64,
+            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
+          },
+          "minimum_node_access_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget."
+          },
+          "minimum_uplink_peers": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count."
+          },
+          "existing_switches_only": {
+            "type": "boolean",
+            "description": "Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches."
+          }
+        }
+      },
+      "KickoffSiteStorageGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "mode"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dedicated",
+              "converged",
+              "none"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "project",
+              "existing"
+            ]
+          },
+          "intent": {
+            "$ref": "#/components/schemas/storage_network_intent"
+          },
+          "minimum_host_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "aggregate_read_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Explicit concurrent read demand of the storage network group in Gbit/s."
+          },
+          "aggregate_write_gbps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Explicit concurrent write demand of the storage network group in Gbit/s."
+          },
+          "minimum_member_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "KickoffArchitectureEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_revision_id",
+          "title",
+          "excerpt"
+        ],
+        "properties": {
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          }
+        }
+      },
+      "KickoffNetworkLinkPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "link",
+          "state",
+          "speeds_bps"
+        ],
+        "properties": {
+          "link": {
+            "type": "string",
+            "enum": [
+              "compute_access",
+              "compute_uplink",
+              "compute_core_uplink",
+              "management_access",
+              "storage_access",
+              "storage_appliance_access",
+              "storage_converged",
+              "oob_access",
+              "oob_uplink"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "compatible",
+              "endpoint_missing",
+              "rate_unknown",
+              "incompatible"
+            ]
+          },
+          "compute_architectures": {
+            "description": "Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
+            }
+          },
+          "recommended_architecture_id": {
+            "type": "string"
+          },
+          "architecture_missing": {
+            "type": "string",
+            "description": "Reason why the compute group has no evidence-backed candidate."
+          },
+          "effective_compute": {
+            "description": "Resolved reference and design requirements for the saved selections. Returned on compute_access only.",
+            "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
+          },
+          "effective_compute_requirement": {
+            "description": "Effective compute constraints for the current selection. Returned on compute_access only.",
+            "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
+          },
+          "effective_storage_requirement": {
+            "description": "Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override.",
+            "$ref": "#/components/schemas/KickoffSiteStorageGroup"
+          },
+          "architecture_evidence": {
+            "description": "Published architecture evidence for this access network.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
+            }
+          },
+          "compatible_speeds_bps": {
+            "description": "Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          "speeds_bps": {
+            "description": "Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "KickoffEngineeringReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hardware_family": {
+            "type": "string",
+            "description": "Hardware matrix family such as nvl72, hgx_nvl8, or other."
+          },
+          "reference_track": {
+            "type": "string",
+            "description": "Published reference track such as enterprise, dgx, ncp, or partner."
+          },
+          "form_factor": {
+            "type": "string"
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preferred_model_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
+          },
+          "recommended_compute_pattern": {
+            "type": "string",
+            "description": "Preferred compute wiring pattern for this reference."
+          },
+          "minimum_surviving_gbps": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern."
+          },
+          "minimum_reference_size": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned."
+          },
+          "scalable_unit_kind": {
+            "type": "string"
+          },
+          "scalable_unit_size": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference."
+          }
+        },
+        "required": [
+          "reference_id",
+          "version",
+          "platforms",
+          "form_factor",
+          "source_urls",
+          "pattern_ids",
+          "scalable_unit_kind",
+          "scalable_unit_size"
+        ]
+      },
+      "KickoffPlanningReferenceChoices": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "network_group",
+          "choices"
+        ],
+        "properties": {
+          "network_group": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
+            }
+          }
+        }
+      },
       "KickoffFabricProfileSource": {
         "type": "object",
         "additionalProperties": false,
@@ -59123,187 +59744,6 @@
           }
         }
       },
-      "KickoffSiteNetworkRequirement": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "network_group",
-          "plane"
-        ],
-        "properties": {
-          "network_group": {
-            "type": "string"
-          },
-          "plane": {
-            "type": "string",
-            "enum": [
-              "compute",
-              "management",
-              "storage",
-              "oob"
-            ],
-            "x-enum-varnames": [
-              "KickoffRequirementCompute",
-              "KickoffRequirementManagement",
-              "KickoffRequirementStorage",
-              "KickoffRequirementOOB"
-            ]
-          },
-          "compute_technology": {
-            "type": "string",
-            "enum": [
-              "ethernet",
-              "roce",
-              "infiniband"
-            ],
-            "x-enum-varnames": [
-              "KickoffGroupEthernet",
-              "KickoffGroupRoCE",
-              "KickoffGroupInfiniBand"
-            ],
-            "description": "Explicit technology for this compute group. Omission uses the project preference or the model reference."
-          },
-          "compute_pattern": {
-            "type": "string",
-            "enum": [
-              "roce-rail-leaf-spine",
-              "ib-rail-leaf-spine",
-              "ethernet-dual-plane"
-            ],
-            "x-enum-varnames": [
-              "KickoffGroupRoCERail",
-              "KickoffGroupIBRail",
-              "KickoffGroupDualPlane"
-            ],
-            "description": "Explicit wiring pattern for this compute group."
-          },
-          "compute_reference": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Applicable catalog reference ID for this compute group."
-          },
-          "compute_architecture_id": {
-            "type": "string",
-            "description": "Stable identity of the confirmed compute reference, transport, pattern and access wiring."
-          },
-          "access_group_nodes": {
-            "type": "integer",
-            "enum": [
-              8,
-              32,
-              64
-            ],
-            "x-enum-varnames": [
-              "KickoffAccess8",
-              "KickoffAccess32",
-              "KickoffAccess64"
-            ],
-            "description": "Physical access block of this design when defined by the selected wiring rules. Readable on historical drafts. The official SU unit and size are recorded separately in compute_units."
-          },
-          "access_wiring": {
-            "type": "string",
-            "enum": [
-              "paired_rails",
-              "basepod_ndr"
-            ],
-            "description": "Physical wiring choice. Draft input is honored only with a matching confirmed architecture identity."
-          },
-          "compute_cluster": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "Stable project-scoped key for the explicitly declared cluster. Omission leaves cluster membership unknown."
-          },
-          "compute_pod": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "description": "User-declared logical compute Pod for this group. Does not assign or infer physical CMDB location."
-          },
-          "compact_reference_su": {
-            "type": "boolean",
-            "description": "Effective DGX B300 Spectrum-X sizing policy. Below 64 servers the planner sizes for this phase. Historical input values remain readable."
-          },
-          "independent_failure_domains": {
-            "type": "boolean",
-            "description": "Compute A/B switches must use disjoint declared site failure domains."
-          },
-          "max_inter_su_oversubscription": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 64,
-            "description": "Maximum ratio of planned compute access bandwidth to cross-SU uplink bandwidth. Omission keeps a 1:1 planning target."
-          },
-          "minimum_surviving_gbps": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Minimum planned per-node aggregate access rate still connected after losing any single compute switch, in Gbit/s."
-          },
-          "minimum_node_access_gbps": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Minimum one-way compute access per GPU server or NVL72 compute tray across the configured planes before failure, in Gbit/s. Omission uses the selected model's compute port budget."
-          },
-          "minimum_uplink_peers": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Minimum distinct upstream peers for each OOB access switch. Does not set a BMC port count."
-          },
-          "existing_switches_only": {
-            "type": "boolean",
-            "description": "Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches."
-          }
-        }
-      },
-      "KickoffSiteStorageGroup": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "network_group",
-          "mode"
-        ],
-        "properties": {
-          "network_group": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "dedicated",
-              "converged",
-              "none"
-            ]
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "project",
-              "existing"
-            ]
-          },
-          "intent": {
-            "$ref": "#/components/schemas/storage_network_intent"
-          },
-          "minimum_host_gbps": {
-            "type": "number",
-            "exclusiveMinimum": 0
-          },
-          "aggregate_read_gbps": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "description": "Explicit concurrent read demand of the storage network group in Gbit/s."
-          },
-          "aggregate_write_gbps": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "description": "Explicit concurrent write demand of the storage network group in Gbit/s."
-          },
-          "minimum_member_count": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
       "KickoffPlanningMetric": {
         "type": "object",
         "additionalProperties": false,
@@ -59360,6 +59800,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "compute_reference_choices": {
+            "type": "array",
+            "description": "Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningReferenceChoices"
+            }
+          },
           "effective_device_groups": {
             "type": "array",
             "description": "Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.",
@@ -61782,87 +62229,6 @@
           "specification",
           "source_evidence",
           "created_at"
-        ]
-      },
-      "KickoffEngineeringReference": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "reference_id": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          },
-          "platforms": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "hardware_family": {
-            "type": "string",
-            "description": "Hardware matrix family such as nvl72, hgx_nvl8, or other."
-          },
-          "reference_track": {
-            "type": "string",
-            "description": "Published reference track such as enterprise, dgx, ncp, or partner."
-          },
-          "form_factor": {
-            "type": "string"
-          },
-          "source_urls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "pattern_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "preferred_model_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Exact catalog products for which this is the preferred reference. Missing means a platform-level reference."
-          },
-          "recommended_compute_pattern": {
-            "type": "string",
-            "description": "Preferred compute wiring pattern for this reference."
-          },
-          "minimum_surviving_gbps": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Reference single-plane line rate per server or compute tray, applicable only to the recommended A/B pattern."
-          },
-          "minimum_reference_size": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned."
-          },
-          "scalable_unit_kind": {
-            "type": "string"
-          },
-          "scalable_unit_size": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference."
-          }
-        },
-        "required": [
-          "reference_id",
-          "version",
-          "platforms",
-          "form_factor",
-          "source_urls",
-          "pattern_ids",
-          "scalable_unit_kind",
-          "scalable_unit_size"
         ]
       },
       "KickoffEngineeringPattern": {
@@ -94616,272 +94982,6 @@
             "items": {
               "$ref": "#/components/schemas/KickoffSiteStorageGroup"
             }
-          }
-        }
-      },
-      "KickoffComputeReferenceSizing": {
-        "type": "object",
-        "additionalProperties": false,
-        "description": "Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.",
-        "required": [
-          "document_id",
-          "document_revision",
-          "source_pages",
-          "implementation",
-          "racks",
-          "racks_per_su",
-          "unit_count",
-          "planes",
-          "rails",
-          "leaf_count",
-          "spine_count",
-          "stocked_switches",
-          "access_lane_gbps",
-          "access_shuffle",
-          "uplink_shuffle",
-          "uplinks_per_leaf"
-        ],
-        "properties": {
-          "document_id": {
-            "type": "string"
-          },
-          "document_revision": {
-            "type": "string"
-          },
-          "source_pages": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          "implementation": {
-            "type": "string"
-          },
-          "racks": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "racks_per_su": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "unit_count": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "planes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "rails": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "leaf_count": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "spine_count": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "stocked_switches": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "access_lane_gbps": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "access_shuffle": {
-            "type": "boolean"
-          },
-          "uplink_shuffle": {
-            "type": "boolean"
-          },
-          "uplinks_per_leaf": {
-            "type": "integer",
-            "minimum": 1
-          }
-        }
-      },
-      "KickoffNetworkLinkPreview": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "link",
-          "state",
-          "speeds_bps"
-        ],
-        "properties": {
-          "link": {
-            "type": "string",
-            "enum": [
-              "compute_access",
-              "compute_uplink",
-              "compute_core_uplink",
-              "management_access",
-              "storage_access",
-              "storage_appliance_access",
-              "storage_converged",
-              "oob_access",
-              "oob_uplink"
-            ]
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "compatible",
-              "endpoint_missing",
-              "rate_unknown",
-              "incompatible"
-            ]
-          },
-          "compute_architectures": {
-            "description": "Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffComputeArchitectureChoice"
-            }
-          },
-          "recommended_architecture_id": {
-            "type": "string"
-          },
-          "architecture_missing": {
-            "type": "string",
-            "description": "Reason why the compute group has no evidence-backed candidate."
-          },
-          "effective_compute": {
-            "description": "Resolved reference and design requirements for the saved selections. Returned on compute_access only.",
-            "$ref": "#/components/schemas/KickoffEffectiveComputeNetwork"
-          },
-          "effective_compute_requirement": {
-            "description": "Effective compute constraints for the current selection. Returned on compute_access only.",
-            "$ref": "#/components/schemas/KickoffSiteNetworkRequirement"
-          },
-          "effective_storage_requirement": {
-            "description": "Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override.",
-            "$ref": "#/components/schemas/KickoffSiteStorageGroup"
-          },
-          "architecture_evidence": {
-            "description": "Published architecture evidence for this access network.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
-            }
-          },
-          "compatible_speeds_bps": {
-            "description": "Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.",
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          },
-          "speeds_bps": {
-            "description": "Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.",
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64",
-              "minimum": 1
-            }
-          }
-        }
-      },
-      "KickoffArchitectureEvidence": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "source_revision_id",
-          "title",
-          "excerpt"
-        ],
-        "properties": {
-          "source_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "excerpt": {
-            "type": "string"
-          },
-          "page": {
-            "type": "string"
-          },
-          "section": {
-            "type": "string"
-          }
-        }
-      },
-      "KickoffComputeArchitectureChoice": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "reference",
-          "pattern_id",
-          "technology"
-        ],
-        "properties": {
-          "architecture_id": {
-            "type": "string"
-          },
-          "reference_sizing": {
-            "$ref": "#/components/schemas/KickoffComputeReferenceSizing"
-          },
-          "feasible": {
-            "type": "boolean"
-          },
-          "findings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffPlanningIssue"
-            }
-          },
-          "device_groups": {
-            "type": "array",
-            "description": "Sized groups for this candidate's selected network group.",
-            "items": {
-              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
-            }
-          },
-          "access_wiring": {
-            "type": "string",
-            "enum": [
-              "paired_rails",
-              "basepod_ndr"
-            ]
-          },
-          "preview": {
-            "type": "array",
-            "description": "Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.",
-            "items": {
-              "$ref": "#/components/schemas/KickoffNetworkLinkPreview"
-            }
-          },
-          "evidence": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
-            }
-          },
-          "reference": {
-            "$ref": "#/components/schemas/KickoffEngineeringReference"
-          },
-          "pattern_id": {
-            "type": "string"
-          },
-          "technology": {
-            "type": "string",
-            "enum": [
-              "ethernet",
-              "roce",
-              "infiniband"
-            ]
           }
         }
       },

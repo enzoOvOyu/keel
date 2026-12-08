@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { RubinArchitectureCanvas } from "./RubinArchitectureCanvas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useReactTable,
@@ -170,6 +171,10 @@ export function PlanningReview({
     [exported, setExported] = useState("");
   const solution = generation.solutions.find(
     (s) => s.solution_key === selectedSolution,
+  );
+  const [referenceChoice, setReferenceChoice] = useState<Record<string, string>>({});
+  const pendingReferenceWiring = (solution?.compute_reference_choices ?? []).some(
+    group => !group.choices.some(choice => choice.feasible),
   );
   const spareDraftKey = `planning-spares:${planId}:${generation.generation_id}:${selectedSolution}`;
   const [extraSpares, setExtraSpares] = useState<Record<string, number>>(() =>
@@ -630,6 +635,35 @@ export function PlanningReview({
           groups={matched.length ? matched : (inputGroups ?? [])}
           w={w}
         />
+        {solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
+          const choice = referenceOptions.find(item => item.architecture_id === referenceChoice[network_group])
+            ?? referenceOptions.find(item => item.feasible) ?? referenceOptions[0];
+          if (!choice?.reference_sizing) return null;
+          return <section key={network_group} className="border-t">
+            <div className="flex flex-wrap items-center gap-2 px-5 py-3">
+              <h3 className="mr-2 text-sm font-semibold">{w("计算网参考设计", "Compute reference designs")}{network_group && ` · ${network_group}`}</h3>
+              {referenceOptions.map(item => item.reference_sizing && <Button
+                key={item.architecture_id}
+                variant={item === choice ? "secondary" : "outline"}
+                size="sm"
+                aria-pressed={item === choice}
+                onClick={() => setReferenceChoice(current => ({ ...current, [network_group]: item.architecture_id ?? "" }))}
+              >{item.reference_sizing.implementation} · {item.reference_sizing.uplinks_per_leaf}
+                {solution?.effective_network_requirements?.some(requirement =>
+                  requirement.plane === "compute" && requirement.network_group === network_group &&
+                  requirement.compute_architecture_id === item.architecture_id)
+                  && <span>{w("本方案", "Applied")}</span>}
+              </Button>)}
+            </div>
+            <RubinArchitectureCanvas sizing={choice.reference_sizing} w={w} />
+            {!!choice.findings?.length && <ul className="space-y-1 px-5 py-3 text-sm text-muted-foreground">
+              {choice.findings.map(finding => {
+                const [zh, en = zh] = finding.message.split(" / ", 2);
+                return <li key={finding.code}>{w(zh, en)}</li>;
+              })}
+            </ul>}
+          </section>;
+        })}
         {quantityConflict && (
           <div className="flex flex-wrap items-start justify-between gap-3 border-t bg-warning/5 px-5 py-4">
             <div className="flex min-w-0 gap-3">
@@ -1564,7 +1598,7 @@ export function PlanningReview({
               </Button>
             ) : !previewOnly && (
               <Button
-                disabled={!canStage || working}
+                disabled={!canStage || working || pendingReferenceWiring}
                 onClick={() => {
                   setChecked(false);
                   setConfirm(generation.generation_id);
@@ -1689,7 +1723,7 @@ export function PlanningReview({
               {w("返回核对", "Back to review")}
             </Button>
             <Button
-              disabled={!checked || !canStage || staging}
+              disabled={!checked || !canStage || staging || pendingReferenceWiring}
               onClick={() => {
                 setConfirm("");
                 onStage(locked ? {} : extraSpares);

@@ -634,13 +634,50 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for _, m := range planningCatalog {
 		if modelTypes[m.ModelRevisionId] == "cable" || modelTypes[m.ModelRevisionId] == "optic" {
 			cables = append(cables, m)
-		} else {
-			models[m.ModelRevisionId] = m
+			if !planning.IsRubinReferenceOptic(m) {
+				continue
+			}
 		}
+		models[m.ModelRevisionId] = m
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
+	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
 	if err := planning.ValidateArchitectureSelections(input, models); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
+	}
+	if len(referenceChoices) > 0 && s.SkillEnabled && s.Skill != nil {
+		var pack *uuid.UUID
+		if err := s.IAM.Pool.QueryRow(ctx, `SELECT (versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&pack); err != nil {
+			return err
+		}
+		if pack != nil {
+			networks := make([]c.KickoffEffectiveComputeNetwork, 0, len(referenceChoices))
+			for _, group := range referenceChoices {
+				choice := group.Choices[0]
+				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
+					ReferenceId: choice.Reference.ReferenceId, Technology: "roce", PatternId: choice.PatternId})
+			}
+			profiles := make([]string, 0, len(input.EquipmentProfiles))
+			for _, profile := range input.EquipmentProfiles {
+				profiles = append(profiles, string(profile))
+			}
+			evidence, _, _, _ := s.Skill.DemandReferenceEvidence(ctx, skill.Input{
+				PackRevision: pack, Context: skill.PlanningContext(input, nil, networks...), EquipmentProfiles: profiles,
+			}, networks)
+			for _, group := range referenceChoices {
+				for i := range group.Choices {
+					choice := &group.Choices[i]
+					for _, item := range evidence {
+						if skill.EvidenceMatchesReference(choice.Reference, item) {
+							addArchitectureEvidence(&choice.Evidence, item)
+						}
+						if len(deref(choice.Evidence)) >= 2 {
+							break
+						}
+					}
+				}
+			}
+		}
 	}
 	demand := input
 	designs := planning.ReferencePlans(input, proposal, models)
@@ -787,6 +824,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for i := range result.Solutions {
 		key := result.Solutions[i].SolutionKey
 		design := prepared[key]
+		if len(referenceChoices) > 0 {
+			result.Solutions[i].ComputeReferenceChoices = &referenceChoices
+		}
 		if len(designs) > 1 {
 			result.Solutions[i].EffectiveDeviceGroups = &design.input.DeviceGroups
 		}
@@ -963,6 +1003,22 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		}
 		if state != "succeeded" || count == 0 {
 			return generation, nil, iam.Invalid
+		}
+		var missingReferenceWiring bool
+		if e := tx.QueryRow(r.Context(), `SELECT EXISTS (
+ SELECT 1 FROM kickoff.planning_run g
+ CROSS JOIN LATERAL jsonb_array_elements(g.solutions) AS solution
+ CROSS JOIN LATERAL jsonb_array_elements(solution->'compute_reference_choices') AS reference
+ WHERE g.generation_id=$1 AND solution->>'solution_key'=$2
+ AND NOT EXISTS (
+   SELECT 1 FROM jsonb_array_elements(reference->'choices') AS option
+   WHERE option->>'feasible'='true'
+ ))`, generation, in.SolutionKey).Scan(&missingReferenceWiring); e != nil {
+			return generation, nil, e
+		}
+		if missingReferenceWiring {
+			return generation, nil, planningError("RUBIN_NCP_PHYSICAL_WIRING_REQUIRED",
+				"请先核对施工端接、光路与物料后重新生成 / Resolve the project circuit and material findings before publishing")
 		}
 
 		if staged != nil && *staged == in.SolutionKey && deref(stagingState) == "failed" && stageJob != nil {

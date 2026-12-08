@@ -33,6 +33,23 @@ func TestRubinNCPReferenceCapacity(t *testing.T) {
 	}
 }
 
+func TestRubinTrayLaneCoordinates(t *testing.T) {
+	references := []struct {
+		plane, rail int
+		want        rubinTrayLane
+	}{
+		{1, 1, rubinTrayLane{1, 1, 1, 1, 1}},
+		{4, 2, rubinTrayLane{1, 2, 8, 2, 2}},
+		{5, 1, rubinTrayLane{3, 3, 1, 3, 1}},
+		{8, 4, rubinTrayLane{7, 8, 8, 8, 4}},
+	}
+	for _, tc := range references {
+		if got := rubinNCPTrayLane(tc.plane, tc.rail); got != tc.want {
+			t.Fatalf("plane %d rail %d: got %+v, want %+v", tc.plane, tc.rail, got, tc.want)
+		}
+	}
+}
+
 func TestRubinNCPQualifiesAllLaneAssignments(t *testing.T) {
 	variant := rubinNCPImplementations[2]
 	sizing := rubinNCPSizing(14, variant, 252)

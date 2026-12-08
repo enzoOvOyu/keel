@@ -355,7 +355,7 @@ function InteractiveProject() {
         (g.fixed_u_positions.every((u) => u >= 1 && Number.isInteger(u * 2)) &&
           new Set(g.fixed_u_positions).size === g.quantity),
     );
-  const openGeneration = (planId: string, version: number) => {
+  const openGeneration = (planId: string, version: number, proposalRevision: number, hasProposal: boolean) => {
     reviewedInput.current = { plan: planId, version };
     action({
       plan: planId,
@@ -365,6 +365,7 @@ function InteractiveProject() {
       input_focus: undefined,
       input_subject: undefined,
     });
+    generate.mutate({ planId, version, proposalRevision, mode: hasProposal ? "existing" : "ai" });
   };
   const save = useMutation({
     mutationFn: async () => {
@@ -391,7 +392,7 @@ function InteractiveProject() {
     },
     onSuccess: (data) => {
       savedPlanToOpen.current = data.plan_id;
-      openGeneration(data.plan_id, data.input_version ?? 1);
+      openGeneration(data.plan_id, data.input_version ?? 1, data.proposal_revision ?? 0, !!data.proposal);
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
@@ -421,7 +422,7 @@ function InteractiveProject() {
       !draft &&
       savedInput === selected.input
     ) {
-      openGeneration(id, selected.input_version ?? 1);
+      openGeneration(id, selected.input_version ?? 1, selected.proposal_revision ?? 0, !!selected.proposal);
       return;
     }
     save.mutate();
@@ -430,16 +431,16 @@ function InteractiveProject() {
     reviewedInput.current?.plan === id &&
     reviewedInput.current?.version === selected?.input_version;
   const generate = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (run?: { planId: string; version: number; proposalRevision: number; mode: "ai" | "existing" }) =>
       unwrap(
         await api.POST("/kickoff/interactive/plans/{planId}/generations", {
           headers: headers(),
-          params: { header: planningHeaders(), path: { planId: id } },
+          params: { header: planningHeaders(), path: { planId: run?.planId ?? id } },
           body: {
-            expected_input_version: selected?.input_version || 1,
-            expected_proposal_revision: selected?.proposal_revision || 0,
-            mode: manual ? "manual" : selected?.proposal ? "existing" : "ai",
-            ...(manual
+            expected_input_version: run?.version ?? selected?.input_version ?? 1,
+            expected_proposal_revision: run?.proposalRevision ?? selected?.proposal_revision ?? 0,
+            mode: run?.mode ?? (manual ? "manual" : selected?.proposal ? "existing" : "ai"),
+            ...(!run && manual
               ? {
                   reference_id: currentReference,
                   reference_ids: [
@@ -456,13 +457,14 @@ function InteractiveProject() {
         }),
       ),
     onSuccess: (data) => {
-      cache.setQueryData([...rootKey, "run", id, data.generation_id], data);
+      cache.setQueryData([...rootKey, "run", data.plan_id, data.generation_id], data);
       action({
+        plan: data.plan_id,
         generation: data.generation_id,
         step: "generate",
         solution: undefined,
       });
-      void cache.invalidateQueries({ queryKey: [...rootKey, "plan", id] });
+      void cache.invalidateQueries({ queryKey: [...rootKey, "plan", data.plan_id] });
     },
   });
   const choices = run.data?.solutions ?? [];
@@ -984,7 +986,7 @@ function InteractiveProject() {
                     demandCheck.mutate(input);
                     return;
                   }
-                  generate.mutate();
+                  generate.mutate(undefined);
                 }}
               >
                 {busy(run.data) || generate.isPending ? (

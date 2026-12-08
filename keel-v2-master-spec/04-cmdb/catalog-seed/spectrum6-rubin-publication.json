@@ -210,5 +210,28 @@
       "state": "deprecated",
       "content_unchanged": true
     }
-  ]
+  ],
+  "ncp_reference": {
+    "applied_existing_ci_changes": 0,
+    "configurations": [
+      {
+        "key": "vera-rubin-nvl72-ncp-octal-compute-tray",
+        "model_id": "48eb8ba2-82cb-4beb-8082-3d685ca924db",
+        "variant_id": "6a1bc41b-055f-4848-8841-43ed105a34e0",
+        "model_revision_id": "5ee9a1c1-d4c4-4802-8443-e33d34346959",
+        "state": "published",
+        "port_template_count": 7,
+        "assembly_template_count": 0
+      },
+      {
+        "key": "vera-rubin-nvl72-ncp-octal-rack",
+        "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
+        "variant_id": "df7a979b-7e01-47df-929e-6d262c7c8ebe",
+        "model_revision_id": "f4027ec8-b47b-4faf-ada2-1650d2e1df78",
+        "state": "published",
+        "port_template_count": 0,
+        "assembly_template_count": 2
+      }
+    ]
+  }
 }
