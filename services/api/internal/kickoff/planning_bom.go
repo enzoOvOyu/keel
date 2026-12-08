@@ -2,24 +2,21 @@ package kickoff
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/iam"
-	"keel/services/api/internal/kickoff/ingestion"
 	c "keel/services/api/internal/kickoffclient"
 )
 
 type planningBOMRow struct {
-	sheet, model, sku, kind, role string
-	row, quantity                 int
+	Sheet, Model, SKU, Kind, Role string
+	Row, Quantity                 int
 }
 
 func bomColumn(raw string) string {
@@ -34,6 +31,8 @@ func bomColumn(raw string) string {
 		return "model"
 	case "modelrevisionid", "sku", "pn", "partno", "partnumber", "物料编码", "料号", "partnumber料号", "料号partnumber":
 		return "sku"
+	case "vendorconfiguration", "vendorconfig", "configurationvariant", "publishedconfiguration", "modelconfiguration", "modelvariant", "厂商配置", "型号配置", "型号版本", "规格版本", "配置版本":
+		return "configuration"
 	case "qty", "quantity", "count", "数量", "需求数量", "采购数量", "数量qty", "qty数量":
 		return "quantity"
 	case "role", "purpose", "networkrole", "用途", "角色", "设备角色", "设备用途", "网络用途":
@@ -44,13 +43,13 @@ func bomColumn(raw string) string {
 	return ""
 }
 
-var errBOMTooManyLines = errors.New("BOM_TOO_MANY_LINES")
-
 func bomColumns(row []string) map[string]int {
 	cols := map[string]int{}
 	for i, cell := range row {
 		if key := bomColumn(cell); key != "" {
-			if _, exists := cols[key]; !exists {
+			if _, exists := cols[key]; exists {
+				cols[key] = -1
+			} else {
 				cols[key] = i
 			}
 		}
@@ -62,53 +61,6 @@ func bomColumns(row []string) map[string]int {
 		return nil
 	}
 	return cols
-}
-
-func readPlanningBOM(ctx context.Context, path, filename string) ([]planningBOMRow, error) {
-	var items []planningBOMRow
-	var section string
-	var cols map[string]int
-	err := ingestion.Parse(ctx, path, filename, func(row ingestion.Row) error {
-		if row.Section != section {
-			section, cols = row.Section, bomColumns(row.Headers)
-		}
-		values := make([]string, len(row.Cells))
-		for i, cell := range row.Cells {
-			values[i] = cell.Raw
-		}
-		if next := bomColumns(values); next != nil {
-			cols = next
-			return nil
-		}
-		if cols == nil {
-			return nil
-		}
-		value := func(key string) string {
-			if n, exists := cols[key]; exists && n < len(values) {
-				return strings.TrimSpace(values[n])
-			}
-			return ""
-		}
-		model, sku := value("model"), value("sku")
-		if model == "" {
-			model = sku
-		}
-		switch strings.ToLower(model) {
-		case "", "-", "—", "total", "subtotal", "合计", "总计", "小计":
-			return nil
-		}
-		if len(items) == 1000 {
-			return errBOMTooManyLines
-		}
-		number, _ := strconv.ParseFloat(strings.ReplaceAll(value("quantity"), ",", ""), 64)
-		qty := 0
-		if number >= 1 && number <= 100000 && number == float64(int(number)) {
-			qty = int(number)
-		}
-		items = append(items, planningBOMRow{row.Section, model, sku, value("type"), value("role"), row.Number, qty})
-		return nil
-	})
-	return items, err
 }
 
 func bomKind(raw string) string {
@@ -155,9 +107,6 @@ func bomDeviceRole(category, kind, raw, platform string) (string, string) {
 		case "storage_backend", "storage_backend_switch", "存储后端":
 			return "storage_backend", "storage_backend_switch"
 		}
-		if category == "storage" && role == "" {
-			return "storage", "storage_switch"
-		}
 		return "", ""
 	}
 	if kind == "storage" {
@@ -197,9 +146,9 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 	}
 	names := map[string]bool{}
 	for _, row := range rows {
-		names[strings.ToLower(row.model)] = true
-		if row.sku != "" {
-			names[strings.ToLower(row.sku)] = true
+		names[strings.ToLower(row.Model)] = true
+		if row.SKU != "" {
+			names[strings.ToLower(row.SKU)] = true
 		}
 	}
 	reader, ok := s.CMDB.(interface {
@@ -218,15 +167,21 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 	}
 	items := make([]c.KickoffPlanningBOMItem, 0, len(rows))
 	for _, row := range rows {
-		item := c.KickoffPlanningBOMItem{Sheet: row.sheet, Row: row.row, Model: row.model, Quantity: row.quantity}
-		kind := bomKind(row.kind)
-		key := row.model
-		if row.sku != "" {
-			key = row.sku
+		item := c.KickoffPlanningBOMItem{Sheet: row.Sheet, Row: row.Row, Model: row.Model, Quantity: row.Quantity}
+		kind := bomKind(row.Kind)
+		family := byKey[strings.ToLower(row.Model)]
+		matches := slices.Clone(family)
+		if row.SKU != "" {
+			matches = slices.Clone(byKey[strings.ToLower(row.SKU)])
+			if len(family) > 0 {
+				matches = slices.DeleteFunc(matches, func(m cmdb.PlanningBOMModel) bool {
+					return !slices.ContainsFunc(family, func(f cmdb.PlanningBOMModel) bool { return f.Revision == m.Revision })
+				})
+			}
 		}
-		matches := slices.DeleteFunc(slices.Clone(byKey[strings.ToLower(key)]), func(model cmdb.PlanningBOMModel) bool {
+		matches = slices.DeleteFunc(matches, func(model cmdb.PlanningBOMModel) bool {
 			m := bomKind(model.Type)
-			return kind != "" && m != kind || kind == "" && row.role == "" && category == "gpu" && m == "server" && model.Platform == ""
+			return kind != "" && m != kind || kind == "" && row.Role == "" && category == "gpu" && m == "server" && model.Platform == ""
 		})
 		var found cmdb.PlanningBOMModel
 		if len(matches) == 1 {
@@ -238,7 +193,7 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 				kind = candidate
 			}
 		}
-		if kind == "" && len(matches) == 0 && row.kind == "" {
+		if kind == "" && len(matches) == 0 && row.Kind == "" {
 			switch category {
 			case "gpu", "cpu":
 				kind = "server"
@@ -250,27 +205,36 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 		if found.Revision == uuid.Nil {
 			issue = "请选择唯一的已发布型号配置 / Select the matching published configuration"
 		}
-		if row.quantity == 0 {
-			issue = "数量须为 1–100000 的整数 / Quantity must be an integer between 1 and 100000"
+		label := row.Model
+		var revision *uuid.UUID
+		if found.Revision != uuid.Nil {
+			revision = &found.Revision
+			label = found.Label
+		}
+		purpose, role := bomDeviceRole(string(category), kind, row.Role, found.Platform)
+		if row.Quantity == 0 {
+			issue = "请确认本期订购数量 / Confirm the requested quantity"
+			if kind != "" {
+				group := bomGroupKey(source, category, row)
+				item.UnresolvedQuantity = &c.KickoffPlanningBOMMatch{
+					AssetType: kind, Label: label, ModelRevisionId: revision,
+					GroupKey: &group, Purpose: &purpose, Role: &role,
+				}
+				p := c.KickoffPlanningBOMMatchPlatform(found.Platform)
+				if p.Valid() && purpose == "compute" && kind != "switch" {
+					item.UnresolvedQuantity.Platform = &p
+				}
+			}
 		} else if kind == "cable" || kind == "optic" {
 			materialType := c.KickoffPlanningBOMItemMaterialType(kind)
 			item.MaterialType = &materialType
-			if found.Revision != uuid.Nil {
+			if revision != nil {
 				item.Material = &c.KickoffPlanningMaterialDemand{
-					ModelRevisionId: found.Revision, MaterialType: c.KickoffPlanningMaterialDemandMaterialType(kind), Label: &found.Label, Quantity: row.quantity,
+					ModelRevisionId: *revision, MaterialType: c.KickoffPlanningMaterialDemandMaterialType(kind), Label: &label, Quantity: row.Quantity,
 				}
 			}
 		} else if kind != "" {
-			purpose, role := bomDeviceRole(string(category), kind, row.role, found.Platform)
-			label := row.model
-			var revision *uuid.UUID
-			if found.Revision != uuid.Nil {
-				revision = &found.Revision
-				label = found.Label
-			}
-			groupID := uuid.NewSHA1(source, []byte(fmt.Sprintf("%s/%d/%s", row.sheet, row.row, category)))
-			groupKey := fmt.Sprintf("%s-%d-%s", strings.ToUpper(string(category)), row.row, groupID.String()[:8])
-			item.Device = &c.KickoffInteractiveDeviceGroup{GroupKey: groupKey, AssetType: kind, ModelDescription: label, ModelRevisionId: revision, Quantity: row.quantity, Purpose: purpose}
+			item.Device = &c.KickoffInteractiveDeviceGroup{GroupKey: bomGroupKey(source, category, row), AssetType: kind, ModelDescription: label, ModelRevisionId: revision, Quantity: row.Quantity, Purpose: purpose}
 			if role != "" {
 				item.Device.Role = &role
 			}
@@ -292,4 +256,9 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+func bomGroupKey(source uuid.UUID, category c.KickoffPlanningBOMCategory, row planningBOMRow) string {
+	groupID := uuid.NewSHA1(source, []byte(fmt.Sprintf("%s/%d/%s", row.Sheet, row.Row, category)))
+	return fmt.Sprintf("%s-%d-%s", strings.ToUpper(string(category)), row.Row, groupID.String()[:8])
 }

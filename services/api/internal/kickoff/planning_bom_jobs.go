@@ -7,17 +7,22 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/aigateway"
+	"keel/services/api/internal/platform/storage"
 )
 
 type planningBOMJob struct {
@@ -28,8 +33,13 @@ type planningBOMJob struct {
 }
 
 type planningBOMCheckpoint struct {
-	Items   *[]c.KickoffPlanningBOMItem `json:"items,omitempty"`
-	Failure *string                     `json:"failure,omitempty"`
+	Items    *[]c.KickoffPlanningBOMItem  `json:"items,omitempty"`
+	Failure  *string                      `json:"failure,omitempty"`
+	Blocks   int                          `json:"blocks,omitempty"`
+	Next     int                          `json:"next,omitempty"`
+	AIBlocks int                          `json:"ai_blocks,omitempty"`
+	Rows     []planningBOMRow             `json:"rows,omitempty"`
+	AIStatus c.KickoffPlanningBOMAiStatus `json:"ai_status,omitempty"`
 }
 
 func (s *Service) uploadPlanningBOM(w http.ResponseWriter, r *http.Request) error {
@@ -101,12 +111,18 @@ func (s *Service) uploadPlanningBOM(w http.ResponseWriter, r *http.Request) erro
 }
 
 func (s *Service) handlePlanningBOM(ctx context.Context, job jobs.Job, save func(json.RawMessage) error) error {
-	if len(job.Checkpoint) > 0 && string(job.Checkpoint) != "{}" {
-		return nil
-	}
 	var in planningBOMJob
 	if err := json.Unmarshal(job.Payload, &in); err != nil {
 		return err
+	}
+	var state planningBOMCheckpoint
+	if len(job.Checkpoint) > 0 {
+		if err := json.Unmarshal(job.Checkpoint, &state); err != nil {
+			return err
+		}
+	}
+	if state.Items != nil || state.Failure != nil {
+		return nil
 	}
 	var key, filename string
 	var deployment *uuid.UUID
@@ -121,34 +137,73 @@ func (s *Service) handlePlanningBOM(ctx context.Context, job jobs.Job, save func
 	if err != nil {
 		return err
 	}
-	body, err := store.Get(ctx, key)
-	if err != nil {
-		return err
-	}
-	defer body.Close()
-	file, err := os.CreateTemp("", "keel-bom-*"+path.Ext(key))
-	if err != nil {
-		return err
-	}
-	defer os.Remove(file.Name())
-	_, copyErr := io.Copy(file, body)
-	if err = errors.Join(copyErr, file.Close()); err != nil {
-		return err
-	}
 	fail := func(code string) error {
-		return save(marsh(planningBOMCheckpoint{Failure: &code}))
+		return save(marsh(planningBOMCheckpoint{Failure: &code, AIStatus: state.AIStatus}))
 	}
-	rows, err := readPlanningBOM(ctx, file.Name(), filename)
-	if errors.Is(err, errBOMTooManyLines) {
-		return fail("BOM_TOO_MANY_LINES")
-	}
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	if state.Blocks == 0 {
+		state.Blocks, err = persistPlanningBOMBlocks(ctx, store, key, filename)
+		switch {
+		case errors.Is(err, errBOMTooManyLines):
+			return fail("BOM_TOO_MANY_LINES")
+		case err != nil:
+			var parseError bomParseError
+			if errors.As(err, &parseError) {
+				return fail("RESOURCE_PARSE_FAILED")
+			}
+			return err
+		case state.Blocks == 0:
+			return fail("BOM_COLUMNS_REQUIRED")
 		}
-		return fail("RESOURCE_PARSE_FAILED")
+	} else if state.Next < state.Blocks {
+		file, err := store.Get(ctx, bomBlockKey(key, state.Next))
+		if err != nil {
+			return err
+		}
+		var block planningBOMBlock
+		err = json.NewDecoder(file).Decode(&block)
+		file.Close()
+		if err != nil {
+			return err
+		}
+		var lines []skill.BOMLine
+		if s.SkillEnabled && s.Skill != nil {
+			aiCtx, cancel := context.WithTimeout(ctx, 80*time.Second)
+			lines, err = s.Skill.InterpretBOM(aiCtx, skill.Request{
+				TenantID: job.TenantID, ProjectID: job.ProjectID,
+				ActorID: in.ActorID, OperationID: job.ID,
+			}, string(in.Category), block.BOMBlock)
+			cancel()
+			if errors.Is(err, aigateway.ErrBusy) && job.Attempts < job.MaxAttempts {
+				return err
+			}
+			if err == nil {
+				state.AIBlocks++
+			}
+		}
+		state.Rows = append(state.Rows, extractBOMBlock(block, lines)...)
+		state.Next++
+		switch {
+		case state.AIBlocks == state.Blocks:
+			state.AIStatus = "completed"
+		case state.AIBlocks > 0:
+			state.AIStatus = "partial"
+		default:
+			state.AIStatus = "local_only"
+		}
+		if len(state.Rows) > bomLineLimit {
+			return fail("BOM_TOO_MANY_LINES")
+		}
 	}
-	items, err := s.recognizePlanningBOM(ctx, actor, in.SourceID, in.Category, rows)
+	if state.Next < state.Blocks {
+		if err := save(marsh(state)); err != nil {
+			return err
+		}
+		return jobs.ErrYield
+	}
+	if len(state.Rows) == 0 && state.AIStatus == "local_only" {
+		return fail("BOM_AI_UNAVAILABLE")
+	}
+	items, err := s.recognizePlanningBOM(ctx, actor, in.SourceID, in.Category, state.Rows)
 	var failure *iam.Failure
 	if errors.As(err, &failure) && failure.Status == 422 {
 		return fail(failure.Code)
@@ -156,7 +211,46 @@ func (s *Service) handlePlanningBOM(ctx context.Context, job jobs.Job, save func
 	if err != nil {
 		return err
 	}
-	return save(marsh(planningBOMCheckpoint{Items: &items}))
+	return save(marsh(planningBOMCheckpoint{Items: &items, AIStatus: state.AIStatus}))
+}
+
+func bomBlockKey(key string, index int) string {
+	return fmt.Sprintf("%s.bom-block-%d.json", key, index)
+}
+
+type bomParseError struct{ error }
+
+func persistPlanningBOMBlocks(ctx context.Context, store storage.ObjectStore, key, filename string) (int, error) {
+	body, err := store.Get(ctx, key)
+	if err != nil {
+		return 0, err
+	}
+	defer body.Close()
+	file, err := os.CreateTemp("", "keel-bom-*"+path.Ext(key))
+	if err != nil {
+		return 0, err
+	}
+	defer os.Remove(file.Name())
+	_, copyErr := io.Copy(file, body)
+	if err = errors.Join(copyErr, file.Close()); err != nil {
+		return 0, err
+	}
+	var count int
+	var storeErr error
+	err = readPlanningBOMBlocks(ctx, file.Name(), filename, func(block planningBOMBlock) error {
+		storeErr = putPlanningArtifact(ctx, store, bomBlockKey(key, count), "application/json", marsh(block))
+		if storeErr == nil {
+			count++
+		}
+		return storeErr
+	})
+	if storeErr != nil {
+		return 0, storeErr
+	}
+	if err != nil && !errors.Is(err, errBOMTooManyLines) && ctx.Err() == nil {
+		return 0, bomParseError{err}
+	}
+	return count, err
 }
 
 const planningBOMJobSource = `
@@ -186,6 +280,9 @@ func (s *Service) getPlanningBOM(w http.ResponseWriter, r *http.Request) error {
 	}
 	if out.Status == "succeeded" {
 		out.Items, out.FailureCode = checkpoint.Items, checkpoint.Failure
+		if checkpoint.AIStatus != "" {
+			out.AiStatus = &checkpoint.AIStatus
+		}
 		if checkpoint.Failure != nil {
 			out.Status = "failed"
 		}

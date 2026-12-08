@@ -1960,6 +1960,27 @@ func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningBOMAiStatus.
+const (
+	KickoffPlanningBOMAiStatusCompleted KickoffPlanningBOMAiStatus = "completed"
+	KickoffPlanningBOMAiStatusLocalOnly KickoffPlanningBOMAiStatus = "local_only"
+	KickoffPlanningBOMAiStatusPartial   KickoffPlanningBOMAiStatus = "partial"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMAiStatus enum.
+func (e KickoffPlanningBOMAiStatus) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMAiStatusCompleted:
+		return true
+	case KickoffPlanningBOMAiStatusLocalOnly:
+		return true
+	case KickoffPlanningBOMAiStatusPartial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningBOMStatus.
 const (
 	KickoffPlanningBOMStatusCancelled KickoffPlanningBOMStatus = "cancelled"
@@ -2023,6 +2044,36 @@ func (e KickoffPlanningBOMItemMaterialType) Valid() bool {
 	case KickoffPlanningBOMItemMaterialTypeCable:
 		return true
 	case KickoffPlanningBOMItemMaterialTypeOptic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningBOMMatchPlatform.
+const (
+	KickoffPlanningBOMMatchPlatformB200  KickoffPlanningBOMMatchPlatform = "b200"
+	KickoffPlanningBOMMatchPlatformB300  KickoffPlanningBOMMatchPlatform = "b300"
+	KickoffPlanningBOMMatchPlatformGb200 KickoffPlanningBOMMatchPlatform = "gb200"
+	KickoffPlanningBOMMatchPlatformGb300 KickoffPlanningBOMMatchPlatform = "gb300"
+	KickoffPlanningBOMMatchPlatformH100  KickoffPlanningBOMMatchPlatform = "h100"
+	KickoffPlanningBOMMatchPlatformH200  KickoffPlanningBOMMatchPlatform = "h200"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningBOMMatchPlatform enum.
+func (e KickoffPlanningBOMMatchPlatform) Valid() bool {
+	switch e {
+	case KickoffPlanningBOMMatchPlatformB200:
+		return true
+	case KickoffPlanningBOMMatchPlatformB300:
+		return true
+	case KickoffPlanningBOMMatchPlatformGb200:
+		return true
+	case KickoffPlanningBOMMatchPlatformGb300:
+		return true
+	case KickoffPlanningBOMMatchPlatformH100:
+		return true
+	case KickoffPlanningBOMMatchPlatformH200:
 		return true
 	default:
 		return false
@@ -2802,19 +2853,19 @@ func (e KickoffRoceSettingPurpose) Valid() bool {
 
 // Defines values for KickoffRoomDrawingAiStatus.
 const (
-	Completed KickoffRoomDrawingAiStatus = "completed"
-	LocalOnly KickoffRoomDrawingAiStatus = "local_only"
-	NotNeeded KickoffRoomDrawingAiStatus = "not_needed"
+	KickoffRoomDrawingAiStatusCompleted KickoffRoomDrawingAiStatus = "completed"
+	KickoffRoomDrawingAiStatusLocalOnly KickoffRoomDrawingAiStatus = "local_only"
+	KickoffRoomDrawingAiStatusNotNeeded KickoffRoomDrawingAiStatus = "not_needed"
 )
 
 // Valid indicates whether the value is a known member of the KickoffRoomDrawingAiStatus enum.
 func (e KickoffRoomDrawingAiStatus) Valid() bool {
 	switch e {
-	case Completed:
+	case KickoffRoomDrawingAiStatusCompleted:
 		return true
-	case LocalOnly:
+	case KickoffRoomDrawingAiStatusLocalOnly:
 		return true
-	case NotNeeded:
+	case KickoffRoomDrawingAiStatusNotNeeded:
 		return true
 	default:
 		return false
@@ -5712,16 +5763,20 @@ type KickoffOverview struct {
 
 // KickoffPlanningBOM defines model for KickoffPlanningBOM.
 type KickoffPlanningBOM struct {
-	BomId            openapi_types.UUID         `json:"bom_id"`
-	Category         KickoffPlanningBOMCategory `json:"category"`
-	CreatedAt        *time.Time                 `json:"created_at,omitempty"`
-	FailureCode      *string                    `json:"failure_code,omitempty"`
-	Filename         string                     `json:"filename"`
-	Items            *[]KickoffPlanningBOMItem  `json:"items,omitempty"`
-	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
-	Status           KickoffPlanningBOMStatus   `json:"status"`
-	UpdatedAt        *time.Time                 `json:"updated_at,omitempty"`
+	AiStatus         *KickoffPlanningBOMAiStatus `json:"ai_status,omitempty"`
+	BomId            openapi_types.UUID          `json:"bom_id"`
+	Category         KickoffPlanningBOMCategory  `json:"category"`
+	CreatedAt        *time.Time                  `json:"created_at,omitempty"`
+	FailureCode      *string                     `json:"failure_code,omitempty"`
+	Filename         string                      `json:"filename"`
+	Items            *[]KickoffPlanningBOMItem   `json:"items,omitempty"`
+	SourceDocumentId openapi_types.UUID          `json:"source_document_id"`
+	Status           KickoffPlanningBOMStatus    `json:"status"`
+	UpdatedAt        *time.Time                  `json:"updated_at,omitempty"`
 }
+
+// KickoffPlanningBOMAiStatus defines model for KickoffPlanningBOM.AiStatus.
+type KickoffPlanningBOMAiStatus string
 
 // KickoffPlanningBOMStatus defines model for KickoffPlanningBOM.Status.
 type KickoffPlanningBOMStatus string
@@ -5739,6 +5794,9 @@ type KickoffPlanningBOMItem struct {
 	Quantity     int                                 `json:"quantity"`
 	Row          int                                 `json:"row"`
 	Sheet        string                              `json:"sheet"`
+
+	// UnresolvedQuantity Resolved evidence kept for review when the requested quantity is unclear.
+	UnresolvedQuantity *KickoffPlanningBOMMatch `json:"unresolved_quantity,omitempty"`
 }
 
 // KickoffPlanningBOMItemMaterialType defines model for KickoffPlanningBOMItem.MaterialType.
@@ -5750,6 +5808,20 @@ type KickoffPlanningBOMList struct {
 	Items      []KickoffPlanningBOM `json:"items"`
 	NextCursor *string              `json:"next_cursor"`
 }
+
+// KickoffPlanningBOMMatch defines model for KickoffPlanningBOMMatch.
+type KickoffPlanningBOMMatch struct {
+	AssetType       string                           `json:"asset_type"`
+	GroupKey        *string                          `json:"group_key,omitempty"`
+	Label           string                           `json:"label"`
+	ModelRevisionId *openapi_types.UUID              `json:"model_revision_id,omitempty"`
+	Platform        *KickoffPlanningBOMMatchPlatform `json:"platform,omitempty"`
+	Purpose         *string                          `json:"purpose,omitempty"`
+	Role            *string                          `json:"role,omitempty"`
+}
+
+// KickoffPlanningBOMMatchPlatform defines model for KickoffPlanningBOMMatch.Platform.
+type KickoffPlanningBOMMatchPlatform string
 
 // KickoffPlanningCableCandidate defines model for KickoffPlanningCableCandidate.
 type KickoffPlanningCableCandidate struct {

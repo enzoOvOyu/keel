@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.61.0
+  version: 1.62.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8484,6 +8484,7 @@ components:
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
         failure_code: {type: string}
+        ai_status: {type: string, enum: [completed, partial, local_only]}
         items:
           type: array
           items: {$ref: '#/components/schemas/KickoffPlanningBOMItem'}
@@ -8509,7 +8510,22 @@ components:
         device: {$ref: '#/components/schemas/KickoffInteractiveDeviceGroup'}
         material: {$ref: '#/components/schemas/KickoffPlanningMaterialDemand'}
         material_type: {type: string, enum: [cable, optic]}
+        unresolved_quantity:
+          description: Resolved evidence kept for review when the requested quantity is unclear.
+          $ref: '#/components/schemas/KickoffPlanningBOMMatch'
         issue: {type: string}
+    KickoffPlanningBOMMatch:
+      type: object
+      additionalProperties: false
+      required: [asset_type, label]
+      properties:
+        asset_type: {type: string}
+        label: {type: string}
+        model_revision_id: {type: string, format: uuid}
+        group_key: {type: string}
+        purpose: {type: string}
+        role: {type: string}
+        platform: {type: string, enum: [h100, h200, b200, b300, gb200, gb300]}
     KickoffInteractiveInput:
       type: object
       additionalProperties: false

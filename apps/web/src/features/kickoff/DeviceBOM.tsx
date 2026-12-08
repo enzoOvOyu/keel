@@ -9,8 +9,10 @@ import { useSearchParams } from "react-router-dom";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { Badge } from "@keel/ui/components/badge";
 import { FileSpreadsheet, Loader2, Upload } from "lucide-react";
-import { Choice } from "./InteractiveFields";
+import { Choice, Field } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
@@ -131,6 +133,10 @@ export function DeviceBOM({
   const waiting =
     upload.isPending || recent.isLoading || query.isLoading || pending(task);
   const failures: Record<string, string> = {
+    BOM_AI_UNAVAILABLE: w(
+      "AI 识别暂不可用，未能确定此清单的字段。请稍后重试。",
+      "AI recognition is unavailable and the BOM fields could not be determined. Try again later.",
+    ),
     BOM_COLUMNS_REQUIRED: w(
       "清单需要包含型号或料号、数量。",
       "The BOM needs a model or part number and a quantity.",
@@ -174,6 +180,12 @@ export function DeviceBOM({
             <FileSpreadsheet className="size-4 shrink-0 text-primary" />
             <span className="truncate">
               {task?.filename ?? labels(w)[category]}
+              {task?.ai_status === "completed" &&
+                task.status === "succeeded" && (
+                  <Badge variant="secondary">
+                    {w("AI 已识别", "AI recognized")}
+                  </Badge>
+                )}
             </span>
           </span>
           <input
@@ -211,15 +223,34 @@ export function DeviceBOM({
               : w("正在识别清单", "Recognizing BOM")}
           </div>
         ) : task?.status === "succeeded" ? (
-          <BOMResult
-            key={task.bom_id}
-            result={task}
-            value={value}
-            change={change}
-            disabled={disabled}
-            w={w}
-            onApplied={onApplied}
-          />
+          <>
+            {(task.ai_status === "partial" ||
+              task.ai_status === "local_only") && (
+              <p
+                className="border-b px-4 py-2 text-sm text-muted-foreground"
+                role="status"
+              >
+                {task.ai_status === "partial"
+                  ? w(
+                      "部分区域按表头解析，请核对是否有遗漏。",
+                      "Some blocks used header parsing. Check for missing lines.",
+                    )
+                  : w(
+                      "AI 识别暂不可用，以下是按表头解析的结果。",
+                      "AI was unavailable. These results were parsed from headers.",
+                    )}
+              </p>
+            )}
+            <BOMResult
+              key={task.bom_id}
+              result={task}
+              value={value}
+              change={change}
+              disabled={disabled}
+              w={w}
+              onApplied={onApplied}
+            />
+          </>
         ) : task?.status === "failed" || task?.status === "cancelled" ? (
           <p className="p-4 text-sm text-destructive" role="alert">
             {task.status === "cancelled"
@@ -459,6 +490,17 @@ function BOMResult({
                         ` · ${roles[row.device.role] ? w(...roles[row.device.role]) : row.device.role}`}
                     </div>
                   )}
+                  {row.unresolved_quantity && (
+                    <div>
+                      {kindLabel(row.unresolved_quantity.asset_type)}
+                      {row.unresolved_quantity.role &&
+                        roles[row.unresolved_quantity.role] &&
+                        ` · ${w(...roles[row.unresolved_quantity.role])}`}
+                      <div className="text-xs text-muted-foreground">
+                        {row.unresolved_quantity.label}
+                      </div>
+                    </div>
+                  )}
                   {row.material_type && (
                     <div>{kindLabel(row.material_type)}</div>
                   )}
@@ -478,6 +520,64 @@ function BOMResult({
           </tbody>
         </table>
       </div>
+      {active && active.quantity === 0 && (
+        <div key={selected} className="space-y-3 rounded-md border p-3">
+          <p className="text-sm font-medium">{active.model}</p>
+          <Field label={w("确认本期订购数量", "Confirm requested quantity")}>
+            <Input
+              type="number"
+              defaultValue=""
+              min={1}
+              max={100000}
+              onBlur={(event) => {
+                const quantity = event.currentTarget.valueAsNumber;
+                if (
+                  !Number.isInteger(quantity) ||
+                  quantity < 1 ||
+                  quantity > 100000
+                )
+                  return;
+                const match = active.unresolved_quantity;
+                const row: Row = {
+                  ...active,
+                  unresolved_quantity: undefined,
+                  quantity,
+                  issue: undefined,
+                };
+                if (
+                  match?.asset_type === "cable" ||
+                  match?.asset_type === "optic"
+                ) {
+                  row.material_type = match.asset_type;
+                  if (match.model_revision_id)
+                    row.material = {
+                      material_type: match.asset_type,
+                      model_revision_id: match.model_revision_id,
+                      label: match.label,
+                      quantity,
+                    };
+                } else if (match?.group_key) {
+                  row.device = {
+                    group_key: match.group_key,
+                    asset_type: match.asset_type,
+                    model_description: match.label,
+                    model_revision_id: match.model_revision_id,
+                    purpose: match.purpose ?? "",
+                    role: match.role || undefined,
+                    platform: match.platform,
+                    quantity,
+                  };
+                }
+                if (!row.material && !row.device?.model_revision_id)
+                  row.issue = w("请选择型号配置", "Select a configuration");
+                else if (row.device && !row.device.purpose)
+                  row.issue = w("请确认设备用途", "Confirm the equipment role");
+                editRow(row);
+              }}
+            />
+          </Field>
+        </div>
+      )}
       {active && active.quantity > 0 && (
         <div key={selected} className="space-y-3 rounded-md border p-3">
           <p className="text-sm font-medium">{active.model}</p>

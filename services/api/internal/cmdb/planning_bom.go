@@ -31,7 +31,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
  SELECT DISTINCT p.model_revision_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,keys.key
  FROM published p
  CROSS JOIN LATERAL (SELECT lower(btrim(x)) AS key FROM unnest(ARRAY[p.model_revision_id::text,p.model_name,
- p.short_name,regexp_replace(p.short_name,' system$','','i'),p.variant_name,
+ p.short_name,regexp_replace(p.short_name,' system$','','i'),p.variant_name,p.revision_label,
  p.extensions->>'manufacturer_part_number',p.extensions->>'legacy_opn']) x) keys
  WHERE keys.key=ANY($3::text[])`, actor.TenantID, tenantRead, names)
 	if err != nil {

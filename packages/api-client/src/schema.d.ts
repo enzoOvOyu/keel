@@ -11973,6 +11973,17 @@ export interface components {
             quantity: number;
             label?: string;
         };
+        KickoffPlanningBOMMatch: {
+            asset_type: string;
+            label: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            group_key?: string;
+            purpose?: string;
+            role?: string;
+            /** @enum {string} */
+            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
+        };
         KickoffPlanningBOMItem: {
             sheet: string;
             row: number;
@@ -11982,6 +11993,8 @@ export interface components {
             material?: components["schemas"]["KickoffPlanningMaterialDemand"];
             /** @enum {string} */
             material_type?: "cable" | "optic";
+            /** @description Resolved evidence kept for review when the requested quantity is unclear. */
+            unresolved_quantity?: components["schemas"]["KickoffPlanningBOMMatch"];
             issue?: string;
         };
         KickoffPlanningBOM: {
@@ -11998,6 +12011,8 @@ export interface components {
             /** Format: date-time */
             updated_at?: string;
             failure_code?: string;
+            /** @enum {string} */
+            ai_status?: "completed" | "partial" | "local_only";
             items?: components["schemas"]["KickoffPlanningBOMItem"][];
         };
         KickoffPlanningBOMList: {

@@ -118,7 +118,7 @@ func drawingArtifact(key string, page int, suffix string) string {
 	return fmt.Sprintf("%s.page-%d.%s", key, page, suffix)
 }
 
-func putDrawingArtifact(ctx context.Context, store storage.ObjectStore, key, media string, data []byte) error {
+func putPlanningArtifact(ctx context.Context, store storage.ObjectStore, key, media string, data []byte) error {
 	hash := sha256.Sum256(data)
 	return store.Put(ctx, key, bytes.NewReader(data), int64(len(data)), media, base64.StdEncoding.EncodeToString(hash[:]))
 }
@@ -175,7 +175,7 @@ func (s *Service) handleRoomDrawing(ctx context.Context, job jobs.Job, save func
 			if ck.AIStatus == "not_needed" {
 				ck.AIStatus = "completed"
 			}
-			if err = putDrawingArtifact(ctx, store, drawingArtifact(key, ck.PendingAI, "json"), "application/json", marsh(page.Result)); err != nil {
+			if err = putPlanningArtifact(ctx, store, drawingArtifact(key, ck.PendingAI, "json"), "application/json", marsh(page.Result)); err != nil {
 				return err
 			}
 		}
@@ -215,10 +215,10 @@ func (s *Service) handleRoomDrawing(ctx context.Context, job jobs.Job, save func
 	if err != nil {
 		return fail("ROOM_DRAWING_PAGE_UNREADABLE", err)
 	}
-	if err = putDrawingArtifact(ctx, store, drawingArtifact(key, page, "png"), "image/png", result.Preview); err != nil {
+	if err = putPlanningArtifact(ctx, store, drawingArtifact(key, page, "png"), "image/png", result.Preview); err != nil {
 		return err
 	}
-	if err = putDrawingArtifact(ctx, store, drawingArtifact(key, page, "json"), "application/json", marsh(result.Result)); err != nil {
+	if err = putPlanningArtifact(ctx, store, drawingArtifact(key, page, "json"), "application/json", marsh(result.Result)); err != nil {
 		return err
 	}
 	if len(result.Result.Rooms) > 0 || len(deref(result.Result.Annotations)) > 0 {

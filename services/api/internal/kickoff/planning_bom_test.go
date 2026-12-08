@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -16,16 +17,43 @@ func TestPlanningBOMRecognizesColumnOrderAndRows(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := readPlanningBOM(t.Context(), path, "network.csv")
-	if err != nil || len(rows) != 3 || rows[0].row != 4 || rows[0].sku != "SKU-1" || rows[0].quantity != 2 ||
-		rows[1].row != 7 || rows[1].quantity != 0 || rows[2].row != 9 || rows[2].quantity != 1200 || rows[2].model != "MFP7E30-N007" {
+	var rows []planningBOMRow
+	err := readPlanningBOMBlocks(t.Context(), path, "network.csv", func(block planningBOMBlock) error {
+		rows = append(rows, extractBOMBlock(block, nil)...)
+		return nil
+	})
+	if err != nil || len(rows) != 3 || rows[0].Row != 4 || rows[0].SKU != "SKU-1" || rows[0].Quantity != 2 ||
+		rows[1].Row != 7 || rows[1].Quantity != 0 || rows[2].Row != 9 || rows[2].Quantity != 1200 || rows[2].Model != "MFP7E30-N007" {
 		t.Fatalf("unexpected BOM rows: %+v (%v)", rows, err)
 	}
-	if purpose, role := bomDeviceRole("network", "switch", rows[0].role, ""); purpose != "compute" || role != "leaf" {
+	if purpose, role := bomDeviceRole("network", "switch", rows[0].Role, ""); purpose != "compute" || role != "leaf" {
 		t.Fatalf("compute switch role is wrong: %s %s", purpose, role)
 	}
 	if purpose, _ := bomDeviceRole("network", "switch", "", ""); purpose != "" {
 		t.Fatal("no role evidence must leave the network switch pending")
+	}
+}
+
+func TestPlanningBOMUsesSourceCellsAndKeepsUnconfirmedQuantity(t *testing.T) {
+	block := planningBOMBlock{BOMBlock: skill.BOMBlock{
+		Sheet: "订单", First: 3,
+		Rows: []skill.BOMRow{
+			{Number: 2, Cells: map[int]string{1: "Spine 汇聚"}},
+			{Number: 3, Cells: map[int]string{1: "招标 NVIDIA QM9700 · 北向", 3: "14 台", 4: "89"}},
+			{Number: 4, Cells: map[int]string{1: "SN2201", 3: "2", 4: "4"}},
+			{Number: 5, Cells: map[int]string{1: "QM9700", 2: "合计", 3: "99"}},
+		},
+	}}
+	rows := extractBOMBlock(block, []skill.BOMLine{
+		{Row: 2, ModelColumn: 1},
+		{Row: 3, ModelColumn: 1, QuantityColumn: 3, Designation: "NVIDIA QM9700", Role: "spine", RoleEvidence: skill.BOMCellRef{Row: 2, Column: 1}},
+		{Row: 4, ModelColumn: 1, Designation: "invented", Role: "leaf", RoleEvidence: skill.BOMCellRef{Row: 6, Column: 1}},
+		{Row: 5, ModelColumn: 1, QuantityColumn: 3},
+		{Row: 11, ModelColumn: 1, QuantityColumn: 4},
+	})
+	if len(rows) != 2 || rows[0].Model != "NVIDIA QM9700" || rows[0].Quantity != 14 || rows[0].Role != "spine" ||
+		rows[1].Model != "SN2201" || rows[1].Quantity != 0 || rows[1].Role != "" {
+		t.Fatalf("wrong BOM evidence reconciliation: %+v", rows)
 	}
 }
 

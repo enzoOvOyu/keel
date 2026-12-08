@@ -60387,6 +60387,46 @@
           }
         }
       },
+      "KickoffPlanningBOMMatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_type",
+          "label"
+        ],
+        "properties": {
+          "asset_type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_key": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "h100",
+              "h200",
+              "b200",
+              "b300",
+              "gb200",
+              "gb300"
+            ]
+          }
+        }
+      },
       "KickoffPlanningBOMItem": {
         "type": "object",
         "additionalProperties": false,
@@ -60421,6 +60461,10 @@
               "cable",
               "optic"
             ]
+          },
+          "unresolved_quantity": {
+            "description": "Resolved evidence kept for review when the requested quantity is unclear.",
+            "$ref": "#/components/schemas/KickoffPlanningBOMMatch"
           },
           "issue": {
             "type": "string"
@@ -60472,6 +60516,14 @@
           },
           "failure_code": {
             "type": "string"
+          },
+          "ai_status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial",
+              "local_only"
+            ]
           },
           "items": {
             "type": "array",
