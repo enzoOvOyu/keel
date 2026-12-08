@@ -6290,11 +6290,12 @@ type KickoffPlanningRecord struct {
 	Quantity         *int                                  `json:"quantity,omitempty"`
 
 	// QuantityBasis catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
-	QuantityBasis *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
-	RackCapacityU *float32                            `json:"rack_capacity_u,omitempty"`
-	RackKey       *string                             `json:"rack_key,omitempty"`
-	RackLayout    *KickoffRoomLayoutRack              `json:"rack_layout,omitempty"`
-	RecordKey     string                              `json:"record_key"`
+	QuantityBasis    *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
+	RackCapacityU    *float32                            `json:"rack_capacity_u,omitempty"`
+	RackKey          *string                             `json:"rack_key,omitempty"`
+	RackLayout       *KickoffRoomLayoutRack              `json:"rack_layout,omitempty"`
+	RecordKey        string                              `json:"record_key"`
+	ReferenceCircuit *KickoffReferenceCircuit            `json:"reference_circuit,omitempty"`
 
 	// RequestedMaterialQuantity Customer-entered quantity of this exact cable or optic SKU in the selected solution.
 	RequestedMaterialQuantity *int                            `json:"requested_material_quantity,omitempty"`
@@ -6348,7 +6349,7 @@ type KickoffPlanningRun struct {
 	ProposalRevision int                              `json:"proposal_revision"`
 	RecordCount      int                              `json:"record_count"`
 
-	// Solutions One shared equipment and placement plan. Eligible rack-server compute fabrics produce two individually exportable wiring solutions, access_32 and access_64. Other generations retain balanced. Only the explicitly staged solution supplies planning facts.
+	// Solutions Independently generated and exportable engineering solutions. The explicitly staged solution supplies planning facts.
 	Solutions       []KickoffPlanningSolution       `json:"solutions"`
 	Stage           string                          `json:"stage"`
 	StageError      *string                         `json:"stage_error"`
@@ -6417,20 +6418,23 @@ type KickoffPlanningSolution struct {
 	Issues                       []KickoffPlanningIssue           `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
-	Objective            []float32                       `json:"objective"`
-	PeakRackPowerRatio   *float32                        `json:"peak_rack_power_ratio,omitempty"`
-	PowerEstimates       *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
-	ProcurementLengthM   *float32                        `json:"procurement_length_m"`
-	RackCount            int                             `json:"rack_count"`
-	Racks                []KickoffPlanningMetric         `json:"racks"`
-	SkuCount             int                             `json:"sku_count"`
-	SlackM               *float32                        `json:"slack_m"`
-	SolutionKey          string                          `json:"solution_key"`
-	Title                string                          `json:"title"`
-	UnconnectedEndpoints *int                            `json:"unconnected_endpoints,omitempty"`
-	UnplacedCount        int                             `json:"unplaced_count"`
-	UnroutedConnections  *int                            `json:"unrouted_connections,omitempty"`
-	UnselectedCables     *int                            `json:"unselected_cables,omitempty"`
+	Objective          []float32                       `json:"objective"`
+	PeakRackPowerRatio *float32                        `json:"peak_rack_power_ratio,omitempty"`
+	PowerEstimates     *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
+	ProcurementLengthM *float32                        `json:"procurement_length_m"`
+	RackCount          int                             `json:"rack_count"`
+	Racks              []KickoffPlanningMetric         `json:"racks"`
+
+	// ReferenceConnectionCount Resolved design lanes that still need a qualified physical optical path. Excluded from connection_count.
+	ReferenceConnectionCount *int     `json:"reference_connection_count,omitempty"`
+	SkuCount                 int      `json:"sku_count"`
+	SlackM                   *float32 `json:"slack_m"`
+	SolutionKey              string   `json:"solution_key"`
+	Title                    string   `json:"title"`
+	UnconnectedEndpoints     *int     `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount            int      `json:"unplaced_count"`
+	UnroutedConnections      *int     `json:"unrouted_connections,omitempty"`
+	UnselectedCables         *int     `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.
@@ -6634,6 +6638,19 @@ type KickoffReconcileResult struct {
 	Processed      int                `json:"processed"`
 	Ready          int                `json:"ready"`
 	ReviewRevision int64              `json:"review_revision"`
+}
+
+// KickoffReferenceCircuit defines model for KickoffReferenceCircuit.
+type KickoffReferenceCircuit struct {
+	DeviceA      string  `json:"device_a"`
+	DeviceB      string  `json:"device_b"`
+	DeviceKeyA   string  `json:"device_key_a"`
+	DeviceKeyB   string  `json:"device_key_b"`
+	LogicalPlane string  `json:"logical_plane"`
+	PortPathA    string  `json:"port_path_a"`
+	PortPathB    string  `json:"port_path_b"`
+	Rail         string  `json:"rail"`
+	ScalableUnit *string `json:"scalable_unit,omitempty"`
 }
 
 // KickoffReferenceTrayLane defines model for KickoffReferenceTrayLane.

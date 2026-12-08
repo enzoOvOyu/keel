@@ -680,7 +680,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	demand := input
-	designs := planning.ReferencePlans(input, proposal, models)
+	designs := planning.RubinDesigns(planning.ReferencePlans(input, proposal, models), referenceChoices)
 	type preparedDesign struct {
 		input    c.KickoffInteractiveInput
 		proposal c.KickoffEngineeringProposal
@@ -694,6 +694,15 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		design, modes := planning.ApplyProposalModes(design, d.Proposal, models)
 		design = planning.ApplyWiringLayout(design, d.Proposal, models)
 		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
+		sized = planning.ApplyRubinDesignModes(sized, models, d)
+		for _, group := range referenceChoices {
+			if _, exists := d.Rubin[group.NetworkGroup]; exists {
+				version, requiresSpine := 2, true
+				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
+					ReferenceId: group.Choices[0].Reference.ReferenceId, PatternId: "roce-rail-leaf-spine",
+					Technology: "roce", RoceVersion: &version, SpineRequired: &requiresSpine})
+			}
+		}
 		issues = append(issues, d.Spares...)
 		prepared[d.Key] = preparedDesign{sized, d.Proposal, networks, append(append(modes, issues...), constraintIssues...), planning.PlannedSpareRecords(demand, issues)}
 	}
@@ -730,7 +739,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		previous.SiteConstraints, current.SiteConstraints = nil, nil // Site inputs are checked on the primary design below.
 		sameDesigns = sameDesigns && ok && planning.SamePlacementInputs(previous, current)
 	}
-	if len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+	if len(referenceChoices) == 0 && len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot
@@ -802,7 +811,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
 		for _, d := range designs {
 			design := prepared[d.Key]
-			computed, err := planning.ComputeWithProgress(design.input, design.proposal, models, cables, modelTypes, stage)
+			computed, err := planning.ComputeWithProgress(design.input, design.proposal, models, cables, modelTypes, stage, d.Rubin)
 			if err != nil {
 				return err
 			}

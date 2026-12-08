@@ -20,6 +20,7 @@ type ReferencePlan struct {
 	Input    c.KickoffInteractiveInput
 	Proposal c.KickoffEngineeringProposal
 	Spares   []c.KickoffPlanningIssue
+	Rubin    map[string]c.KickoffComputeReferenceSizing
 }
 
 func computeSwitchGroup(g c.KickoffInteractiveDeviceGroup) bool {

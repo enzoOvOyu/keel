@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-08.7"
+const Version = "planning-2026-12-08.8"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -115,6 +115,7 @@ type pair struct {
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
 	passive                                    *passiveSpan
+	referenceOnly                              bool
 }
 
 func pairRate(e pair) int {
@@ -443,7 +444,7 @@ func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal
 }
 
 // Progress is generation-scoped; no per-device callbacks, UI polling or global state.
-func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error) (Result, error) {
+func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error, reference ...map[string]c.KickoffComputeReferenceSizing) (Result, error) {
 	start := time.Now()
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
@@ -466,6 +467,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	schedule, err := scheduleOpticalCompute(ds, in.SiteConstraints)
 	if err != nil {
 		return out, err
+	}
+	if len(reference) > 0 {
+		baseIssues = append(baseIssues, compileRubinWiring(ds, reference[0], &schedule)...)
 	}
 	// 初始配对用于估算组间邻近性；最终端接按同一套方案的实际落位确定。
 	draftPlanes := map[string]computePlaneMask{}
@@ -534,6 +538,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	records = append(records, connections...)
 	records = append(records, bom...)
 	solution.ConnectionCount = len(physical)
+	for _, link := range physical {
+		if link.referenceOnly {
+			solution.ConnectionCount--
+		}
+	}
+	if count := len(physical) - solution.ConnectionCount; count > 0 {
+		solution.ReferenceConnectionCount = &count
+	}
 	setCableSummary(&solution, bom, cross, procurement, slack)
 	solution.Issues = append(solution.Issues, extraIssues...)
 	solution.Issues = append(solution.Issues, sitePathIssues(variant, ds, physical, connections, cables)...)
@@ -1045,6 +1057,23 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		key := plannedConnectionKey(e)
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
+		if e.referenceOnly {
+			record.Status = "optical_path_required"
+			record.GroupKey = ptr(e.group)
+			record.TargetSpeedBps = ptr(int64(pairRate(e)))
+			record.ConnectorA, record.ConnectorB = e.ap.Connector, e.bp.Connector
+			record.ReferenceCircuit = &c.KickoffReferenceCircuit{
+				DeviceA: e.a, DeviceB: e.b, DeviceKeyA: e.a, DeviceKeyB: e.b, PortPathA: e.ap.TemplatePath, PortPathB: e.bp.TemplatePath,
+				LogicalPlane: e.planningPlane, Rail: e.rail, ScalableUnit: ptr(e.planningUnit),
+			}
+			lo, hi, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
+			if basis != "unknown" {
+				record.LengthMinM, record.LengthMaxM = ptr(lo+p.ServiceSlackM), ptr(hi+p.ServiceSlackM)
+				record.LengthBasis = &basis
+			}
+			out = append(out, record)
+			continue
+		}
 		purpose := e.purpose
 		intent := string(in.NetworkTechnology)
 		if override := requirements[networkRequirementKey{e.group, "compute"}].ComputeTechnology; override != nil {

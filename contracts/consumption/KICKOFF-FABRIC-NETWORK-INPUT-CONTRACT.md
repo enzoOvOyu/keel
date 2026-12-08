@@ -421,6 +421,8 @@ Kickoff 1.70.0 在计算网候选增加可选的 `reference_sizing`，用于 Rub
 
 Kickoff 1.71.0 的生成结果保留 `compute_reference_choices`。同一输入版本、型号和知识包下计算出的参考选项可在集中核查重开，`tray_lanes` 随参考定容提供 Plane／Rail 到 GPU、CX9、OSFP、MPO 和 Lane 的坐标。NCP 参考变体提供 200G 端口拆分能力，默认光模块仅对参考模板中的精确端口和适用型号生效。可施工性仍由真实物料、端口与光路验证。融合南北向网络独立核算，第 42 页的两层 4 SU、参考 32 SU 分别记录，超出参考范围保留设计缺口。 [NVIDIA CVT 端口描述](https://networking-docs.nvidia.com/cablevalidationtool/2.1.1/troubleshooting-matrix) · [型号发布回读](../../keel-v2-master-spec/04-cmdb/catalog-seed/spectrum6-rubin-publication.json)
 
+Kickoff 1.72.0 从已选八平面托盘配置和同组交换机库存生成逐端口参考接线，并随选中的候选分页读取和导出。每条 `reference_circuit` 固定双端设备、端口路径、Plane、Rail 和 SU，状态为 `optical_path_required`。其数量计入 `reference_connection_count`。光路验证后的施工记录计入 `connection_count` 并沿固定 Revision 交接。SN6800-LD 的 `native-channel` 表示物理 MMC 笼口内的原生光通道，现场 NOS 接口名继续由项目证据绑定。 [SN6800-LD 端口规格](https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches)
+
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
 

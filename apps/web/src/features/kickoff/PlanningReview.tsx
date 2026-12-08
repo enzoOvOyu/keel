@@ -393,8 +393,9 @@ export function PlanningReview({
   ];
   function endpoint(r: PlanningRecord, side: "a" | "b") {
     const a = r.item?.attributes;
-    const device = side === "a" ? a?.endpoint_a_device : a?.endpoint_b_device;
-    const port = side === "a" ? a?.endpoint_a_port : a?.endpoint_b_port;
+    const ref = r.reference_circuit;
+    const device = side === "a" ? a?.endpoint_a_device ?? ref?.device_a : a?.endpoint_b_device ?? ref?.device_b;
+    const port = side === "a" ? a?.endpoint_a_port ?? ref?.port_path_a : a?.endpoint_b_port ?? ref?.port_path_b;
     return (
       <div className="min-w-48">
         <div className="font-medium">
@@ -421,6 +422,7 @@ export function PlanningReview({
         <div className="mt-1 text-xs text-muted-foreground">
           {name(r.technology)}
           {r.target_speed_bps ? ` · ${r.target_speed_bps / 1e9}G` : ""}
+          {r.reference_circuit && ` · Plane ${r.reference_circuit.logical_plane} · Rail ${r.reference_circuit.rail}`}
           {r.item?.attributes.engineering?.["network.planning_plane"] &&
             ` · ${w("平面", "Plane")} ${r.item.attributes.engineering["network.planning_plane"]}`}
           {r.item?.attributes.engineering?.["network.planning_unit"] &&
@@ -472,7 +474,9 @@ export function PlanningReview({
         </span>
       );
     }),
-    col(w("状态", "Status"), status),
+    col(w("状态", "Status"), (r) => r.reference_circuit
+      ? <span className="text-xs text-warning">{w("待匹配施工光路", "Optical path pending")}</span>
+      : status(r)),
   ];
   const cableColumns = [
     col(w("线缆型号", "Cable model"), (r) => (
@@ -636,7 +640,11 @@ export function PlanningReview({
           w={w}
         />
         {solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
+          const applied = solution?.effective_network_requirements?.find(
+            requirement => requirement.plane === "compute" && requirement.network_group === network_group,
+          )?.compute_architecture_id;
           const choice = referenceOptions.find(item => item.architecture_id === referenceChoice[network_group])
+            ?? referenceOptions.find(item => item.architecture_id === applied)
             ?? referenceOptions.find(item => item.feasible) ?? referenceOptions[0];
           if (!choice?.reference_sizing) return null;
           return <section key={network_group} className="border-t">
@@ -649,9 +657,7 @@ export function PlanningReview({
                 aria-pressed={item === choice}
                 onClick={() => setReferenceChoice(current => ({ ...current, [network_group]: item.architecture_id ?? "" }))}
               >{item.reference_sizing.implementation} · {item.reference_sizing.uplinks_per_leaf}
-                {solution?.effective_network_requirements?.some(requirement =>
-                  requirement.plane === "compute" && requirement.network_group === network_group &&
-                  requirement.compute_architecture_id === item.architecture_id)
+                {applied && applied === item.architecture_id
                   && <span>{w("本方案", "Applied")}</span>}
               </Button>)}
             </div>
@@ -1125,7 +1131,8 @@ export function PlanningReview({
                   {w("规划端接明细", "Planned terminations")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {w("方案总计", "Solution total")} {solution.connection_count}{" "}
+                  {w("施工端接", "Physical circuits")} {solution.connection_count}{" "}
+                  {!!solution.reference_connection_count && <>· {w("待选光路", "Optical path pending")} {solution.reference_connection_count}{" "}</>}
                   ·{" "}
                   {memberGroup
                     ? w("当前查询已加载", "Loaded for this query")

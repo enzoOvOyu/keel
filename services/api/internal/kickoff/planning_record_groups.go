@@ -21,6 +21,9 @@ func (groups planningConnectionGroups) connection(record c.KickoffPlanningRecord
 	if record.Item != nil {
 		a = groups.devices[deref(record.Item.Attributes.EndpointADevice)]
 		b = groups.devices[deref(record.Item.Attributes.EndpointBDevice)]
+	} else if record.ReferenceCircuit != nil {
+		a = groups.devices[record.ReferenceCircuit.DeviceA]
+		b = groups.devices[record.ReferenceCircuit.DeviceB]
 	}
 	return planningCohort{deref(record.Plane), deref(record.Technology), a, b}
 }
@@ -90,8 +93,8 @@ const planningConnectionOverview = `WITH matching AS (
  SELECT m.group_key,p.record,m.members,coalesce(a.group_key,'') a_group,coalesce(b.group_key,'') b_group
  FROM matching m
  JOIN kickoff.planning_record p ON p.generation_id=$1 AND p.solution_key=$2 AND p.record_key=m.sample_key
- LEFT JOIN devices a ON a.name=p.record#>>'{item,attributes,endpoint_a_device}'
- LEFT JOIN devices b ON b.name=p.record#>>'{item,attributes,endpoint_b_device}'
+ LEFT JOIN devices a ON a.name=coalesce(p.record#>>'{item,attributes,endpoint_a_device}',p.record#>>'{reference_circuit,device_a}')
+ LEFT JOIN devices b ON b.name=coalesce(p.record#>>'{item,attributes,endpoint_b_device}',p.record#>>'{reference_circuit,device_b}')
 )
 SELECT jsonb_build_object('record_key',group_key,'group_key',group_key,'kind','connection_group',
  'label',a_group||' ↔ '||b_group,'endpoint_a_group',a_group,'endpoint_b_group',b_group,
@@ -112,8 +115,8 @@ const legacyConnectionDeviceIndex = `WITH device_index AS MATERIALIZED (
  AND record->>'label' IS NOT NULL
 )`
 
-const legacyConnectionDimensions = `coalesce(d.groups->>(p.record#>>'{item,attributes,endpoint_a_device}'),'') a_group,
-  coalesce(d.groups->>(p.record#>>'{item,attributes,endpoint_b_device}'),'') b_group,
+const legacyConnectionDimensions = `coalesce(d.groups->>coalesce(p.record#>>'{item,attributes,endpoint_a_device}',p.record#>>'{reference_circuit,device_a}'),'') a_group,
+  coalesce(d.groups->>coalesce(p.record#>>'{item,attributes,endpoint_b_device}',p.record#>>'{reference_circuit,device_b}'),'') b_group,
   p.record->>'plane' AS plane,p.record->>'technology' AS technology
  FROM kickoff.planning_record p CROSS JOIN device_index d
  WHERE p.generation_id=$1 AND p.solution_key=$2 AND p.kind='connection'

@@ -59849,6 +59849,11 @@
             "type": "integer",
             "minimum": 0
           },
+          "reference_connection_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Resolved design lanes that still need a qualified physical optical path. Excluded from connection_count."
+          },
           "unconnected_endpoints": {
             "type": "integer",
             "minimum": 0
@@ -60248,7 +60253,7 @@
           },
           "solutions": {
             "type": "array",
-            "description": "One shared equipment and placement plan. Eligible rack-server compute fabrics produce two individually exportable wiring solutions, access_32 and access_64. Other generations retain balanced. Only the explicitly staged solution supplies planning facts.",
+            "description": "Independently generated and exportable engineering solutions. The explicitly staged solution supplies planning facts.",
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningSolution"
             }
@@ -60337,6 +60342,49 @@
           "staging_state",
           "stage_error"
         ]
+      },
+      "KickoffReferenceCircuit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_a",
+          "device_b",
+          "device_key_a",
+          "device_key_b",
+          "port_path_a",
+          "port_path_b",
+          "logical_plane",
+          "rail"
+        ],
+        "properties": {
+          "device_a": {
+            "type": "string"
+          },
+          "device_b": {
+            "type": "string"
+          },
+          "device_key_a": {
+            "type": "string"
+          },
+          "device_key_b": {
+            "type": "string"
+          },
+          "port_path_a": {
+            "type": "string"
+          },
+          "port_path_b": {
+            "type": "string"
+          },
+          "logical_plane": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string"
+          },
+          "scalable_unit": {
+            "type": "string"
+          }
+        }
       },
       "KickoffPlanningCableCandidate": {
         "type": "object",
@@ -60514,6 +60562,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "reference_circuit": {
+            "$ref": "#/components/schemas/KickoffReferenceCircuit"
+          },
           "planned_spare_quantity": {
             "type": "integer",
             "minimum": 0

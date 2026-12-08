@@ -16,6 +16,12 @@ export function solutionTitle(solution: Solution, w: NetworkWords) {
   const networks = solution.compute_networks ?? [];
   const titles = networks.map(n => {
     const requirement = solution.effective_network_requirements?.find(r => r.network_group === n.network_group && r.plane === "compute");
+    const reference = solution.compute_reference_choices?.find(group => group.network_group === n.network_group)
+      ?.choices.find(choice => choice.architecture_id === requirement?.compute_architecture_id)?.reference_sizing;
+    if (reference) return [networks.length > 1 && n.network_group, reference.implementation,
+      w(`${reference.racks_per_su} 柜/SU`, `${reference.racks_per_su} racks/SU`),
+      w(`每 Leaf ASIC ${reference.uplinks_per_leaf} 条上联 Lane`, `${reference.uplinks_per_leaf} uplink lanes per leaf ASIC`)]
+      .filter(Boolean).join(" · ");
     const unit = solution.compute_units?.find(u => u.network_group === n.network_group && u.reference_id === n.reference_id);
     const rack = ["gb200-nvl72", "gb300-nvl72", "dgx-gb300-xdr"].includes(n.reference_id);
     const su = unit && w(`${unit.reference_nodes} ${rack ? "柜" : "台"}/SU`, `${unit.reference_nodes} ${rack ? "racks" : "nodes"}/SU`);
@@ -63,6 +69,10 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
                   {w("单台 Leaf 故障，按失联台数优先", "Single Leaf failure, ranked by disconnected nodes")} · {impact}
                 </span>;
               })}
+              {!!s.reference_connection_count && <span className="block text-xs text-warning">
+                {w(`${s.reference_connection_count.toLocaleString()} 条接线待核光路`,
+                  `${s.reference_connection_count.toLocaleString()} lanes need a qualified optical path`)}
+              </span>}
               {(!!s.unplaced_count || !!s.unconnected_endpoints || !!s.unselected_cables) &&
                 <span className="block text-xs text-warning">{[
                   s.unplaced_count > 0 && w(`${s.unplaced_count} 台待落位`, `${s.unplaced_count} unplaced`),

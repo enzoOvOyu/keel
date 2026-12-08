@@ -105,6 +105,15 @@ func scheduleOpticalCompute(ds []device, site *c.KickoffSitePlanningConstraints)
 				candidates = switchSlots(d.model, "compute")
 			}
 			for _, candidate := range candidates {
+				if d.kind == "switch" && candidate.PortKind == "physical" &&
+					strings.EqualFold(value(candidate.Connector), "MMC-16") &&
+					strings.HasPrefix(candidate.TemplatePath, "cpo/connectors/") &&
+					str(Ext(d.model), "manufacturer_part_number") == rubinNCPImplementations[2].partNumber {
+					for channel := 1; channel <= 4; channel++ {
+						port := rubinNativePort(candidate, channel)
+						byPath[port.TemplatePath] = port
+					}
+				}
 				byPath[candidate.TemplatePath] = candidate
 				if _, exists := byName[candidate.Name]; exists {
 					byName[candidate.Name] = cm.CmdbPortTemplate{}

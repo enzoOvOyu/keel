@@ -43,6 +43,9 @@ func opticalLinkEnd(device string, port cm.CmdbPortTemplate) opticalEnd {
 	if split {
 		_, text, _ := strings.Cut(suffix, "/")
 		lane, _ = strconv.Atoi(text)
+	} else if cage, channel, native := strings.Cut(port.TemplatePath, rubinNativeChannelPath); native {
+		parent = cage
+		lane, _ = strconv.Atoi(channel)
 	}
 	return opticalEnd{device: device, port: port, cage: device + "/" + parent, connector: value(port.Connector), lane: lane}
 }

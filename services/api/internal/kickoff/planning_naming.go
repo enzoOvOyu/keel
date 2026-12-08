@@ -276,6 +276,12 @@ func relabelPlanningDevices(records []c.KickoffPlanningRecord, names map[string]
 	}
 	for i := range records {
 		r := &records[i]
+		if ref := r.ReferenceCircuit; ref != nil {
+			left := deref(rename(&ref.DeviceA)) + strings.TrimPrefix(deref(r.EndpointA), ref.DeviceA)
+			right := deref(rename(&ref.DeviceB)) + strings.TrimPrefix(deref(r.EndpointB), ref.DeviceB)
+			ref.DeviceA, ref.DeviceB = deref(rename(&ref.DeviceA)), deref(rename(&ref.DeviceB))
+			r.EndpointA, r.EndpointB, r.Label = &left, &right, left+" ↔ "+right
+		}
 		if r.Item == nil {
 			continue
 		}

@@ -217,7 +217,12 @@ func applyRubinOpticDefaults(in c.KickoffInteractiveInput, models map[uuid.UUID]
 
 func rubinCoordinate(value, prefix string, highest int) int {
 	value = strings.TrimSpace(strings.ToLower(value))
-	n, _ := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(value, prefix)))
+	if remainder, found := strings.CutPrefix(value, prefix); found {
+		value = remainder
+	} else {
+		value = strings.TrimPrefix(value, prefix[:1])
+	}
+	n, _ := strconv.Atoi(strings.TrimLeft(value, " _-"))
 	if n < 1 || n > highest {
 		return 0
 	}

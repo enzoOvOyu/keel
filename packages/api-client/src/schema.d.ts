@@ -11836,6 +11836,8 @@ export interface components {
             device_count: number;
             unplaced_count: number;
             connection_count: number;
+            /** @description Resolved design lanes that still need a qualified physical optical path. Excluded from connection_count. */
+            reference_connection_count?: number;
             unconnected_endpoints?: number;
             unselected_cables?: number;
             estimated_routes?: number;
@@ -11917,7 +11919,7 @@ export interface components {
             state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
             stage: string;
             error: string | null;
-            /** @description One shared equipment and placement plan. Eligible rack-server compute fabrics produce two individually exportable wiring solutions, access_32 and access_64. Other generations retain balanced. Only the explicitly staged solution supplies planning facts. */
+            /** @description Independently generated and exportable engineering solutions. The explicitly staged solution supplies planning facts. */
             solutions: components["schemas"]["KickoffPlanningSolution"][];
             metrics: {
                 [key: string]: number;
@@ -11934,6 +11936,17 @@ export interface components {
             proposal?: components["schemas"]["KickoffEngineeringProposal"] | null;
             /** Format: uuid */
             staging_import_id?: string | null;
+        };
+        KickoffReferenceCircuit: {
+            device_a: string;
+            device_b: string;
+            device_key_a: string;
+            device_key_b: string;
+            port_path_a: string;
+            port_path_b: string;
+            logical_plane: string;
+            rail: string;
+            scalable_unit?: string;
         };
         KickoffPlanningCableCandidate: {
             /** Format: uuid */
@@ -11991,6 +12004,7 @@ export interface components {
             };
         };
         KickoffPlanningRecord: {
+            reference_circuit?: components["schemas"]["KickoffReferenceCircuit"];
             planned_spare_quantity?: number;
             /** @description Customer-entered quantity of this exact cable or optic SKU in the selected solution. */
             requested_material_quantity?: number;

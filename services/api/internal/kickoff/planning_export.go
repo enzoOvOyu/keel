@@ -231,6 +231,18 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				excelOptional(record.Quantity), purchase, excelOptional(record.LengthM), record.Status, deref(record.QuantityBasis),
 				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message))
 		case "connection":
+			if ref := record.ReferenceCircuit; ref != nil {
+				table, e := newTable("待核光路", []string{"规划键", "本端设备", "本端设备键", "本端端口路径", "对端设备", "对端设备键", "对端端口路径", "Plane", "Rail", "SU", "线速 bps", "路由长度下界 m", "路由长度上界 m"})
+				if e != nil {
+					return e
+				}
+				if e = table.add(record.RecordKey, ref.DeviceA, ref.DeviceKeyA, ref.PortPathA, ref.DeviceB, ref.DeviceKeyB, ref.PortPathB,
+					ref.LogicalPlane, ref.Rail, deref(ref.ScalableUnit), excelOptional(record.TargetSpeedBps),
+					excelOptional(record.LengthMinM), excelOptional(record.LengthMaxM)); e != nil {
+					return e
+				}
+				continue
+			}
 			link := planningExportLink(record, devices, opticLabels)
 			headers := linkHeaders
 			if link.sheet == exportComputeAccess && groupedAccess {

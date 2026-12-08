@@ -15,7 +15,7 @@ func summarizeCoverage(s *c.KickoffPlanningSolution, records []c.KickoffPlanning
 		}
 	}
 	for _, r := range records {
-		if r.Kind != "connection" {
+		if r.Kind != "connection" || r.ReferenceCircuit != nil {
 			continue
 		}
 		if r.ModelRevisionId == nil && r.Status != "assembly_sku" {
