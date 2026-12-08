@@ -28,6 +28,13 @@ type opticalEnd struct {
 	optic     cm.CmdbModelRevision
 }
 
+func opticalRouteReference(route c.KickoffOpticalShuffleRoute) string {
+	if ref := strings.TrimSpace(value(route.SourceRef)); ref != "" {
+		return ref + " — "
+	}
+	return ""
+}
+
 func opticalLinkEnd(device string, port cm.CmdbPortTemplate) opticalEnd {
 	// The existing breakout representation retains the parent and the actual
 	// selected logical channel. Native optical ports carry one channel.
@@ -97,6 +104,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			continue
 		}
 		delete(routes, key)
+		location := opticalRouteReference(route)
 		rate := pairRate(link)
 		if rate <= 0 {
 			return nil, fmt.Errorf("optical shuffle link %s/%s has no line rate", key.a, key.ap)
@@ -161,7 +169,10 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			inputChannel := cm.CmdbOpticalShuffleChannel(hop.Ingress)
 			peer, ok := spec.peers[inputChannel]
 			if !ok || int64(rate) != spec.rate {
-				return nil, fmt.Errorf("%s/%s channel %d has no published shuffle path at %d bps", d.key, hop.Ingress.PortTemplatePath, hop.Ingress.Channel, rate)
+				return nil, fmt.Errorf("%s%s/%s channel %d has no published shuffle path at %d bps", location, d.key, hop.Ingress.PortTemplatePath, hop.Ingress.Channel, rate)
+			}
+			if hop.Egress != nil && peer != cm.CmdbOpticalShuffleChannel(*hop.Egress) {
+				return nil, fmt.Errorf("%s%s/%s channel %d: schedule output disagrees with published panel channel mapping", location, d.key, hop.Ingress.PortTemplatePath, hop.Ingress.Channel)
 			}
 			ingress := panelEnd(d.key, spec.ports[inputChannel.PortTemplatePath], inputChannel, rate)
 			egress := panelEnd(d.key, spec.ports[peer.PortTemplatePath], peer, rate)
@@ -174,7 +185,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			id := route.CableModelRevisionIds[ordinal]
 			model, ok := index.models[id]
 			if !ok || !shuffleCableFits(a, b, model, link.technology, rate) {
-				return nil, fmt.Errorf("optical span %s to %s: cable %s does not match both connectors, line rate and channel positions", a.cage, b.cage, id)
+				return nil, fmt.Errorf("%soptical span %s to %s: cable %s does not match both connectors, line rate and channel positions", location, a.cage, b.cage, id)
 			}
 			if a.cage == b.cage || peerCages[a.cage] != "" && peerCages[a.cage] != b.cage || peerCages[b.cage] != "" && peerCages[b.cage] != a.cage {
 				return nil, fmt.Errorf("point-to-point optical connector %s or %s has more than one physical peer", a.cage, b.cage)

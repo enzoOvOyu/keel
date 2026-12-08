@@ -49,6 +49,10 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 	}
 	defer file.Close()
 	ext := strings.ToLower(filepath.Ext(header.Filename))
+	purpose := r.FormValue("purpose")
+	if purpose != "" && (purpose != "cvt_optical_schedule" || ext != ".xlsx") {
+		return planningError("UNSUPPORTED_FORMAT", "选择 CVT XLSX 工作簿 / Choose a CVT XLSX workbook")
+	}
 	if ext != ".xlsx" && ext != ".csv" {
 		return planningError("UNSUPPORTED_FORMAT", "请选择XLSX或CSV / XLSX or CSV required")
 	}
@@ -74,6 +78,13 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 	}
 	tables := map[string]*resourceTable{}
 	e = ingestion.Parse(r.Context(), tmp.Name(), header.Filename, func(row ingestion.Row) error {
+		if purpose == "cvt_optical_schedule" {
+			switch strings.ToLower(strings.TrimSpace(row.Section)) {
+			case "nodes", "links", "patch":
+			default:
+				return nil
+			}
+		}
 		t := tables[row.Section]
 		if t == nil {
 			t = &resourceTable{Section: row.Section, Headers: row.Headers, Rows: [][]string{}}
@@ -89,6 +100,25 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 	})
 	if e != nil {
 		return planningError("RESOURCE_PARSE_FAILED", ingestion.ErrorSummary(e))
+	}
+	var schedule []c.KickoffOpticalShuffleRoute
+	if purpose == "cvt_optical_schedule" {
+		workbook := make(map[string]*cvtTable, len(tables))
+		for name, table := range tables {
+			key := strings.ToLower(strings.TrimSpace(name))
+			if workbook[key] != nil {
+				return planningError("CVT_WORKBOOK_INVALID", "Duplicate worksheet: "+name)
+			}
+			workbook[key] = indexCVTTable(table)
+		}
+		materials, err := s.cvtMaterials(r, workbook)
+		if err != nil {
+			return err
+		}
+		schedule, err = normalizeCVT(workbook, materials)
+		if err != nil {
+			return planningError("CVT_WORKBOOK_INVALID", err.Error())
+		}
 	}
 	source := uuid.New()
 	key := "kickoff/" + iam.Current(r).TenantID.String() + "/" + project.String() + "/planning-resources/" + source.String()
@@ -135,6 +165,9 @@ func (s *Service) uploadPlanningResources(w http.ResponseWriter, r *http.Request
 	}
 	if e = tx.Commit(r.Context()); e != nil {
 		return e
+	}
+	if len(schedule) > 0 {
+		summary.OpticalSchedule = &schedule
 	}
 	iam.JSON(w, 201, summary)
 	return nil

@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
@@ -81,41 +81,78 @@ function ShuffleRouteInput({ value, change, disabled }: {
   disabled: boolean;
 }) {
   const w = useWords();
-  const [error, setError] = useState(false);
   const routes = value.site_constraints?.optical_shuffle_routes;
-  async function read(file: File) {
-    try {
-      const rows: unknown = JSON.parse(await file.text());
-      if (!Array.isArray(rows) || !rows.length || rows.length > 50000 || !rows.every(isShuffleRoute)) {
-        setError(true);
-        return;
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      let rows: unknown;
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("purpose", "cvt_optical_schedule");
+        const reply = await fetch("/api/v1/kickoff/interactive/resources", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: planningHeaders(),
+          body: form,
+        });
+        const data = await reply.json();
+        if (!reply.ok) throw new Error(data.message || w("工作簿读取失败", "Workbook import failed"));
+        rows = (data as components["schemas"]["KickoffPlanningUpload"]).optical_schedule;
+      } else {
+        rows = JSON.parse(await file.text());
       }
-      change({ ...value, site_constraints: { ...value.site_constraints, optical_shuffle_routes: rows } });
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
+      if (!Array.isArray(rows) || !rows.length || rows.length > 50000 || !rows.every(isShuffleRoute)) {
+        throw new Error(w("核对双端端口、线缆型号修订及适用的平面、Rail 和面板通道。", "Check both endpoints, cable revisions, and the applicable plane, rail and panel channels."));
+      }
+      return { name: file.name, routes: rows };
+    },
+  });
+  const preview = upload.data;
+  const planes = preview && [...new Set(preview.routes.flatMap((route) =>
+    route.planned_compute ? [route.planned_compute.plane] : [],
+  ))].sort();
   return (
     <div className="space-y-2 border-t pt-3">
-      <Field label={w("工程接线表（JSON）", "Engineering wiring schedule (JSON)")}>
-        <Input type="file" accept=".json,application/json" disabled={disabled}
+      <Field label={w("工程接线表", "Engineering wiring schedule")}>
+        <Input type="file" accept=".xlsx,.json" disabled={disabled || upload.isPending}
+          aria-describedby="optical-schedule-formats"
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (file) void read(file);
+            if (file) upload.mutate(file);
           }} />
+        <p id="optical-schedule-formats" className="text-xs text-muted-foreground">
+          {w("CVT XLSX 或 JSON。XLSX 的计算链接需标记 Keel-Purpose，并填写单向线速。", "CVT XLSX or JSON. Mark compute links with Keel-Purpose and supply the one-way line rate.")}
+        </p>
       </Field>
-      {error && <p role="alert" className="text-sm text-destructive">
-        {w("核对双端设备与端口、每段线缆型号，以及适用的平面、Rail 和面板通道。", "Check endpoint devices and ports, cable revisions, and the applicable plane, rail and panel channels.")}
+      {upload.isPending && <p role="status" className="text-sm text-muted-foreground">
+        {w("读取接线表…", "Reading wiring schedule…")}
       </p>}
+      {upload.error && <p role="alert" className="break-words text-sm text-destructive">{upload.error.message}</p>}
+      {preview && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y py-2 text-sm">
+          <span className="min-w-0 break-words">
+            {preview.name} · {w(`${preview.routes.length} 条待应用路径`, `${preview.routes.length} routes to apply`)}
+            {!!planes?.length && (
+              <span className="block text-muted-foreground">{planes.join(" · ")}</span>
+            )}
+          </span>
+          <Button type="button" size="sm" disabled={disabled}
+            onClick={() => {
+              change({ ...value, site_constraints: { ...value.site_constraints, optical_shuffle_routes: preview.routes } });
+              upload.reset();
+            }}>
+            {routes?.length ? w("替换接线表", "Replace schedule") : w("应用接线表", "Apply schedule")}
+          </Button>
+        </div>
+      )}
       {routes?.length ? (
         <div className="flex items-center justify-between gap-2 text-sm">
           <span aria-live="polite">{w(`已录入 ${routes.length} 条路径`, `${routes.length} routes loaded`)}</span>
           <Button type="button" variant="ghost" size="sm" disabled={disabled}
             onClick={() => {
               change({ ...value, site_constraints: { ...value.site_constraints, optical_shuffle_routes: undefined } });
-              setError(false);
+              upload.reset();
             }}>
             {w("移除接线表", "Remove schedule")}
           </Button>

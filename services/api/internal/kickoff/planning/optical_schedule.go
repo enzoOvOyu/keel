@@ -131,6 +131,7 @@ func scheduleOpticalCompute(ds []device, site *c.KickoffSitePlanningConstraints)
 		if assignment == nil {
 			continue
 		}
+		location := opticalRouteReference(route)
 		a, b := devices[route.SourceDevice], devices[route.DestinationDevice]
 		plane, rail := strings.TrimSpace(assignment.Plane), strings.TrimSpace(value(assignment.Rail))
 		rate := int(assignment.LineRateBps)
@@ -142,7 +143,7 @@ func scheduleOpticalCompute(ds []device, site *c.KickoffSitePlanningConstraints)
 			plane == "" || len(plane) > 32 || len(rail) > 32 || rate <= 0 ||
 			string(value(req.ComputeTechnology)) == "infiniband" ||
 			aTier < 0 || bTier < 0 || aTier == bTier || (aHost || bHost) && (aTier+bTier != 1 || rail == "") {
-			return schedule, fmt.Errorf("invalid compute circuit %s/%s to %s/%s: check the group, tiers, plane, rail and line rate", route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort)
+			return schedule, fmt.Errorf("%sinvalid compute circuit %s/%s to %s/%s: check the group, tiers, plane, rail and line rate", location, route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort)
 		}
 		ap, bp := find(a, route.SourcePort), find(b, route.DestinationPort)
 		for _, endpoint := range []struct {
@@ -151,7 +152,7 @@ func scheduleOpticalCompute(ds []device, site *c.KickoffSitePlanningConstraints)
 		}{{a, ap}, {b, bp}} {
 			key := endpoint.d.key + "/" + endpoint.p.Name
 			if endpoint.p.PortKind != "ethernet" || !slices.Contains(endpoint.p.SupportedSpeedBps, rate) || schedule.used[key] {
-				return schedule, fmt.Errorf("compute circuit %s/%s to %s/%s requires distinct published Ethernet ports at %d bps", route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort, rate)
+				return schedule, fmt.Errorf("%scompute circuit %s/%s to %s/%s requires distinct published Ethernet ports at %d bps", location, route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort, rate)
 			}
 			schedule.used[key] = true
 		}

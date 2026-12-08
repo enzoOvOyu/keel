@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.65.0
+  version: 1.66.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -3845,6 +3845,10 @@ paths:
                 file:
                   type: string
                   format: binary
+                purpose:
+                  type: string
+                  enum: [cvt_optical_schedule]
+                  description: Normalize the reviewed Compute Ethernet circuits of an NVIDIA CVT workbook.
               required:
               - file
   /kickoff/interactive/resources/drawings:
@@ -8688,6 +8692,7 @@ components:
       properties:
         source_device: {type: string, minLength: 1}
         source_port: {type: string, minLength: 1}
+        source_ref: {type: string, maxLength: 160, description: 'Review location in the source schedule, for example Links!42.'}
         destination_device: {type: string, minLength: 1}
         destination_port: {type: string, minLength: 1}
         source_optic: {$ref: '#/components/schemas/KickoffOpticalShuffleOptic'}
@@ -8706,18 +8711,23 @@ components:
           minItems: 0
           maxItems: 4
           items:
-            type: object
-            additionalProperties: false
-            required: [device_key, ingress]
-            properties:
-              device_key: {type: string, minLength: 1}
-              ingress: {$ref: './cmdb-facts.yaml#/components/schemas/CmdbOpticalShuffleChannel'}
+            $ref: '#/components/schemas/KickoffOpticalShuffleHop'
         cable_model_revision_ids:
           description: Published exact cable configuration for each physical span, from source through the panel chain to the destination.
           type: array
           minItems: 1
           maxItems: 5
           items: {type: string, format: uuid}
+    KickoffOpticalShuffleHop:
+      type: object
+      additionalProperties: false
+      required: [device_key, ingress]
+      properties:
+        device_key: {type: string, minLength: 1}
+        ingress: {$ref: './cmdb-facts.yaml#/components/schemas/CmdbOpticalShuffleChannel'}
+        egress:
+          description: Explicit output from the reviewed circuit schedule, checked against the published panel revision.
+          $ref: './cmdb-facts.yaml#/components/schemas/CmdbOpticalShuffleChannel'
     KickoffSitePlanningConstraints:
       type: object
       additionalProperties: false
@@ -10416,6 +10426,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KickoffPlanningSheet'
+        optical_schedule:
+          type: array
+          description: Present for a normalized CVT workbook. The draft still requires confirmation and model validation.
+          items: {$ref: '#/components/schemas/KickoffOpticalShuffleRoute'}
       required:
       - source_document_id
       - filename

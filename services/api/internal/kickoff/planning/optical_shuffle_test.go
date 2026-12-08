@@ -3,6 +3,7 @@ package planning
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -38,10 +39,7 @@ func TestOpticalShuffleKeepsPhysicalSpansAndCountsMultiFiberCablesOnce(t *testin
 			plane: "compute", planningPlane: fmt.Sprintf("P%d", i), rail: "R1", linkRateBPS: rate})
 		route := c.KickoffOpticalShuffleRoute{SourceDevice: "host", SourcePort: a.Name, DestinationDevice: "leaf", DestinationPort: b.Name,
 			CableModelRevisionIds: []uuid.UUID{fiber.ModelRevisionId, fiber.ModelRevisionId}}
-		route.Panels = append(route.Panels, struct {
-			DeviceKey string                      `json:"device_key"`
-			Ingress   c.CmdbOpticalShuffleChannel `json:"ingress"`
-		}{DeviceKey: "panel", Ingress: c.CmdbOpticalShuffleChannel{PortTemplatePath: "in", Channel: i}})
+		route.Panels = append(route.Panels, c.KickoffOpticalShuffleHop{DeviceKey: "panel", Ingress: c.CmdbOpticalShuffleChannel{PortTemplatePath: "in", Channel: i}})
 		routes = append(routes, route)
 	}
 	ds := []device{{key: "host", rack: "rack", start: 1, height: 1}, {key: "leaf", rack: "rack", start: 2, height: 1},
@@ -78,6 +76,13 @@ func TestOpticalShuffleKeepsPhysicalSpansAndCountsMultiFiberCablesOnce(t *testin
 		}
 	}
 
+	routes[0].SourceRef = ptr("Links!12")
+	routes[0].Panels[0].Egress = &c.CmdbOpticalShuffleChannel{PortTemplatePath: "out", Channel: 4}
+	if _, err := routeOpticalShuffle(in, ds, links, makeCableIndex(models, kinds)); err == nil ||
+		!strings.Contains(err.Error(), "Links!12") {
+		t.Fatalf("published mapping should reject the workbook's mismatched egress: %v", err)
+	}
+	routes[0].Panels[0].Egress = nil
 	routes[1].Panels[0].Ingress.Channel = 1
 	if _, err := routeOpticalShuffle(in, ds, links, makeCableIndex(models, kinds)); err == nil {
 		t.Fatal("a path with mismatched or reused channels must be rejected")

@@ -3946,6 +3946,21 @@ func (e KickoffListReviewTasksParamsCategory) Valid() bool {
 	}
 }
 
+// Defines values for KickoffUploadPlanningResourcesMultipartBodyPurpose.
+const (
+	CvtOpticalSchedule KickoffUploadPlanningResourcesMultipartBodyPurpose = "cvt_optical_schedule"
+)
+
+// Valid indicates whether the value is a known member of the KickoffUploadPlanningResourcesMultipartBodyPurpose enum.
+func (e KickoffUploadPlanningResourcesMultipartBodyPurpose) Valid() bool {
+	switch e {
+	case CvtOpticalSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffListReviewQueuesParamsGroupBy.
 const (
 	KickoffListReviewQueuesParamsGroupByIssue       KickoffListReviewQueuesParamsGroupBy = "issue"
@@ -5797,6 +5812,15 @@ type KickoffOpticProfile struct {
 	Label      string                          `json:"label"`
 }
 
+// KickoffOpticalShuffleHop defines model for KickoffOpticalShuffleHop.
+type KickoffOpticalShuffleHop struct {
+	DeviceKey string `json:"device_key"`
+
+	// Egress Explicit output from the reviewed circuit schedule, checked against the published panel revision.
+	Egress  *CmdbOpticalShuffleChannel `json:"egress,omitempty"`
+	Ingress CmdbOpticalShuffleChannel  `json:"ingress"`
+}
+
 // KickoffOpticalShuffleOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
 type KickoffOpticalShuffleOptic struct {
 	ConnectorOrdinal int                `json:"connector_ordinal"`
@@ -5813,10 +5837,7 @@ type KickoffOpticalShuffleRoute struct {
 	// DestinationOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
 	DestinationOptic *KickoffOpticalShuffleOptic `json:"destination_optic,omitempty"`
 	DestinationPort  string                      `json:"destination_port"`
-	Panels           []struct {
-		DeviceKey string                    `json:"device_key"`
-		Ingress   CmdbOpticalShuffleChannel `json:"ingress"`
-	} `json:"panels"`
+	Panels           []KickoffOpticalShuffleHop  `json:"panels"`
 
 	// PlannedCompute Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span.
 	PlannedCompute *struct {
@@ -5829,6 +5850,9 @@ type KickoffOpticalShuffleRoute struct {
 	// SourceOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
 	SourceOptic *KickoffOpticalShuffleOptic `json:"source_optic,omitempty"`
 	SourcePort  string                      `json:"source_port"`
+
+	// SourceRef Review location in the source schedule, for example Links!42.
+	SourceRef *string `json:"source_ref,omitempty"`
 }
 
 // KickoffOverride defines model for KickoffOverride.
@@ -6303,9 +6327,12 @@ type KickoffPlanningSolution struct {
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.
 type KickoffPlanningUpload struct {
-	Filename         string                 `json:"filename"`
-	Sheets           []KickoffPlanningSheet `json:"sheets"`
-	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
+	Filename string `json:"filename"`
+
+	// OpticalSchedule Present for a normalized CVT workbook. The draft still requires confirmation and model validation.
+	OpticalSchedule  *[]KickoffOpticalShuffleRoute `json:"optical_schedule,omitempty"`
+	Sheets           []KickoffPlanningSheet        `json:"sheets"`
+	SourceDocumentId openapi_types.UUID            `json:"source_document_id"`
 }
 
 // KickoffPortPeerDecision Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.
@@ -7831,6 +7858,9 @@ type KickoffInteractiveProposalParams struct {
 // KickoffUploadPlanningResourcesMultipartBody defines parameters for KickoffUploadPlanningResources.
 type KickoffUploadPlanningResourcesMultipartBody struct {
 	File openapi_types.File `json:"file"`
+
+	// Purpose Normalize the reviewed Compute Ethernet circuits of an NVIDIA CVT workbook.
+	Purpose *KickoffUploadPlanningResourcesMultipartBodyPurpose `json:"purpose,omitempty"`
 }
 
 // KickoffUploadPlanningResourcesParams defines parameters for KickoffUploadPlanningResources.
@@ -7839,6 +7869,9 @@ type KickoffUploadPlanningResourcesParams struct {
 	XCSRFToken     string             `json:"X-CSRF-Token"`
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
+
+// KickoffUploadPlanningResourcesMultipartBodyPurpose defines parameters for KickoffUploadPlanningResources.
+type KickoffUploadPlanningResourcesMultipartBodyPurpose string
 
 // KickoffListPlanningBOMsParams defines parameters for KickoffListPlanningBOMs.
 type KickoffListPlanningBOMsParams struct {

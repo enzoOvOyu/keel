@@ -12026,11 +12026,51 @@ export interface components {
             row_count: number;
             sample: string[][];
         };
+        /** @description Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number. */
+        KickoffOpticalShuffleOptic: {
+            /** Format: uuid */
+            model_revision_id: string;
+            connector_ordinal: number;
+            optical_channel: number;
+        };
+        CmdbOpticalShuffleChannel: {
+            port_template_path: string;
+            channel: number;
+        };
+        KickoffOpticalShuffleHop: {
+            device_key: string;
+            ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
+            /** @description Explicit output from the reviewed circuit schedule, checked against the published panel revision. */
+            egress?: components["schemas"]["CmdbOpticalShuffleChannel"];
+        };
+        /** @description Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group. */
+        KickoffOpticalShuffleRoute: {
+            source_device: string;
+            source_port: string;
+            /** @description Review location in the source schedule, for example Links!42. */
+            source_ref?: string;
+            destination_device: string;
+            destination_port: string;
+            source_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
+            destination_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
+            /** @description Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span. */
+            planned_compute?: {
+                plane: string;
+                rail?: string;
+                /** Format: int64 */
+                line_rate_bps: number;
+            };
+            panels: components["schemas"]["KickoffOpticalShuffleHop"][];
+            /** @description Published exact cable configuration for each physical span, from source through the panel chain to the destination. */
+            cable_model_revision_ids: string[];
+        };
         KickoffPlanningUpload: {
             /** Format: uuid */
             source_document_id: string;
             filename: string;
             sheets: components["schemas"]["KickoffPlanningSheet"][];
+            /** @description Present for a normalized CVT workbook. The draft still requires confirmation and model validation. */
+            optical_schedule?: components["schemas"]["KickoffOpticalShuffleRoute"][];
         };
         CmdbAssemblyTemplate: {
             /** @description Only explicitly declared member ports may be planned toward external networks. Factory-internal management/NVLink connections are not new external cable demands. */
@@ -12050,10 +12090,6 @@ export interface components {
             u_height?: number;
             /** @enum {string} */
             mounting_face?: "front" | "rear" | "both";
-        };
-        CmdbOpticalShuffleChannel: {
-            port_template_path: string;
-            channel: number;
         };
         CmdbOpticalShuffleMapping: {
             ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
@@ -12255,35 +12291,6 @@ export interface components {
             project_id: string;
             /** Format: uuid */
             deployment_id: string | null;
-        };
-        /** @description Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number. */
-        KickoffOpticalShuffleOptic: {
-            /** Format: uuid */
-            model_revision_id: string;
-            connector_ordinal: number;
-            optical_channel: number;
-        };
-        /** @description Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group. */
-        KickoffOpticalShuffleRoute: {
-            source_device: string;
-            source_port: string;
-            destination_device: string;
-            destination_port: string;
-            source_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
-            destination_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
-            /** @description Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span. */
-            planned_compute?: {
-                plane: string;
-                rail?: string;
-                /** Format: int64 */
-                line_rate_bps: number;
-            };
-            panels: {
-                device_key: string;
-                ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
-            }[];
-            /** @description Published exact cable configuration for each physical span, from source through the panel chain to the destination. */
-            cable_model_revision_ids: string[];
         };
         KickoffSiteEndpoint: {
             device: string;
@@ -26077,6 +26084,11 @@ export interface operations {
                 "multipart/form-data": {
                     /** Format: binary */
                     file: string;
+                    /**
+                     * @description Normalize the reviewed Compute Ethernet circuits of an NVIDIA CVT workbook.
+                     * @enum {string}
+                     */
+                    purpose?: "cvt_optical_schedule";
                 };
             };
         };

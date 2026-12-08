@@ -1,6 +1,6 @@
 # Kickoff → CMDB 固定规划数据
 
-Kickoff 1.65.0 负责工程输入、方案生成和确认。CMDB 1.28.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
+Kickoff 1.66.0 负责工程输入、方案生成和确认。CMDB 1.28.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
 
 交互式完整方案入库完成时，固定版本按选定 generation 的实际入库回执收集设备和物理端接，纳入相关线缆、端点属主、装配父级与落位机柜。项目中其他历史设备保留原归属。部分成功的原批次按已确认成员续写，全部完成后才固定该方案的 Revision。
 
@@ -48,4 +48,12 @@ Kickoff 1.49.0 的交互式装机交接以指定已入库的 generation 为起�
 
 GPU、CPU、存储和网络客户 BOM 沿用施工图识别的任务流程。上传 XLSX／CSV 后返回任务 ID，后台按项目及部署范围解析文件，按工作表分块调用 `kickoff.customer_bom`，沿用交互式工程规划的 AI Provider 路由。Skill 输出源行和列坐标，Go 回读型号和数量、检验引用并匹配已发布配置。同时给出 AI 识别状态，常规表头解析作为回退。任务历史只返回摘要，任务详情在成功后返回源工作表、行号、数量、设备用途及唯一匹配的已发布型号配置。刷新或从任务历史打开可恢复识别结果。多配置同名、未知用途和无效数量留待核对。数量不明确时保留可确认的配置和用途，用户可在结果中补数量。用户应用后的设备进入 `device_groups`，线缆和光模块进入 `material_demands`。同一份清单的重复物料行按 SKU 合计，应用时更新草稿中对应 SKU 的需求数量。
 
-NVIDIA CVT Unified Topology 将端到端回路与无源段按回路标识关联。Keel 此入口消费按项目型号修订、稳定设备键和已复核通道归一后的 JSON。CVT 工作簿中的端口命名和物料号须映射到这些键。 [NVIDIA CVT 工作簿](https://networking-docs.nvidia.com/cablevalidationtool/2.1.1/p2p-file)
+NVIDIA CVT Unified Topology 将端到端回路与无源段按回路标识关联。Kickoff 的「工程接线表」接受归一后的 JSON，也接受带下列工程列的 CVT XLSX。上传沿现有项目资料接口保存原件，预览转换结果经过用户确认后进入当前草稿。格式或映射错误附带工作表行号。
+
+| 工作表 | CVT 内容 | Keel 工程列 |
+| --- | --- | --- |
+| Nodes | NodeName 用于查找 A/Z 节点。 | 名称和工程设备键不同时，用 `Keel-Device-Key` 绑定。 |
+| Links | A/Z 节点及端口、Protocol、Plane、Rail。穿面板的路径用 Circuit-ID 关联。直连读取 Cable-PN；有 Shuffle-ID 时要求 Patch。 | 将计算网行标记为 `Keel-Purpose=compute`，填写单向 `Keel-Line-Rate-Bps`。端口名称不同可填 `Keel-A-Port`／`Keel-Z-Port`。有光模块时填写 `Keel-A-Optic-Connector`／`Keel-A-Optic-Channel`，Z 端同理。 |
+| Patch | Circuit-ID、连续 Segment-Index、双端名称、端口、Cable-PN。 | 面板端填写 `Termination-1-Keel-Channel`／`Termination-2-Keel-Channel`。名称或端口不同可在相应侧填写 `Termination-1-Keel-Device-Key` 和 `Termination-1-Keel-Port`，2 端同理。面板入口与出口在生成时对照已发布通道映射。 |
+
+线缆和光模块按目录中唯一的已发布厂商料号绑定。料号缺失或对应多个已发布配置时，可以指定 `Keel-Cable-Revision`、`Keel-A-Optic-Revision` 或 `Keel-Z-Optic-Revision`。CVT 表中的项目名称、连接器编号和线速保留各自语义。 [NVIDIA CVT 工作簿](https://networking-docs.nvidia.com/cablevalidationtool/2.1.1/p2p-file)
