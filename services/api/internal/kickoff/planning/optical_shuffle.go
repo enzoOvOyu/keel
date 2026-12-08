@@ -60,7 +60,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 	routes := map[pairKey]c.KickoffOpticalShuffleRoute{}
 	for _, route := range value(in.SiteConstraints.OpticalShuffleRoutes) {
 		key := pairKey{route.SourceDevice, route.SourcePort, route.DestinationDevice, route.DestinationPort}
-		if _, exists := routes[key]; exists || len(route.Panels) == 0 || len(route.Panels) > 4 || len(route.CableModelRevisionIds) != len(route.Panels)+1 {
+		if _, exists := routes[key]; exists || len(route.Panels) == 0 && route.PlannedCompute == nil || len(route.Panels) > 4 || len(route.CableModelRevisionIds) != len(route.Panels)+1 {
 			return nil, fmt.Errorf("invalid or duplicate optical shuffle route for %s/%s", key.a, key.ap)
 		}
 		routes[key] = route
@@ -83,6 +83,15 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 	for _, link := range links {
 		key := pairKey{link.a, link.pa, link.b, link.pb}
 		route, exists := routes[key]
+		if !exists {
+			for _, ports := range [][2]string{{link.ap.TemplatePath, link.bp.TemplatePath}, {link.pa, link.bp.TemplatePath}, {link.ap.TemplatePath, link.pb}} {
+				candidate := pairKey{link.a, ports[0], link.b, ports[1]}
+				if r, ok := routes[candidate]; ok && r.PlannedCompute != nil {
+					key, route, exists = candidate, r, true
+					break
+				}
+			}
+		}
 		if !exists {
 			out = append(out, link)
 			continue

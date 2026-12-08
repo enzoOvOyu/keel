@@ -71,7 +71,8 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		site.StorageGroups = &storage
 		in.SiteConstraints = &site
 	}
-	if len(recipes) == 0 {
+	scheduled := scheduledComputeGroups(in)
+	if len(recipes) == 0 && len(scheduled) == 0 {
 		return in, nil
 	}
 	profiles := map[string]*skill.WiringProfile{}
@@ -90,9 +91,31 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		nodes[group] += g.Quantity
 	}
 	var out []c.KickoffEffectiveComputeNetwork
+	for _, group := range slices.Sorted(maps.Keys(scheduled)) {
+		key := networkRequirementKey{group, "compute"}
+		req := requirements[key]
+		req.NetworkGroup, req.Plane = group, c.KickoffRequirementCompute
+		tech := value(req.ComputeTechnology)
+		if tech == "" {
+			tech = c.KickoffSiteNetworkRequirementComputeTechnology(in.NetworkTechnology)
+			if tech == "" || tech == "recommend" {
+				tech = c.KickoffGroupRoCE
+			}
+		}
+		req.ComputeTechnology = &tech
+		requirements[key] = req
+		network := c.KickoffEffectiveComputeNetwork{
+			NetworkGroup: group, PatternId: "project-optical-schedule",
+			Technology: c.KickoffEffectiveComputeNetworkTechnology(tech),
+		}
+		if tech == c.KickoffGroupRoCE {
+			network.RoceVersion = ptr(2)
+		}
+		out = append(out, network)
+	}
 	for _, group := range slices.Sorted(maps.Keys(recipes)) {
 		recipe := recipes[group]
-		if recipe.conflict {
+		if recipe.conflict || scheduled[group] {
 			continue
 		}
 		var network c.KickoffEffectiveComputeNetwork

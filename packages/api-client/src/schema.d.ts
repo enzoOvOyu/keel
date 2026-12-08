@@ -1369,7 +1369,7 @@ export interface paths {
         put?: never;
         /**
          * 保存不可变工程输入快照 / Save immutable engineering input
-         * @description 保存不可变工程输入快照 / Save immutable engineering input
+         * @description 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
          */
         post: operations["kickoffCreateInteractivePlan"];
         delete?: never;
@@ -1392,7 +1392,7 @@ export interface paths {
         get: operations["kickoffGetInteractivePlan"];
         /**
          * 保存工程输入版本 / Save input version
-         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         * @description 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
          */
         put: operations["kickoffUpdateInteractivePlan"];
         post?: never;
@@ -12263,7 +12263,7 @@ export interface components {
             connector_ordinal: number;
             optical_channel: number;
         };
-        /** @description Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection. */
+        /** @description Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group. */
         KickoffOpticalShuffleRoute: {
             source_device: string;
             source_port: string;
@@ -12271,6 +12271,13 @@ export interface components {
             destination_port: string;
             source_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
             destination_optic?: components["schemas"]["KickoffOpticalShuffleOptic"];
+            /** @description Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span. */
+            planned_compute?: {
+                plane: string;
+                rail?: string;
+                /** Format: int64 */
+                line_rate_bps: number;
+            };
             panels: {
                 device_key: string;
                 ingress: components["schemas"]["CmdbOpticalShuffleChannel"];
@@ -26187,6 +26194,7 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };
@@ -26255,6 +26263,7 @@ export interface operations {
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
         };

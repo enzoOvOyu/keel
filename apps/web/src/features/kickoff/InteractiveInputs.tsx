@@ -815,7 +815,16 @@ export function PlanningInputs({
                   {platformName(p)}
                 </span>
               ))}
-              {!value.device_groups.some((g) => g.platform) && (
+              {value.device_groups
+                .filter((g) => g.asset_type === "rack_scale_system" && !g.platform && g.model_revision_id)
+                .map((g) => (
+                  <span key={g.group_key}
+                    className="rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
+                    {g.model_description || w("已选整柜配置", "Rack-scale configuration selected")}
+                  </span>
+                ))}
+              {!value.device_groups.some((g) => g.platform ||
+                (g.asset_type === "rack_scale_system" && g.model_revision_id)) && (
                 <span className="text-sm text-muted-foreground">
                   {w(
                     "在设备需求中选择平台与型号",
@@ -1483,7 +1492,8 @@ export function PlanningInputs({
                                       v === "unselected"
                                         ? undefined
                                         : (v as ComputePlatform),
-                                    asset_type: rackScale(v)
+                                    asset_type: rackScale(v) ||
+                                      (v === "unselected" && g.asset_type === "rack_scale_system")
                                       ? "rack_scale_system"
                                       : "server",
                                     model_revision_id: undefined,
@@ -1501,9 +1511,6 @@ export function PlanningInputs({
                         <Button
                           variant="outline"
                           className="h-auto min-h-9 max-w-80 justify-start whitespace-normal text-left"
-                          disabled={
-                            g.asset_type === "rack_scale_system" && !g.platform
-                          }
                           onClick={(event) =>
                             openEditor("group", n, event.currentTarget)
                           }
@@ -1512,13 +1519,7 @@ export function PlanningInputs({
                           {g.model_revision_id
                             ? g.model_description ||
                               w("已选配置", "Selected configuration")
-                            : g.asset_type === "rack_scale_system" &&
-                                !g.platform
-                              ? w(
-                                  "先选择计算平台",
-                                  "Choose compute platform first",
-                                )
-                              : w("从型号库选择", "Choose from catalog")}
+                            : w("从型号库选择", "Choose from catalog")}
                         </Button>
                       </td>
                       <td className="px-4 py-2">

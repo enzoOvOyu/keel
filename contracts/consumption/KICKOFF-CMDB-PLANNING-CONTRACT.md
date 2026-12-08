@@ -1,6 +1,6 @@
 # Kickoff → CMDB 固定规划数据
 
-Kickoff 1.64.0 负责工程输入、方案生成和确认。CMDB 1.28.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
+Kickoff 1.65.0 负责工程输入、方案生成和确认。CMDB 1.28.0 负责保存已确认工程事实及固定 Planning Revision。关系按项目和部署范围解析，所有以下输出为规划事实。已有模型、槽位与物理关系沿原 CMDB 实体读取。现场 UUID、PCI BDF、接线及实施状态由实际采集另行确认。
 
 交互式完整方案入库完成时，固定版本按选定 generation 的实际入库回执收集设备和物理端接，纳入相关线缆、端点属主、装配父级与落位机柜。项目中其他历史设备保留原归属。部分成功的原批次按已确认成员续写，全部完成后才固定该方案的 Revision。
 
@@ -14,7 +14,7 @@ Kickoff 1.64.0 负责工程输入、方案生成和确认。CMDB 1.28.0 负责�
 | 端口模式与拆分 | 已确认的模板路径、拆分通道、父口名、模式及目录 Connector 按规划端口期间保存。 | 固定 `ports.planning_topology` 逐 Port ID 读回，拆分标记描述规划条目。 |
 | GPU、NIC、端口和交换层级 | 精确型号的 GPU 槽位／参考索引与 NIC 亲和，随有依据的计算端接保存。Leaf／Spine／Core 是原设备和端口。 | `compute_trace` 读实际保存的规划端接和型号证据。缺少厂内托盘端接资料时保留装配关系和已知外联。 |
 
-无源配线面板的通道映射在型号修订的 `specification.optical_shuffle` 中登记。Kickoff 按项目导入的 `optical_shuffle_routes` 显式绑定已求解的双端、面板入口及每段已发布线缆修订。模块接入时另保留实际光口和通道。共享缆件用同一采购键计一根。CMDB 固定每条规划连接的 `planning_optical_assembly.passive_path`，保留路径键、段序和总段数，Plane、Rail 和线速沿物理段保留。
+无源配线面板的通道映射在型号修订的 `specification.optical_shuffle` 中登记。Kickoff 按项目导入的 `optical_shuffle_routes` 显式绑定已求解的双端、面板入口及每段已发布线缆修订。模块接入时另保留实际光口和通道。共享缆件用同一采购键计一根。CMDB 固定每条规划连接的 `planning_optical_assembly.passive_path`，保留路径键、段序和总段数，Plane、Rail 和线速沿物理段保留。 接线表的 `planned_compute` 直接指定计算网的 Plane、接入 Rail 和单向线速。双端必须与当前工程设备键和已选型号有效端口匹配。含此字段的网络组由接线表确定计算成员，覆盖每台计算节点，保留本组明确选定的交换机数量和角色。可导入无源路径及直连光纤段。文件支持最多 50,000 条光路，工程输入请求上限为 32 MiB。
 
 分页游标绑定固定 Revision、快照哈希、查询分区、限定范围及页大小。审批后需要补充时，通过原流程创建新 Planning Revision；旧版本保留原来已登记的事实。规划详情只从确认清单与 CMDB 固定事实读取，历史缺少新字段的快照仍可读取原有范围。
 
@@ -47,3 +47,5 @@ Kickoff 1.49.0 的交互式装机交接以指定已入库的 generation 为起�
 ## 客户 BOM
 
 GPU、CPU、存储和网络客户 BOM 沿用施工图识别的任务流程。上传 XLSX／CSV 后返回任务 ID，后台按项目及部署范围解析文件，按工作表分块调用 `kickoff.customer_bom`，沿用交互式工程规划的 AI Provider 路由。Skill 输出源行和列坐标，Go 回读型号和数量、检验引用并匹配已发布配置。同时给出 AI 识别状态，常规表头解析作为回退。任务历史只返回摘要，任务详情在成功后返回源工作表、行号、数量、设备用途及唯一匹配的已发布型号配置。刷新或从任务历史打开可恢复识别结果。多配置同名、未知用途和无效数量留待核对。数量不明确时保留可确认的配置和用途，用户可在结果中补数量。用户应用后的设备进入 `device_groups`，线缆和光模块进入 `material_demands`。同一份清单的重复物料行按 SKU 合计，应用时更新草稿中对应 SKU 的需求数量。
+
+NVIDIA CVT Unified Topology 将端到端回路与无源段按回路标识关联。Keel 此入口消费按项目型号修订、稳定设备键和已复核通道归一后的 JSON。CVT 工作簿中的端口命名和物料号须映射到这些键。 [NVIDIA CVT 工作簿](https://networking-docs.nvidia.com/cablevalidationtool/2.1.1/p2p-file)

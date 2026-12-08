@@ -55,10 +55,13 @@ type ShuffleRoute = components["schemas"]["KickoffOpticalShuffleRoute"];
 function isShuffleRoute(value: unknown): value is ShuffleRoute {
   if (typeof value !== "object" || value === null) return false;
   const route = value as Partial<ShuffleRoute>;
+  const compute = route.planned_compute;
   return (
     [route.source_device, route.source_port, route.destination_device, route.destination_port]
       .every((key) => typeof key === "string" && !!key.trim()) &&
-    Array.isArray(route.panels) && route.panels.length >= 1 && route.panels.length <= 4 &&
+    (!compute || (typeof compute.plane === "string" && !!compute.plane.trim() &&
+      Number.isSafeInteger(compute.line_rate_bps) && compute.line_rate_bps > 0)) &&
+    Array.isArray(route.panels) && (route.panels.length >= 1 || !!compute) && route.panels.length <= 4 &&
     route.panels.every((panel) =>
       typeof panel?.device_key === "string" &&
       typeof panel.ingress?.port_template_path === "string" &&
@@ -95,7 +98,7 @@ function ShuffleRouteInput({ value, change, disabled }: {
   }
   return (
     <div className="space-y-2 border-t pt-3">
-      <Field label={w("无源接线表（JSON）", "Passive wiring schedule (JSON)")}>
+      <Field label={w("工程接线表（JSON）", "Engineering wiring schedule (JSON)")}>
         <Input type="file" accept=".json,application/json" disabled={disabled}
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -104,7 +107,7 @@ function ShuffleRouteInput({ value, change, disabled }: {
           }} />
       </Field>
       {error && <p role="alert" className="text-sm text-destructive">
-        {w("接线表需要包含双端设备与端口、面板入口和每段线缆的型号修订。", "Include devices and ports at both ends, panel ingress channels, and a cable model revision for each span.")}
+        {w("核对双端设备与端口、每段线缆型号，以及适用的平面、Rail 和面板通道。", "Check endpoint devices and ports, cable revisions, and the applicable plane, rail and panel channels.")}
       </p>}
       {routes?.length ? (
         <div className="flex items-center justify-between gap-2 text-sm">
@@ -1159,7 +1162,10 @@ export function NetworkPlanningInputs({
             </Button>
           )}
           {(value.site_constraints?.optical_shuffle_routes?.length ||
-            value.device_groups.some((group) => group.asset_type === "patch_panel")) ? (
+            value.device_groups.some((group) =>
+              group.asset_type === "patch_panel" ||
+              ["compute", "training", "inference"].includes(group.purpose),
+            )) ? (
             <ShuffleRouteInput value={value} change={change} disabled={disabled} />
           ) : null}
         </>

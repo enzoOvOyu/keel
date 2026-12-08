@@ -24797,7 +24797,7 @@ type KickoffOpticalShuffleOptic struct {
 	OpticalChannel   int                `json:"optical_channel"`
 }
 
-// KickoffOpticalShuffleRoute Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection.
+// KickoffOpticalShuffleRoute Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group.
 type KickoffOpticalShuffleRoute struct {
 	// CableModelRevisionIds Published exact cable configuration for each physical span, from source through the panel chain to the destination.
 	CableModelRevisionIds []openapi_types.UUID `json:"cable_model_revision_ids"`
@@ -24810,6 +24810,13 @@ type KickoffOpticalShuffleRoute struct {
 		DeviceKey string                    `json:"device_key"`
 		Ingress   CmdbOpticalShuffleChannel `json:"ingress"`
 	} `json:"panels"`
+
+	// PlannedCompute Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span.
+	PlannedCompute *struct {
+		LineRateBps int64   `json:"line_rate_bps"`
+		Plane       string  `json:"plane"`
+		Rail        *string `json:"rail,omitempty"`
+	} `json:"planned_compute,omitempty"`
 	SourceDevice string `json:"source_device"`
 
 	// SourceOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.

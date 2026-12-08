@@ -173,8 +173,12 @@ func (s *Service) planningSnapshot(r *http.Request, tx pgx.Tx, project, id uuid.
 	return source, err
 }
 func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) error {
+	project, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.create")
+	if err != nil {
+		return err
+	}
 	var in c.KickoffInteractiveInput
-	if err := iam.Decode(r, &in); err != nil {
+	if err := decodeInteractiveDraft(r, &in); err != nil {
 		return err
 	}
 	normalizeComputeGroups(&in)
@@ -195,10 +199,6 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 		if !strings.Contains("|h100|h200|b200|b300|gb200|gb300|", "|"+string(family)+"|") {
 			return iam.Invalid
 		}
-	}
-	project, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.create")
-	if err != nil {
-		return err
 	}
 	_, raw, err := s.writeResponse(r, "interactive_create", map[string]any{"project": project, "deployment": iam.Current(r).DeploymentID, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		id := uuid.New()

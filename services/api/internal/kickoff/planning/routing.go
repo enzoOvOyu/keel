@@ -11,6 +11,7 @@ type placementRouting struct {
 	score             func(device, device) []float32
 	domain            func(device) string
 	recordSwitchPlane func(string, computePlaneMask)
+	opticalSchedule   *scheduledCompute
 }
 
 // 每个候选方案只建一次路径/位置索引；按已知范围、路径长度排序，不猜缺失距离。

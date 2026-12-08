@@ -18,8 +18,12 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	storageDemands := storageFrontDemands(in.DeviceGroups, models, storage)
 	recipes := matchComputeRecipes(p, in.DeviceGroups, models, in.SiteConstraints)
 	groups := map[string]int{}
+	scheduled := scheduledComputeGroups(in)
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
+		if scheduledComputeDevice(g, scheduled) {
+			continue
+		}
 		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
 			model := models[*g.ModelRevisionId]
 			if modes := selectedStorageSwitchModes(g, model, storage[value(g.NetworkGroup)].Intent, storageDemands[value(g.NetworkGroup)]); len(modes) > 0 {
@@ -39,7 +43,7 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 			continue
 		}
 		g := in.DeviceGroups[i]
-		if g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 {
+		if g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 || scheduledComputeDevice(g, scheduled) {
 			continue
 		}
 		role := switchGroupRole(g)
@@ -83,6 +87,7 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 	rates := map[string]map[int]bool{}
 	managementRates := map[string]map[int]bool{}
 	modesByGroup := siteStorageModes(in.SiteConstraints)
+	scheduled := scheduledComputeGroups(in)
 	for _, g := range in.DeviceGroups {
 		if g.ModelRevisionId == nil || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
@@ -117,7 +122,7 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 		}
 	}
 	for i, g := range in.DeviceGroups {
-		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 {
+		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 || scheduledComputeDevice(g, scheduled) {
 			continue
 		}
 		switch switchGroupRole(g) {

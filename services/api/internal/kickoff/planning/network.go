@@ -115,8 +115,26 @@ func networkWithSite(ds []device, p c.KickoffEngineeringProposal, site *c.Kickof
 
 func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, site *c.KickoffSitePlanningConstraints, reservations map[string][]sitePortReservation, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue, map[string]bool) {
 	spineRequired := map[string]bool{}
-	used := map[string]bool{}
+	var schedule scheduledCompute
+	var scheduleError error
+	if len(routes) > 0 && routes[0].opticalSchedule != nil {
+		schedule = *routes[0].opticalSchedule
+	} else {
+		schedule, scheduleError = scheduleOpticalCompute(ds, site)
+	}
+	used := make(map[string]bool, len(schedule.used))
+	for port := range schedule.used {
+		used[port] = true
+	}
 	out, issues := siteExternalPairs(ds, site, used, reservations)
+	if scheduleError == nil {
+		out = append(out, schedule.links...)
+		for group := range schedule.groups {
+			spineRequired[group] = schedule.upstream[group]
+		}
+	} else {
+		issues = append(issues, issue("network", "COMPUTE_SCHEDULE_INVALID", "compute", scheduleError.Error(), 1))
+	}
 	storageModes := siteStorageModes(site)
 	dedicatedPlans := storagePlans(site)
 	requirements := networkRequirements(site)
@@ -168,7 +186,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 	}
 	slices.Sort(recipeGroups)
 	for _, group := range recipeGroups {
-		if !recipes[group].conflict {
+		if schedule.groups[group] || !recipes[group].conflict {
 			continue
 		}
 		i := issue("network", "COMPUTE_PATTERN_CONFLICT", group,
@@ -231,7 +249,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		sort.Strings(groupKeys)
 		for _, group := range groupKeys {
 			recipe := recipes[group]
-			if plane == "compute" && (recipe.conflict || recipe.pattern != id) {
+			if plane == "compute" && (schedule.groups[group] || recipe.conflict || recipe.pattern != id) {
 				continue
 			}
 			scopedProposal := scopeComputeProposal(p, recipe)

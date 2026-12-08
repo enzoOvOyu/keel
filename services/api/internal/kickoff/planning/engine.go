@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-08.1"
+const Version = "planning-2026-12-08.2"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -462,9 +462,13 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
 	ds, deviceIssues := planningDevices(in, models, policy)
 	baseIssues = append(baseIssues, deviceIssues...)
+	schedule, err := scheduleOpticalCompute(ds, in.SiteConstraints)
+	if err != nil {
+		return out, err
+	}
 	// 初始配对用于估算组间邻近性；最终端接按同一套方案的实际落位确定。
 	draftPlanes := map[string]computePlaneMask{}
-	demandPairs, _ := networkWithSite(slices.Clone(ds), proposal, in.SiteConstraints, placementRouting{recordSwitchPlane: func(key string, plane computePlaneMask) {
+	demandPairs, _ := networkWithSite(slices.Clone(ds), proposal, in.SiteConstraints, placementRouting{opticalSchedule: &schedule, recordSwitchPlane: func(key string, plane computePlaneMask) {
 		draftPlanes[key] = plane
 	}})
 	cableIndex := makeCableIndex(cables, kinds)
@@ -481,11 +485,13 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	out.Metrics["allocation_ms"] = float32(time.Since(placeStart).Microseconds()) / 1000
 	variant := in
 	routing := routingForPlacement(rs, variant, policy)
+	routing.opticalSchedule = &schedule
 	reservations := map[string][]sitePortReservation{}
 	pairs, networkIssues, spineRequired := networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
 	if improve(ds, variant, models, pairs, policy) {
 		rs, _ = rebuildRacks(ds, variant, models, policy)
 		routing = routingForPlacement(rs, variant, policy)
+		routing.opticalSchedule = &schedule
 		clear(reservations)
 		pairs, networkIssues, spineRequired = networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
 	}
@@ -1188,8 +1194,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 					engineering["optics."+side+".port_name"], _ = modeParent(endpoint.port)
 				}
 			}
-			path, _ := json.Marshal(span.path)
-			engineering["expected.cable_assembly.passive_path"] = string(path)
+			if span.path.SegmentCount > 1 {
+				path, _ := json.Marshal(span.path)
+				engineering["expected.cable_assembly.passive_path"] = string(path)
+			}
+			engineering["expected.cable_assembly.route_source"] = "explicit"
 			if !passiveAssemblies[span.assemblyKey] {
 				passiveAssemblies[span.assemblyKey] = true
 				counts[id]++
@@ -1771,10 +1780,15 @@ func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, 
 	sort.Strings(keys)
 	out := []c.KickoffInteractiveDeviceGroup{}
 	var issues []c.KickoffPlanningIssue
+	scheduled := scheduledComputeGroups(in)
 	for _, key := range keys {
 		part := in
 		part.DeviceGroups = groups[key]
-		assigned, suggestions := assignSwitchGroup(part, scopeComputeProposal(p, recipes[key]), models)
+		assigned := part.DeviceGroups
+		var suggestions []c.KickoffPlanningIssue
+		if !scheduled[key] {
+			assigned, suggestions = assignSwitchGroup(part, scopeComputeProposal(p, recipes[key]), models)
+		}
 		part.DeviceGroups = assigned
 		suggestions = append(suggestions, sizeManagementInventory(part, scopeComputeProposal(p, recipes[key]), models)...)
 		out = append(out, assigned...)

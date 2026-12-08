@@ -224,9 +224,13 @@ func ReferencePlans(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringP
 	}
 	catalog := skill.EngineeringCatalog()
 	reqs := networkRequirements(in.SiteConstraints)
+	scheduled := scheduledComputeGroups(in)
 	recipes := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)
 	pools := [][]groupWiringChoice{}
 	for _, group := range slices.Sorted(maps.Keys(groups)) {
+		if scheduled[group] {
+			continue
+		}
 		hosts := groups[group]
 		refs := exactSUReferences(in, models, group, hosts, catalog)
 		if len(refs) == 0 {

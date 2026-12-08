@@ -7744,7 +7744,7 @@
       "post": {
         "operationId": "kickoffCreateInteractivePlan",
         "summary": "保存不可变工程输入快照 / Save immutable engineering input",
-        "description": "保存不可变工程输入快照 / Save immutable engineering input",
+        "description": "保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.",
         "tags": [
           "kickoff"
         ],
@@ -7806,6 +7806,9 @@
           "409": {
             "$ref": "#/components/responses/Error"
           },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
           "422": {
             "$ref": "#/components/responses/Error"
           },
@@ -7831,7 +7834,7 @@
       "put": {
         "operationId": "kickoffUpdateInteractivePlan",
         "summary": "保存工程输入版本 / Save input version",
-        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "description": "保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.",
         "tags": [
           "kickoff"
         ],
@@ -7900,6 +7903,9 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
             "$ref": "#/components/responses/Error"
           },
           "422": {
@@ -61753,7 +61759,7 @@
       "KickoffOpticalShuffleRoute": {
         "type": "object",
         "additionalProperties": false,
-        "description": "Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection.",
+        "description": "Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group.",
         "required": [
           "source_device",
           "source_port",
@@ -61785,9 +61791,35 @@
           "destination_optic": {
             "$ref": "#/components/schemas/KickoffOpticalShuffleOptic"
           },
+          "planned_compute": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span.",
+            "required": [
+              "plane",
+              "line_rate_bps"
+            ],
+            "properties": {
+              "plane": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "rail": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "line_rate_bps": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              }
+            }
+          },
           "panels": {
             "type": "array",
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 4,
             "items": {
               "type": "object",
@@ -61810,7 +61842,7 @@
           "cable_model_revision_ids": {
             "description": "Published exact cable configuration for each physical span, from source through the panel chain to the destination.",
             "type": "array",
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 5,
             "items": {
               "type": "string",

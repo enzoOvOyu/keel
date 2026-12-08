@@ -37,6 +37,21 @@ func planningFailureMessage(err error) string {
 func planningError(code, message string) error {
 	return &iam.Failure{Status: 422, Code: code, Message: message}
 }
+
+// The draft can include the per-circuit engineering schedule for a complete SU.
+func decodeInteractiveDraft(r *http.Request, out any) error {
+	d := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 32<<20))
+	d.DisallowUnknownFields()
+	if err := d.Decode(out); err != nil {
+		var limit *http.MaxBytesError
+		if errors.As(err, &limit) {
+			return &iam.Failure{Status: 413, Code: "PLANNING_INPUT_TOO_LARGE",
+				Message: "工程输入不能超过 32 MiB / Planning input exceeds 32 MiB"}
+		}
+		return iam.Invalid
+	}
+	return nil
+}
 func (s *Service) listInteractivePlans(w http.ResponseWriter, r *http.Request) error {
 	project, e := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read")
 	if e != nil {
@@ -50,7 +65,7 @@ func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) 
 		return e
 	}
 	var in c.KickoffInteractivePlanUpdate
-	if e = iam.Decode(r, &in); e != nil {
+	if e = decodeInteractiveDraft(r, &in); e != nil {
 		return e
 	}
 	normalizeComputeGroups(&in.Input)
@@ -106,6 +121,9 @@ func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	return nil
 }
 func validatePlanningInput(in c.KickoffInteractiveInput) error {
+	if in.SiteConstraints != nil && len(deref(in.SiteConstraints.OpticalShuffleRoutes)) > 50000 {
+		return planningError("OPTICAL_SCHEDULE_TOO_LARGE", "本期最多录入 50,000 条光路 / At most 50,000 optical circuits per plan")
+	}
 	if in.ComputePattern != nil && !in.ComputePattern.Valid() || in.CablingMethod != nil && !in.CablingMethod.Valid() {
 		return iam.Invalid
 	}

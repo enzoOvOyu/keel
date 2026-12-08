@@ -57,6 +57,7 @@ function FabricSummary({
           : "Ethernet / RoCEv2"
         : "Ethernet";
   const dual = network.pattern_id === "ethernet-dual-plane";
+  const scheduled = network.pattern_id === "project-optical-schedule";
   const networkGroups = groups.filter(g => g.network_group === scope);
   const hasSpine = network.spine_required ?? networkGroups.some(
     (group) => group.role === "spine" || group.role === "compute_spine",
@@ -79,10 +80,12 @@ function FabricSummary({
   );
   const details = [
     dual ? w("A/B 双平面", "A/B dual plane") : null,
-    requirements?.independent_failure_domains
+    requirements?.independent_failure_domains && !scheduled
       ? w("A/B 交换机分柜", "Separate A/B switch racks")
       : null,
-    requirements?.access_wiring === "basepod_ndr"
+    scheduled
+      ? w("双端、Plane 和 Rail 来自工程接线表", "Endpoints, planes and rails come from the engineering wiring schedule")
+      : requirements?.access_wiring === "basepod_ndr"
       ? w("双 QM9700 互联，节点四口接入每台交换机", "Dual QM9700 with inter-switch links and four host ports per switch")
       : hasCore
         ? w("Rail 优化 · Leaf–Spine–Super Spine", "Rail-optimized · Leaf–Spine–Super Spine")
@@ -118,7 +121,8 @@ function FabricSummary({
   return (
     <div className="space-y-1">
       <p className="font-medium">
-        {[scope, computeReferenceName(network.reference_id), media].filter(Boolean).join(" · ")}
+        {[scope, scheduled ? w("工程接线表", "Engineering wiring schedule") :
+          computeReferenceName(network.reference_id), media].filter(Boolean).join(" · ")}
       </p>
       {details.length > 0 && (
         <p className="text-muted-foreground">{details.join(" · ")}</p>

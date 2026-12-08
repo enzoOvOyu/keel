@@ -5804,7 +5804,7 @@ type KickoffOpticalShuffleOptic struct {
 	OpticalChannel   int                `json:"optical_channel"`
 }
 
-// KickoffOpticalShuffleRoute Explicit surveyed assignment of an existing solved link to published passive hardware. Device keys are the stable engineering keys from planning records. A/Z refer to the order of the solved connection.
+// KickoffOpticalShuffleRoute Exact planned circuit between project devices. Without planned_compute it adds passive spans to an existing solved link. With planned_compute it supplies a confirmed compute circuit in place of inferred compute pairing for that network group.
 type KickoffOpticalShuffleRoute struct {
 	// CableModelRevisionIds Published exact cable configuration for each physical span, from source through the panel chain to the destination.
 	CableModelRevisionIds []openapi_types.UUID `json:"cable_model_revision_ids"`
@@ -5817,6 +5817,13 @@ type KickoffOpticalShuffleRoute struct {
 		DeviceKey string                    `json:"device_key"`
 		Ingress   CmdbOpticalShuffleChannel `json:"ingress"`
 	} `json:"panels"`
+
+	// PlannedCompute Verified design intent from the project's wiring schedule. Use exact effective port template paths or unique port names in the selected model configurations. An empty panel list describes a direct optical span.
+	PlannedCompute *struct {
+		LineRateBps int64   `json:"line_rate_bps"`
+		Plane       string  `json:"plane"`
+		Rail        *string `json:"rail,omitempty"`
+	} `json:"planned_compute,omitempty"`
 	SourceDevice string `json:"source_device"`
 
 	// SourceOptic Explicit attachment from the project's optical schedule. Connector ordinal and channel are within the published module, independent of the electrical cage's sub-port number.
@@ -9310,12 +9317,16 @@ type ClientInterface interface {
 
 	// KickoffCreateInteractivePlanWithBody 保存不可变工程输入快照 / Save immutable engineering input
 	//
+	// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /kickoff/interactive/plans (the `KickoffCreateInteractivePlan` operationId).
 	KickoffCreateInteractivePlanWithBody(ctx context.Context, params *KickoffCreateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffCreateInteractivePlan 保存不可变工程输入快照 / Save immutable engineering input
+	//
+	// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -9329,7 +9340,7 @@ type ClientInterface interface {
 
 	// KickoffUpdateInteractivePlanWithBody 保存工程输入版本 / Save input version
 	//
-	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -9338,7 +9349,7 @@ type ClientInterface interface {
 
 	// KickoffUpdateInteractivePlan 保存工程输入版本 / Save input version
 	//
-	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -11071,6 +11082,8 @@ func (c *Client) KickoffListInteractivePlans(ctx context.Context, params *Kickof
 
 // KickoffCreateInteractivePlanWithBody 保存不可变工程输入快照 / Save immutable engineering input
 //
+// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /kickoff/interactive/plans (the `KickoffCreateInteractivePlan` operationId).
@@ -11087,6 +11100,8 @@ func (c *Client) KickoffCreateInteractivePlanWithBody(ctx context.Context, param
 }
 
 // KickoffCreateInteractivePlan 保存不可变工程输入快照 / Save immutable engineering input
+//
+// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -11120,7 +11135,7 @@ func (c *Client) KickoffGetInteractivePlan(ctx context.Context, planId openapi_t
 
 // KickoffUpdateInteractivePlanWithBody 保存工程输入版本 / Save input version
 //
-// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 //
 // Takes any type of body and a specified content type.
 //
@@ -11139,7 +11154,7 @@ func (c *Client) KickoffUpdateInteractivePlanWithBody(ctx context.Context, planI
 
 // KickoffUpdateInteractivePlan 保存工程输入版本 / Save input version
 //
-// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -20056,12 +20071,16 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffCreateInteractivePlanWithBodyWithResponse 保存不可变工程输入快照 / Save immutable engineering input
 	//
+	// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /kickoff/interactive/plans (the `KickoffCreateInteractivePlan` operationId).
 	KickoffCreateInteractivePlanWithBodyWithResponse(ctx context.Context, params *KickoffCreateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCreateInteractivePlanResponse, error)
 
 	// KickoffCreateInteractivePlanWithResponse 保存不可变工程输入快照 / Save immutable engineering input
+	//
+	// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20077,7 +20096,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffUpdateInteractivePlanWithBodyWithResponse 保存工程输入版本 / Save input version
 	//
-	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -20086,7 +20105,7 @@ type ClientWithResponsesInterface interface {
 
 	// KickoffUpdateInteractivePlanWithResponse 保存工程输入版本 / Save input version
 	//
-	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -24361,6 +24380,8 @@ type KickoffCreateInteractivePlanResponse struct {
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -24395,6 +24416,11 @@ func (r KickoffCreateInteractivePlanResponse) GetJSON404() *Error {
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r KickoffCreateInteractivePlanResponse) GetJSON409() *Error {
 	return r.JSON409
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r KickoffCreateInteractivePlanResponse) GetJSON413() *Error {
+	return r.JSON413
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -24541,6 +24567,8 @@ type KickoffUpdateInteractivePlanResponse struct {
 	JSON404 *Error
 	// JSON409 the response for an HTTP 409 `application/json` response
 	JSON409 *Error
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *Error
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *Error
 	// JSON503 the response for an HTTP 503 `application/json` response
@@ -24575,6 +24603,11 @@ func (r KickoffUpdateInteractivePlanResponse) GetJSON404() *Error {
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
 func (r KickoffUpdateInteractivePlanResponse) GetJSON409() *Error {
 	return r.JSON409
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON413() *Error {
+	return r.JSON413
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
@@ -29710,6 +29743,8 @@ func (c *ClientWithResponses) KickoffListInteractivePlansWithResponse(ctx contex
 
 // KickoffCreateInteractivePlanWithBodyWithResponse 保存不可变工程输入快照 / Save immutable engineering input
 //
+// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /kickoff/interactive/plans (the `KickoffCreateInteractivePlan` operationId).
@@ -29722,6 +29757,8 @@ func (c *ClientWithResponses) KickoffCreateInteractivePlanWithBodyWithResponse(c
 }
 
 // KickoffCreateInteractivePlanWithResponse 保存不可变工程输入快照 / Save immutable engineering input
+//
+// 保存不可变工程输入快照，请求体上限 32 MiB。 / Save immutable engineering input with a 32 MiB request limit.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -29749,7 +29786,7 @@ func (c *ClientWithResponses) KickoffGetInteractivePlanWithResponse(ctx context.
 
 // KickoffUpdateInteractivePlanWithBodyWithResponse 保存工程输入版本 / Save input version
 //
-// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -29764,7 +29801,7 @@ func (c *ClientWithResponses) KickoffUpdateInteractivePlanWithBodyWithResponse(c
 
 // KickoffUpdateInteractivePlanWithResponse 保存工程输入版本 / Save input version
 //
-// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+// 保存项目授权范围内的规划草稿，请求体上限 32 MiB。 / Save a versioned project planning draft with a 32 MiB request limit.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -33884,6 +33921,13 @@ func ParseKickoffCreateInteractivePlanResponse(rsp *http.Response) (*KickoffCrea
 		}
 		response.JSON409 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -34033,6 +34077,13 @@ func ParseKickoffUpdateInteractivePlanResponse(rsp *http.Response) (*KickoffUpda
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest Error

@@ -115,7 +115,7 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *c
 
 func hasSelectedPassiveAssembly(record c.KickoffPlanningRecord) bool {
 	return record.Status == "assembly_sku" && record.Item != nil &&
-		value(record.Item.Attributes.Engineering)["expected.cable_assembly.passive_path"] != ""
+		value(record.Item.Attributes.Engineering)["expected.cable_assembly.route_source"] == "explicit"
 }
 
 func cableMedium(construction string) string {
