@@ -97,6 +97,14 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.Ki
 // Resolve NCP from the same exact inventory as the rest of the generation.
 // A verified schedule has a unique wiring identity. Material and endpoint
 // findings remain attached to the generation when physical compilation fails.
+// A fully sized reference can be selected for planning while its physical
+// optical paths are still pending. Publication continues to require all paths.
+func selectableRubinReference(choice c.KickoffComputeArchitectureChoice) bool {
+	findings := value(choice.Findings)
+	return choice.ReferenceSizing != nil && len(findings) == 1 &&
+		findings[0].Code == "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"
+}
+
 func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningReferenceChoices) {
 	groups := map[string]bool{}
 	for _, group := range in.DeviceGroups {
@@ -333,7 +341,11 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 				wiringErr = validateRubinCandidateSchedule(in, group, choice, variant, models)
 			}
 			if wiringErr != nil {
-				coverage := issue("network", "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED", variant.name, wiringErr.Error(), 1)
+				code := "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"
+				if hasSchedule && deficit == 0 {
+					code = "RUBIN_NCP_PHYSICAL_WIRING_INVALID"
+				}
+				coverage := issue("network", code, variant.name, wiringErr.Error(), 1)
 				coverage.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Plane: ptr("compute")}
 				findings = append(findings, coverage)
 			}
@@ -347,6 +359,18 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 		}
 	}
 	slices.SortStableFunc(options, func(a, b c.KickoffComputeArchitectureChoice) int {
+		rank := func(option c.KickoffComputeArchitectureChoice) int {
+			if value(option.Feasible) {
+				return 2
+			}
+			if selectableRubinReference(option) {
+				return 1
+			}
+			return 0
+		}
+		if difference := rank(b) - rank(a); difference != 0 {
+			return difference
+		}
 		return b.ReferenceSizing.StockedSwitches - a.ReferenceSizing.StockedSwitches
 	})
 	return append(options, slices.Delete(matrix, refIndex, refIndex+1)...)

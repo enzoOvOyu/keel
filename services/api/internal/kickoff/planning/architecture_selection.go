@@ -284,7 +284,7 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 					string(option.Technology) == string(value(req.ComputeTechnology))
 			})
 			if i >= 0 {
-				if value(options[i].Feasible) {
+				if value(options[i].Feasible) || selectableRubinReference(options[i]) {
 					continue
 				}
 				if findings := value(options[i].Findings); len(findings) > 0 {

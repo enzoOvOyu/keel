@@ -32,6 +32,7 @@ import {
   type NetworkRequirement,
 } from "./EngineeringConstraints";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
+import { ErrorNotice } from "../admin/common";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
 import { RubinArchitectureCanvas } from "./RubinArchitectureCanvas";
@@ -181,65 +182,7 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
-export type NetworkPlanningAction = {
-  onGenerate: () => void;
-  onReview?: () => void;
-  canGenerate: boolean;
-  pending: boolean;
-  blockedBy?: "room" | "power" | "devices";
-};
-
 export function NetworkPlanningInputs({
-  action,
-  ...props
-}: Parameters<typeof NetworkPlanningOverrides>[0] & { action: NetworkPlanningAction }) {
-  const w = useWords();
-  const [editing, setEditing] = useState(props.focus?.focus === "network" || props.focus?.focus === "cabling" ||
-    (props.focus?.focus === "site" && /^(network_requirements|storage_groups|external_links)/.test(props.focus.subject ?? "")));
-  const messages = {
-    room: w("请先应用本期机房布局。", "Apply the room layout first."),
-    power: w("请在机房电力登记各柜可用功率。", "Set the available power for each rack."),
-    devices: w("请先应用设备 BOM 或录入设备。", "Apply a device BOM or add devices first."),
-  };
-  return (
-    <div id={editing ? undefined : "interactive-network"} tabIndex={editing ? undefined : -1} className="scroll-mt-20 space-y-3">
-      <section className="rounded-xl border bg-card">
-        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
-          <div>
-            <h2 className="flex items-center gap-2 font-semibold">
-              <Network className="size-5 text-primary" aria-hidden="true" />
-              {w("网络连接方案", "Network designs")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {action.blockedBy ? messages[action.blockedBy]
-                : w("按本期机房、设备与物料生成计算、带内、存储和带外网络。", "Generate compute, in-band, storage and out-of-band designs from this project's layout, equipment and materials.")}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="ghost" aria-expanded={!!editing}
-              onClick={() => setEditing(current => !current)}>
-              {editing ? w("收起网络约束", "Hide network constraints") : w("调整网络约束", "Adjust network constraints")}
-            </Button>
-            {action.onReview && <Button type="button" size="sm" onClick={action.onReview}>
-              {w("查看本期候选", "Review project designs")}
-            </Button>}
-            <Button type="button" size="sm" variant={action.onReview ? "outline" : "default"}
-              disabled={!action.canGenerate} onClick={action.onGenerate}>
-              {action.pending ? w("正在核查工程输入", "Checking engineering inputs") : action.onReview
-                ? w("重新生成", "Regenerate") : w("生成网络方案", "Generate network designs")}
-            </Button>
-          </div>
-        </div>
-      </section>
-      {editing ? <NetworkPlanningOverrides {...props} /> : <>
-        <EngineeringConstraints value={props.value} effectiveSolution={props.effectiveSolution} change={props.change} disabled={props.disabled} w={w} />
-        <CustomerPlanningNotes value={props.value} change={props.change} disabled={props.disabled} showPrior={props.focus?.focus === "customer-notes"} w={w} />
-      </>}
-    </div>
-  );
-}
-
-function NetworkPlanningOverrides({
   value,
   references,
   effectiveSolution,
@@ -259,6 +202,7 @@ function NetworkPlanningOverrides({
   disabled: boolean;
 }) {
   const w = useWords();
+  const [showOverrides, setShowOverrides] = useState(() => focus?.focus === "cabling" || focus?.focus === "site" && focus.subject?.includes("compute:") !== true);
   const [showOptics, setShowOptics] = useState(
     () => focus?.focus === "cabling" && !!focus.subject,
   );
@@ -284,16 +228,17 @@ function NetworkPlanningOverrides({
     network_technology: value.network_technology,
     planning_input: {
       ...value,
-      display_name: "",
+      display_name: "Network design",
       resource_source_ids: undefined,
     },
   } satisfies PreviewInput;
+  const [requested, setRequested] = useState(() => !!focus || value.site_constraints?.network_requirements?.some(r => !!r.compute_architecture_id));
   const rates = useQuery({
     queryKey: [
       "interactive", scope?.project_id, scope?.deployment_id, planId,
       "network-link-preview", activeGroup, previewInput.planning_input,
     ],
-    enabled: !!scope?.project_id && value.device_groups.some((g) => g.quantity > 0),
+    enabled: requested && !!scope?.project_id && value.resources.length > 0 && value.device_groups.some((g) => g.quantity > 0),
     staleTime: 60_000,
     queryFn: async ({ signal }) =>
       unwrap(await api.POST("/kickoff/interactive/network-preview", {
@@ -443,9 +388,12 @@ function NetworkPlanningOverrides({
     </label>
   );
   const resetArchitecture = pendingReference === "" && hasScopedArchitecture;
+  const selectable = (choice?: (typeof choices)[number]) => !!choice &&
+    (choice.feasible || (!!choice.reference_sizing && choice.findings?.length === 1 &&
+      choice.findings[0].code === "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"));
   const canApply = !disabled && !updatingRates && (
     resetArchitecture ||
-    !!activeChoice?.feasible && activeChoice.architecture_id !== selectedReference
+    selectable(activeChoice) && activeChoice?.architecture_id !== selectedReference
   );
   const confirmArchitecture = () => {
     if (!canApply) return;
@@ -522,9 +470,9 @@ function NetworkPlanningOverrides({
                   ? `Spectrum-X · ${choice.reference_sizing.implementation}`
                   : computeReferenceName(choice.reference.reference_id)}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  {id === selectedReference ? w("已确认", "Confirmed")
-                    : !choice.feasible ? id === recommendedId
-                      ? w("建议 · 待补条件", "Suggested · Needs input")
+                  {id === selectedReference ? w("已选定", "Selected")
+                    : !choice.feasible ? selectable(choice)
+                      ? id === recommendedId ? w("推荐 · 光路待核", "Recommended · Optical paths pending") : w("备选 · 光路待核", "Alternative · Optical paths pending")
                       : w("待补条件", "Needs input")
                     : id === recommendedId ? w("推荐", "Recommended") : w("备选", "Alternative")}
                 </span>
@@ -569,7 +517,7 @@ function NetworkPlanningOverrides({
             {[item.title, item.section, item.page && w(`第 ${item.page} 页`, `p. ${item.page}`)].filter(Boolean).join(" · ")}
           </p>
         ))}
-        {selectedReference && !choices.some((choice) => choice.architecture_id === selectedReference && choice.feasible) && !updatingRates && (
+        {selectedReference && !choices.some((choice) => choice.architecture_id === selectedReference && selectable(choice)) && !updatingRates && (
           <p role="status" className="text-sm text-muted-foreground">
             {w("工程输入已变化，请重新确认本组选型。", "Engineering inputs have changed. Confirm this group again.")}
           </p>
@@ -577,7 +525,7 @@ function NetworkPlanningOverrides({
         {canApply && (
           <Button type="button" onClick={confirmArchitecture}>
             <Check className="size-4" />
-            {w("确认本组选型", "Confirm group selection")}
+            {w("选用此方案", "Use this design")}
           </Button>
         )}
       </div>
@@ -1314,13 +1262,26 @@ function NetworkPlanningOverrides({
         tabIndex={-1}
         className="scroll-mt-20 overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <header className="flex items-center gap-2 border-b px-5 py-4">
+        <header className="flex flex-wrap items-center gap-2 border-b px-5 py-4">
           <Network className="size-5 text-primary" aria-hidden="true" />
           <h2 className="font-semibold">
             {w("网络连接要求", "Network requirements")}
           </h2>
+          {requested && <Button type="button" size="sm" variant="ghost" className="ml-auto"
+            aria-expanded={showOverrides} onClick={() => setShowOverrides(show => !show)}>
+            {showOverrides ? w("收起可选调整", "Hide optional adjustments") : w("可选调整", "Optional adjustments")}
+          </Button>}
+          <Button type="button" size="sm" className={requested ? undefined : "ml-auto"}
+            disabled={!value.resources.length || !value.device_groups.some(g => g.quantity > 0) || rates.isFetching}
+            onClick={() => requested ? void rates.refetch() : setRequested(true)}>
+            {rates.isFetching ? w("正在计算网络候选", "Calculating network designs") : requested
+              ? w("重新推荐", "Refresh network designs") : w("推荐网络方案", "Recommend network designs")}
+          </Button>
         </header>
-        <div className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+        {rates.error && <div className="px-5 pt-3"><ErrorNotice error={rates.error} /></div>}
+        {!requested ? <p className="px-5 py-4 text-sm text-muted-foreground">
+          {w("录入机房和设备后，按本期型号与工程约束计算网络候选。", "Add the room and equipment to calculate designs from their models and constraints.")}
+        </p> : <div className="grid items-start gap-5 p-5 xl:grid-cols-[300px_minmax(0,1fr)]">
           <div className="divide-y border-y">
             {groupKeys.length > 1 && (
               <div className="py-3">
@@ -1353,7 +1314,7 @@ function NetworkPlanningOverrides({
                   </h3>
                   <div className="space-y-3">{content}</div>
                 </section>
-              ) : rubin ? (
+              ) : rubin || !showOverrides ? (
                 <div key={area} className="flex items-center justify-between gap-3 px-1 py-3 text-sm">
                   <span className="flex items-center gap-2"><Icon className="size-4 text-muted-foreground" aria-hidden="true" />{title}</span>
                   <span className="text-right text-xs text-muted-foreground">{summary}</span>
@@ -1447,7 +1408,7 @@ function NetworkPlanningOverrides({
                 {activeChoice.feasible ? w("可确认", "Ready to confirm") : w("参考定容 · 待核施工端接", "Reference sizing · Wiring needs verification")}
               </span>}
             </div>
-            {activeChoice?.reference_sizing ? (
+            {activeChoice?.reference_sizing && (
               <>
                 <RubinArchitectureCanvas sizing={activeChoice.reference_sizing} w={w} />
                 {!!activeChoice.findings?.length && <ul className="space-y-1.5 px-4 py-3 text-xs text-muted-foreground">
@@ -1457,7 +1418,8 @@ function NetworkPlanningOverrides({
                   })}
                 </ul>}
               </>
-            ) : <NetworkIntentCanvas
+            )}
+            <NetworkIntentCanvas
               {...canvas}
               linkRates={updatingRates ? undefined : visibleRates}
               ratesStatus={
@@ -1469,14 +1431,17 @@ function NetworkPlanningOverrides({
                   const options = document.getElementById("interactive-compute-architecture");
                   options?.scrollIntoView({ block: "nearest" });
                   options?.focus({ preventScroll: true });
-                } else if (!disabled) setEditing(area);
+                } else if (!disabled && !rubin) {
+                  setShowOverrides(true);
+                  setEditing(area);
+                }
               }}
-            />}
-            {rubin && (activeChoice?.reference_sizing || value.site_constraints?.optical_shuffle_routes?.length) && (
+            />
+            {showOverrides && rubin && (activeChoice?.reference_sizing || value.site_constraints?.optical_shuffle_routes?.length) && (
               <div className="px-4 pb-3"><ShuffleRouteInput value={value} change={change} disabled={disabled} /></div>
             )}
           </div>
-        </div>
+        </div>}
       </section>
       <EngineeringConstraints
         value={value}

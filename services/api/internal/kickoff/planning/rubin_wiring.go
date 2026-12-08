@@ -16,6 +16,11 @@ const rubinLaneRate = 200_000_000_000
 const rubinNativeChannelPath = "/native-channel/"
 const rubinReferenceLaneRecordBudget = 262_144
 
+func isRubinNativeCage(port cm.CmdbPortTemplate) bool {
+	return port.PortKind == "physical" && strings.EqualFold(value(port.Connector), "MMC-16") &&
+		strings.HasPrefix(port.TemplatePath, "cpo/connectors/")
+}
+
 func rubinNativePort(port cm.CmdbPortTemplate, channel int) cm.CmdbPortTemplate {
 	lane := strconv.Itoa(channel)
 	port.TemplatePath += rubinNativeChannelPath + lane
@@ -35,8 +40,9 @@ func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoi
 		var groups []c.KickoffPlanningReferenceChoices
 		scheduled := scheduledComputeGroups(source.Input)
 		for _, group := range choices {
+			selected := value(networkRequirements(source.Input.SiteConstraints)[networkRequirementKey{group.NetworkGroup, "compute"}].ComputeArchitectureId)
 			group.Choices = slices.DeleteFunc(slices.Clone(group.Choices), func(choice c.KickoffComputeArchitectureChoice) bool {
-				if scheduled[group.NetworkGroup] && !value(choice.Feasible) {
+				if selected != "" && value(choice.ArchitectureId) != selected || scheduled[group.NetworkGroup] && !value(choice.Feasible) {
 					return true
 				}
 				var leaves, spines int

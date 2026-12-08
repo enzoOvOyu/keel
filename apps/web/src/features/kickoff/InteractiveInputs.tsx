@@ -77,7 +77,7 @@ import {
   syncRoomPowerMembership,
   updateRoomPowerGroups,
 } from "./RoomPowerSettings";
-import { NetworkPlanningInputs, type NetworkPlanningAction, hasStorageDemand } from "./InteractiveNetwork";
+import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import { reconcileNetworkScopes, storageMode } from "./network-demand";
 import {
   inputAction,
@@ -174,7 +174,6 @@ export function PlanningInputs({
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
-  networkAction,
   disabled,
 }: {
   value: PlanningInput;
@@ -191,7 +190,6 @@ export function PlanningInputs({
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
-  networkAction: NetworkPlanningAction;
   disabled: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -428,6 +426,17 @@ export function PlanningInputs({
       v.room_layouts !== value.room_layouts
     )
       v = syncRoomPowerMembership(v, value);
+    if ((v.device_groups !== value.device_groups || v.material_demands !== value.material_demands ||
+      v.resources !== value.resources || v.room_layouts !== value.room_layouts) &&
+      v.site_constraints?.network_requirements?.some(r => !!r.compute_architecture_id)) {
+      v = { ...v, site_constraints: { ...v.site_constraints,
+        network_requirements: v.site_constraints.network_requirements.map(r => r.compute_architecture_id ? {
+          ...r, compute_architecture_id: undefined, compute_reference: undefined,
+          compute_pattern: undefined, compute_technology: undefined, access_wiring: undefined,
+          access_group_nodes: undefined, compact_reference_su: undefined,
+        } : r),
+      } };
+    }
     v = computeProfiles(reconcileNetworkScopes(v, value));
     onChange(
       v.device_groups !== value.device_groups && !hasStorageDemand(v)
@@ -1804,7 +1813,6 @@ export function PlanningInputs({
           </Tabs>
         </section>
         <NetworkPlanningInputs
-          action={networkAction}
           value={value}
           references={references}
           effectiveSolution={effectiveSolution}

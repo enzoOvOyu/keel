@@ -90,3 +90,31 @@ func TestRubinWiringUsesQualifiedCandidateInventoryAfterScheduleImport(t *testin
 		t.Fatalf("the installed schedule must not be replaced by reference lanes: %+v", issues)
 	}
 }
+
+func TestRubinWiringKeepsConfirmedReferenceVariant(t *testing.T) {
+	group := "compute"
+	stock := c.KickoffInteractiveDeviceGroup{GroupKey: "SW", AssetType: "switch", NetworkGroup: &group}
+	makeChoice := func(variant int, id string) c.KickoffComputeArchitectureChoice {
+		sizing := rubinNCPSizing(28, rubinNCPImplementations[variant], 252)
+		leaf, spine := stock, stock
+		leaf.GroupKey, leaf.Role, leaf.Quantity = id+"-leaf", ptr("leaf"), sizing.LeafCount
+		spine.GroupKey, spine.Role, spine.Quantity = id+"-spine", ptr("spine"), sizing.SpineCount
+		return c.KickoffComputeArchitectureChoice{
+			ArchitectureId: ptr(id), ReferenceSizing: &sizing,
+			DeviceGroups: ptr([]c.KickoffInteractiveDeviceGroup{leaf, spine}),
+			Findings:     ptr([]c.KickoffPlanningIssue{{Code: "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"}}),
+		}
+	}
+	first, confirmed := makeChoice(0, "single"), makeChoice(2, "multi")
+	if !selectableRubinReference(confirmed) || value(confirmed.Feasible) {
+		t.Fatal("a reference with only pending physical wiring must remain selectable for draft planning")
+	}
+	input := setRubinDesignGroup(c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{stock}}, group, confirmed)
+	designs := RubinDesigns([]ReferencePlan{{Input: input}}, []c.KickoffPlanningReferenceChoices{{
+		NetworkGroup: group, Choices: []c.KickoffComputeArchitectureChoice{first, confirmed},
+	}})
+	if len(designs) != 1 || designs[0].Rubin[group].Implementation != "SN6800-LD" ||
+		designs[0].Input.DeviceGroups[0].GroupKey != "multi-leaf" {
+		t.Fatalf("confirmed reference must drive the physical inventory and sizing of the run: %+v", designs)
+	}
+}

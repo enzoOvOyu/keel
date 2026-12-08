@@ -35,6 +35,16 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 	out := networkLinkPreview(in, group, models, nil)
 	choices := architectureOptions(in, group, models, true)
 	if len(choices) > 0 {
+		for i := range choices {
+			choice := &choices[i]
+			if choice.ReferenceSizing == nil || choice.DeviceGroups == nil {
+				continue
+			}
+			draft := setRubinDesignGroup(in, group, *choice)
+			draft = applyRubinSwitchModes(draft, models, map[string]bool{group: true})
+			proposal := RecommendComputeProposal(draft, models)
+			choice.Preview = ptr(networkLinkPreview(draft, group, models, &proposal))
+		}
 		out[0].ComputeArchitectures = &choices
 		out[0].RecommendedArchitectureId = choices[0].ArchitectureId
 	} else if slices.ContainsFunc(in.DeviceGroups, func(g c.KickoffInteractiveDeviceGroup) bool {
@@ -63,8 +73,18 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	storage := storagePlans(input.SiteConstraints)
 	storageIntent := storage[group].Intent
 	storageDemand := storageFrontDemands(input.DeviceGroups, models, storage)[group]
+	computeRequirement := networkRequirements(input.SiteConstraints)[networkRequirementKey{group, "compute"}]
+	rubinNCP := value(computeRequirement.ComputeReference) == rubinNCPReference
 	computeSwitchPorts := func(model cm.CmdbModelRevision) []cm.CmdbPortTemplate {
 		ports := planningSwitchSlots(model, "compute")
+		if rubinNCP && str(Ext(model), "manufacturer_part_number") == rubinNCPImplementations[2].partNumber {
+			for _, cage := range value(model.PortTemplates) {
+				if isRubinNativeCage(cage) {
+					ports = append(ports, rubinNativePort(cage, 1))
+					break
+				}
+			}
+		}
 		if rule != nil {
 			return referenceSwitchPorts(rule, model, ports)
 		}
@@ -196,8 +216,16 @@ func previewGroupInput(in c.KickoffInteractiveInput, group string, models map[uu
 		in, proposal = design.Input, design.Proposal
 	}
 	resolved, networks := ApplyReferenceRequirements(in, proposal, models)
+	req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
+	if value(req.ComputeReference) == rubinNCPReference {
+		resolved.NetworkTechnology = "roce"
+		pattern := c.KickoffInteractiveInputComputePattern("roce-rail-leaf-spine")
+		resolved.ComputePattern = &pattern
+		return resolved, nil, []c.KickoffEffectiveComputeNetwork{{
+			NetworkGroup: group, ReferenceId: rubinNCPReference, Technology: "roce", PatternId: string(pattern),
+		}}
+	}
 	if len(networks) == 0 {
-		req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]
 		if req.ComputeTechnology != nil {
 			resolved.NetworkTechnology = c.KickoffInteractiveInputNetworkTechnology(*req.ComputeTechnology)
 		}
@@ -281,7 +309,11 @@ func previewHostPorts(g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevis
 		}
 		memberInput := g
 		memberInput.StorageBondPorts = memberStorageBondPorts(g, member)
-		d := device{referenceModelID: model.ModelId, kind: string(member.AssetType), model: assemblyMemberModel(model, member, models), groupInput: memberInput}
+		memberModel := assemblyMemberModel(model, member, models)
+		if purpose == "compute" && member.AssetType == "compute_tray" {
+			memberModel = applyRubinTrayMode(memberModel)
+		}
+		d := device{referenceModelID: model.ModelId, kind: string(member.AssetType), model: memberModel, groupInput: memberInput}
 		out = append(out, trayAccessSlots(d, purpose, mode)...)
 	}
 	return out
