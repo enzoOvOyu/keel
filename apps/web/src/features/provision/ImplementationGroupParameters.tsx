@@ -106,6 +106,23 @@ export function GroupParameters({
           patch={patch}
           w={w}
         />
+        <section className="space-y-2 border-t pt-4">
+          <ListField
+            label={w(
+              "驱动安装后加载的模块（选填）",
+              "Modules to load after driver installation (optional)",
+            )}
+            value={group.os?.modules}
+            example="mlx5_ib"
+            onChange={(modules) => patch({ os: { ...group.os, modules } })}
+          />
+          <p className="text-xs text-muted-foreground">
+            {w(
+              "在目标内核运行、驱动安装完成后加载，并核对模块实际状态。",
+              "Load and verify modules after the target kernel and drivers are ready.",
+            )}
+          </p>
+        </section>
       </div>
     );
   }
@@ -443,17 +460,12 @@ export function GroupParameters({
             />
           </label>
         )}
-        {extraModules || post.modules?.length || group.os?.modules?.length ? (
+        {extraModules || post.modules?.length ? (
           <ListField
             label={w("开机加载的 Linux 模块", "Linux modules to load at boot")}
-            value={post.modules ?? group.os?.modules}
+            value={post.modules}
             example="nvidia_peermem"
-            onChange={(modules) =>
-              patch({
-                post: { ...post, modules },
-                os: group.os ? { ...group.os, modules: undefined } : undefined,
-              })
-            }
+            onChange={(modules) => patch({ post: { ...post, modules } })}
           />
         ) : (
           <Button

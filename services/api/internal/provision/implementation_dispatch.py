@@ -43,10 +43,9 @@ def implementation_action(step, apply):
                 }
             return action_result(True, running)
         return action_result(False, running)
-    # keel:scope post module
+    # keel:scope os,post module
     if kind == "module":
         name = args[0]
-        loaded = Path("/sys/module", name.replace("-", "_")).is_dir()
         file = "/etc/modules-load.d/80-keel-" + name + ".conf"
         return policy_file(
             file,

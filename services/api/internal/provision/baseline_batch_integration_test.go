@@ -26,6 +26,8 @@ type batchCollectionFixtureFlows struct {
 	executionFlows
 	id, good, bad uuid.UUID
 	submissions   atomic.Int32
+	kernel        string
+	gpuDriver     string
 }
 
 func (s *batchCollectionFixtureFlows) SubmitScriptBatch(_ context.Context, _ iam.Principal, source, _ string, in f.ScriptBatchSubmit) (f.ScriptBatchSummary, error) {
@@ -42,13 +44,21 @@ func (s *batchCollectionFixtureFlows) SubmitScriptBatch(_ context.Context, _ iam
 
 func (s *batchCollectionFixtureFlows) ReadScriptBatch(_ context.Context, _ iam.Principal, _ uuid.UUID, _ string, _ int) (f.ScriptBatchDetail, error) {
 	at := time.Now().UTC()
+	kernel := s.kernel
+	if kernel == "" {
+		kernel = "6.8"
+	}
+	software := map[string]string{"os": "linux", "kernel": kernel}
+	if s.gpuDriver != "" {
+		software["gpu_driver"] = s.gpuDriver
+	}
 	return f.ScriptBatchDetail{
 		Execution: &f.WorkbenchExecutionSummary{EndedAt: &at},
 		Progress: &f.WorkbenchBatchPage{Items: []f.WorkbenchBatchTarget{
 			{TargetId: s.bad.String(), Completed: true, Status: "failed", Error: nonempty("fixture SSH failure")},
 			{TargetId: s.good.String(), Completed: true, Status: "success", EndedAt: &at,
 				ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: collectorVersion, Data: map[string]any{
-					"serial_number": "fixture-good", "software": map[string]string{"os": "linux", "kernel": "6.8"},
+					"serial_number": "fixture-good", "software": software,
 					"interfaces": []any{map[string]any{"name": "bond0.77", "kind": "vlan", "vlan_id": 77, "parent": "bond0", "oper_state": "up",
 						"observed_cidrs": []string{"192.0.2.31/24", "2001:db8::7/128"}, "observed_routes": []any{map[string]any{"family": "ipv4", "destination": "0.0.0.0/0", "table": "120", "gateway": "192.0.2.1", "metric": 10}}}},
 				}}},

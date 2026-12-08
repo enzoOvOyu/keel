@@ -56,6 +56,32 @@ class ImplementationRoundTest(unittest.TestCase):
             with patch.object(runner, 'implementation_action', return_value={'status': 'drift'}):
                 self.assertEqual(runner.round_result(verify)['state'], 'failed')
 
+    def test_os_module_applies_without_requesting_another_reboot(self):
+        def module(_step, apply):
+            return {"status": "aligned" if apply else "drift", "readback": "mlx5_ib"}
+
+        step = dict(kind="module", step_id="rdma-module", arguments=["mlx5_ib"], readback=[])
+        with patch.object(runner, "implementation_action", side_effect=module, create=True):
+            result = runner.round_result(self.plan | dict(round=3, steps=[step]))
+        self.assertTrue(result["changed"])
+        self.assertFalse(result["reboot_required"])
+        self.assertEqual(result["steps"][0]["status"], "verified")
+
+    def test_driver_install_requests_reboot_before_runtime_verification(self):
+        def action(step, apply):
+            if step["kind"] == "apt_packages":
+                return {"status": "aligned", "reboot_required": True} if apply else {"status": "drift"}
+            raise AssertionError("runtime probe ran before the driver reboot")
+
+        steps = [
+            dict(kind="apt_packages", step_id="driver-packages", arguments=[], readback=[]),
+            dict(kind="gpu_inventory", step_id="gpu-readback", arguments=[], readback=[]),
+        ]
+        with patch.object(runner, "implementation_action", side_effect=action, create=True):
+            result = runner.round_result(self.plan | dict(round=2, steps=steps))
+        self.assertTrue(result["reboot_required"])
+        self.assertEqual(result["steps"][1]["status"], "pending_reboot")
+
     def test_identity_and_artifact_bound_checkpoint(self):
         with self.assertRaisesRegex(RuntimeError, 'serial'):
             runner.round_result(self.plan | {'serial': 'wrong-server'})

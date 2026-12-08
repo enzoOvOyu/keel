@@ -265,33 +265,60 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 				n.Steps = append(n.Steps, step)
 			}
 			kernel := g.Os != nil && g.Os.KernelRelease != nil
-			var packages []pinnedPackage
+			var bootPackages, software []pinnedPackage
+			gpuDriver := t.requirements["gpu_driver"] != ""
+			var approvedDriverVersion string
 			for _, name := range slices.Sorted(maps.Keys(t.official)) {
 				pkg := t.official[name]
-				if goal := t.versions["gpu_driver"]; goal != "" && strings.HasPrefix(name, "nvidia-driver-") {
+				if strings.HasPrefix(name, "nvidia-driver-") {
+					gpuDriver = true
 					_, upstream, hasEpoch := strings.Cut(pkg.Version, ":")
 					if !hasEpoch {
 						upstream = pkg.Version
 					}
-					upstream, _, _ = strings.Cut(upstream, "-")
-					if !matchesRuntimeGoal(upstream, goal) {
+					approvedDriverVersion, _, _ = strings.Cut(upstream, "-")
+					if goal := t.versions["gpu_driver"]; goal != "" && !matchesRuntimeGoal(approvedDriverVersion, goal) {
 						issues["os"] = append(issues["os"], "驱动包 "+name+"="+pkg.Version+" 与该服务器的驱动目标 "+goal+" 不符")
 					}
 				}
-				packages = append(packages, pkg)
+				// 带明确启动内核的方案先装内核和 headers。驱动（含预编译 NVIDIA 模块）
+				// 在目标内核已启动后安装，其余软件共用该次 APT 事务。
+				if kernel && (strings.HasPrefix(name, "linux-image-") || strings.HasPrefix(name, "linux-headers-") ||
+					(strings.HasPrefix(name, "linux-modules-") && !strings.HasPrefix(name, "linux-modules-nvidia-"))) {
+					bootPackages = append(bootPackages, pkg)
+				} else {
+					software = append(software, pkg)
+				}
 			}
-			if len(packages) > 0 {
-				add("os", "apt_packages", 1, []string{jsonText(packages)}, []string{"dpkg-query", "-W"})
-			}
+			osRound := 1
 			if kernel {
-				add("os", "kernel", 1, []string{*g.Os.KernelRelease}, []string{"uname", "-r"})
+				if len(bootPackages) > 0 {
+					add("os", "apt_packages", osRound, []string{jsonText(bootPackages)}, []string{"dpkg-query", "-W"})
+				}
+				add("os", "kernel", osRound, []string{*g.Os.KernelRelease}, []string{"uname", "-r"})
+				osRound++
 			}
-			gpuDriver := slices.ContainsFunc(packages, func(pkg pinnedPackage) bool { return strings.HasPrefix(pkg.Name, "nvidia-driver-") }) || t.requirements["gpu_driver"] != ""
+			if len(software) > 0 {
+				add("os", "apt_packages", osRound, []string{jsonText(software)}, []string{"dpkg-query", "-W"})
+				osRound++
+			}
+			var osModules []string
+			if g.Os != nil {
+				osModules = slices.Clone(values(g.Os.Modules))
+				slices.Sort(osModules)
+				osModules = slices.Compact(osModules)
+				for _, module := range osModules {
+					add("os", "module", osRound, []string{module}, []string{"test", "-d", "/sys/module/" + strings.ReplaceAll(module, "-", "_")})
+				}
+			}
 			if (t.kind == "gpuServer" || t.kind == "computeTray") && gpuDriver {
 				if kernel {
-					add("os", "driver_module", 1, []string{*g.Os.KernelRelease}, []string{"modinfo", "-k", *g.Os.KernelRelease, "nvidia"})
+					add("os", "driver_module", osRound, []string{*g.Os.KernelRelease}, []string{"modinfo", "-k", *g.Os.KernelRelease, "nvidia"})
 				}
-				add("os", "gpu_inventory", 1, []string{"nvidia"}, []string{"nvidia-smi", "--query-gpu=uuid,driver_version", "--format=csv,noheader"})
+				add("os", "gpu_inventory", osRound, []string{"nvidia"}, []string{"nvidia-smi", "--query-gpu=uuid,driver_version", "--format=csv,noheader"})
+				if t.versions["gpu_driver"] == "" && approvedDriverVersion != "" {
+					add("os", "runtime_version", osRound, []string{"gpu_driver", approvedDriverVersion}, []string{"nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"})
+				}
 			}
 			inherited, blocked := inheritedImplementationSteps(t, g)
 			for _, msg := range blocked {
@@ -307,7 +334,7 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			for _, x := range inherited {
 				switch x.Kind {
 				case "driver_package", "software_package":
-					continue // 已从签名索引编译为同一组 apt_packages。
+					continue // 已从签名索引编译成各轮的 apt_packages。
 				case "runtime_version":
 					if x.Arguments[0] == "kernel" && kernel {
 						if required := t.requirements["kernel"]; required != "" && !matchesRuntimeGoal(*g.Os.KernelRelease, required) {
@@ -315,7 +342,7 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 						}
 						continue
 					}
-					add("os", x.Kind, 1, x.Arguments, x.Readback)
+					add("os", x.Kind, osRound, x.Arguments, x.Readback)
 				case "timezone", "service_state":
 					add("post", x.Kind, 1, x.Arguments, x.Readback)
 				case "host_network":
@@ -363,16 +390,14 @@ func implementationNodes(plan h.ProvisionImplementationPlan, targets map[uuid.UU
 			for _, binding := range bindings {
 				add("network", "rdma_binding", 1, []string{jsonText(binding)}, []string{"rdma", "link", "show"})
 			}
-			var modules []string
-			if g.Os != nil {
-				modules = append(modules, values(g.Os.Modules)...)
-			}
 			if g.Post != nil {
-				modules = append(modules, values(g.Post.Modules)...)
-			}
-			slices.Sort(modules)
-			for _, m := range slices.Compact(modules) {
-				add("post", "module", 1, []string{m}, []string{"test", "-d", "/sys/module/" + strings.ReplaceAll(m, "-", "_")})
+				modules := slices.Clone(values(g.Post.Modules))
+				slices.Sort(modules)
+				for _, module := range slices.Compact(modules) {
+					if !slices.Contains(osModules, module) {
+						add("post", "module", 1, []string{module}, []string{"test", "-d", "/sys/module/" + strings.ReplaceAll(module, "-", "_")})
+					}
+				}
 			}
 			for _, v := range values(g.Volumes) {
 				v, msg := resolveDataVolume(v, t.volumes)

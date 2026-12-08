@@ -60,6 +60,7 @@ def stage_actions(plan, record, journal, apply):
     record["artifact"] = signature
     record["command_set"] = plan.get("command_set")
     changed = record.get("changed", False) if apply else False
+    reboot_required = record.get("reboot_required", False) if apply else False
     previous = {item["subject"]: item for item in record.get("steps", [])}
     outcomes = []
     for step in steps:
@@ -67,7 +68,7 @@ def stage_actions(plan, record, journal, apply):
         outcome = dict(kind=step["kind"], subject=subject, started_at=round_now())
         outcomes.append(outcome)
         try:
-            if apply and changed and plan.get("stage") == "os" and step["kind"] in ("runtime_version", "gpu_inventory"):
+            if apply and reboot_required and plan.get("stage") == "os" and step["kind"] in ("runtime_version", "gpu_inventory"):
                 outcome.update(status="pending_reboot", ended_at=round_now())
                 record.update(steps=outcomes, changed=True)
                 persist_checkpoint(journal, record)
@@ -83,6 +84,10 @@ def stage_actions(plan, record, journal, apply):
                 persist_checkpoint(journal, record)
                 actual = implementation_action(step, True)
                 status = actual["status"]
+                reboot_required = reboot_required or bool(actual.get("reboot_required"))
+            reboot_required = reboot_required or status == "reboot_required"
+            if plan["stage"] == "os":
+                record["reboot_required"] = reboot_required
             if status == "reboot_required" and apply:
                 changed = True
                 outcome["status"] = "pending_reboot"
@@ -102,6 +107,8 @@ def stage_actions(plan, record, journal, apply):
             record.update(steps=outcomes, changed=changed)
             persist_checkpoint(journal, record)
     record.update(state="verified", changed=changed, steps=outcomes, message="")
+    if plan["stage"] == "os":
+        record["reboot_required"] = reboot_required
     if apply:
         persist_checkpoint(journal, record)
     return record
@@ -132,7 +139,7 @@ def round_result(plan):
             return dict(state="failed", message="未找到完整的变更回执，请核对本机状态后重试该轮", boot_id=boot,
                         steps=record.get("steps", []))
     elif phase == "reboot":
-        if not record or record.get("state") != "verified" or not record.get("changed"):
+        if not record or record.get("state") != "verified" or not record.get("reboot_required", record.get("changed")):
             raise RuntimeError("A completed change checkpoint is required before reboot")
         if record["boot_id"] != plan["boot_id"]:
             raise RuntimeError("Reboot request does not match the approved boot checkpoint")

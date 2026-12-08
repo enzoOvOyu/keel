@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,14 +48,63 @@ func TestImplementationLostRebootReceiptUsesReadback(t *testing.T) {
 	}
 }
 
+const fixtureOSKernel = "6.8.0-100-generic"
+
+func compiledGPUOS(target, asset uuid.UUID) h.ProvisionImplementationNode {
+	kernel := fixtureOSKernel
+	os := h.ProvisionImplementationOS{KernelRelease: &kernel, Modules: &[]string{"mlx5_ib"}}
+	group := h.ProvisionImplementationGroup{TargetIds: []uuid.UUID{target}, Os: &os}
+	return implementationNodes(h.ProvisionImplementationPlan{Groups: []h.ProvisionImplementationGroup{group}},
+		map[uuid.UUID]implementationTarget{target: {
+			asset: asset, kind: "gpuServer",
+			official: map[string]pinnedPackage{
+				"linux-image-" + kernel:   {Name: "linux-image-" + kernel},
+				"linux-headers-" + kernel: {Name: "linux-headers-" + kernel},
+				"nvidia-driver-580":       {Name: "nvidia-driver-580", Version: "580.99.01-0ubuntu1"},
+				"libnccl2":                {Name: "libnccl2"},
+			},
+		}})[0]
+}
+
 func TestImplementationSecondOSRoundBeforeNetwork(t *testing.T) {
+	compiled := compiledGPUOS(uuid.New(), uuid.New())
+	order := []string{}
+	for _, step := range compiled.Steps {
+		order = append(order, fmt.Sprint(stepStage(step), "/", stepRound(step), "/", step.Kind))
+	}
+	expected := []string{"os/1/apt_packages", "os/1/kernel", "os/2/apt_packages", "os/3/module", "os/3/driver_module", "os/3/gpu_inventory", "os/3/runtime_version"}
+	if !slices.Equal(order, expected) {
+		t.Fatalf("steps = %v, want %v", order, expected)
+	}
+	var kernelPackages, driverPackages []pinnedPackage
+	if err := json.Unmarshal([]byte(compiled.Steps[0].Arguments[0]), &kernelPackages); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(compiled.Steps[2].Arguments[0]), &driverPackages); err != nil {
+		t.Fatal(err)
+	}
+	if len(kernelPackages) != 2 || !strings.HasPrefix(kernelPackages[0].Name, "linux-headers-") ||
+		len(driverPackages) != 2 || driverPackages[1].Name != "nvidia-driver-580" {
+		t.Fatalf("wrong package split: base=%v software=%v", kernelPackages, driverPackages)
+	}
 	n := frozenExecutionNode{}
-	r := 2
-	n.Input.Steps = []h.ProvisionImplementationStep{{Kind: "packages", Round: &r}}
+	n.Input.Steps = compiled.Steps
+	rt := executionRuntime{Through: 3}
 	m := executionMember{Stage: 0, Round: 1}
-	advanceMember(&m, &executionRuntime{Through: 3}, n)
-	if m.Stage != 0 || m.Round != 2 {
-		t.Fatalf("expected second OS round: %+v", m)
+	for round := 2; round <= 3; round++ {
+		advanceReceipt(&m, &rt, n, executionRound{Stage: "os", Phase: "verify"}, roundReceipt{State: "verified", Boot: "verified"}, time.Now())
+		if m.Stage != 0 || m.Round != round {
+			t.Fatalf("expected OS round %d after reboot: %+v", round, m)
+		}
+	}
+	reboot := false
+	advanceReceipt(&m, &rt, n, executionRound{Stage: "os", Phase: "apply"}, roundReceipt{State: "verified", Boot: "verified", Changed: true, RebootRequired: &reboot}, time.Now())
+	if m.Stage != 1 || m.Round != 1 || m.Phase != "apply" {
+		t.Fatalf("loaded module should advance to network without a third reboot: %+v", m)
+	}
+	osScript := flowsStageScript(implementationScript, "os")
+	if !strings.Contains(osScript, "def policy_file(") || !strings.Contains(osScript, `if kind == "module":`) {
+		t.Fatal("OS script is missing its module action")
 	}
 }
 
@@ -95,7 +145,13 @@ func (s *implementationFlowsFixture) ReadScriptBatch(_ context.Context, _ iam.Pr
 		if phase == "reboot" {
 			s.lastBoot[node.AssetId] = uuid.NewString()
 		}
-		d := map[string]any{"target_id": p["target_id"], "run_id": p["run_id"], "dispatch_id": p["dispatch_id"], "boot_id": s.lastBoot[node.AssetId], "changed": phase == "apply", "state": "verified", "command_set": p["command_set"], "verified_count": 1}
+		steps, _ := json.Marshal(p["steps"])
+		var submitted []json.RawMessage
+		_ = json.Unmarshal(steps, &submitted)
+		d := map[string]any{"target_id": p["target_id"], "run_id": p["run_id"], "dispatch_id": p["dispatch_id"], "boot_id": s.lastBoot[node.AssetId], "changed": phase == "apply", "state": "verified", "command_set": p["command_set"], "verified_count": len(submitted)}
+		if p["stage"] == "os" && phase == "apply" {
+			d["reboot_required"] = p["round"] != 3
+		}
 		items = append(items, f.WorkbenchBatchTarget{TargetId: node.AssetId.String(), Status: "success", Completed: true, EndedAt: &at, ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: implementationSchema, Data: d}})
 	}
 	return f.ScriptBatchDetail{Execution: &f.WorkbenchExecutionSummary{EndedAt: &at}, Progress: &f.WorkbenchBatchPage{Items: items}}, nil
@@ -108,8 +164,9 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 	flow := &implementationFlowsFixture{submissions: map[string]uuid.UUID{}, requests: map[uuid.UUID]f.ScriptBatchSubmit{}, lastBoot: map[uuid.UUID]string{}, stageOrder: map[uuid.UUID][]string{}}
 	var nodes []h.ProvisionImplementationNode
 	for i, id := range x.targets {
-		n := h.ProvisionImplementationNode{TargetId: id, AssetId: x.assets[i], Label: fmt.Sprintf("node-%d", i), Blocked: []string{}}
-		for _, stage := range implementationStages {
+		n := compiledGPUOS(id, x.assets[i])
+		n.Label = fmt.Sprintf("node-%d", i)
+		for _, stage := range implementationStages[1:] {
 			step := h.ProvisionImplementationStep{Kind: "fixture", Stage: &stage, Arguments: []string{}, Readback: []string{}}
 			if stage == "post" {
 				step.Kind = "timezone"
@@ -230,7 +287,7 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 			break
 		}
 	}
-	if result.State == nil || *result.State != "completed" || result.Targets == nil || len(*result.Targets) != 2 || len(flow.submissions) != 10 {
+	if result.State == nil || *result.State != "completed" || result.Targets == nil || len(*result.Targets) != 2 || len(flow.submissions) != 14 {
 		t.Fatalf("rounds didn't converge: %+v, dispatches %d", result, len(flow.submissions))
 	}
 	compared := map[uuid.UUID]bool{}
@@ -263,13 +320,13 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 		t.Fatalf("compared %d of %d hosts", len(compared), len(x.targets))
 	}
 	for _, node := range *result.Targets {
-		if len(node.Rounds) != 10 || node.Stage != "post" {
+		if len(node.Rounds) != 14 || node.Stage != "post" {
 			t.Fatal(node)
 		}
 	}
 	// One failed collector must not prevent registering the other target or allow
 	// delivery by substituting another run's baseline.
-	collect := &batchCollectionFixtureFlows{id: uuid.New(), good: x.assets[0], bad: x.assets[1]}
+	collect := &batchCollectionFixtureFlows{id: uuid.New(), good: x.assets[0], bad: x.assets[1], kernel: fixtureOSKernel, gpuDriver: "580.99.01"}
 	service.Flows = collect
 	if e := service.HandleImplementationRun(ctx, j, func(json.RawMessage) error { return nil }); !errors.Is(e, jobs.ErrYield) {
 		t.Fatalf("baseline enqueue: %v", e)
@@ -301,8 +358,8 @@ func TestImplementationRunResumesFromSQLAcrossRounds(t *testing.T) {
 	call("POST", "deliveries", "qualified-host", h.ProvisionDeliveryCreate{BatchId: x.batch, ImplementationRunId: &result.RunId, TargetIds: good}, 201)
 	var receipts int
 	if e := pool.QueryRow(ctx, `SELECT count(*) FROM provision.delivery d JOIN cmdb.revision_member rm ON rm.revision_id=d.cmdb_revision_id AND rm.section='observations'
-		WHERE d.batch_id=$1 AND d.evidence->0->>'implementation_run_id'=$2`, x.batch, result.RunId.String()).Scan(&receipts); e != nil || receipts != 3 {
-		t.Fatalf("expected two software and one interface observation: %d %v", receipts, e)
+		WHERE d.batch_id=$1 AND d.evidence->0->>'implementation_run_id'=$2`, x.batch, result.RunId.String()).Scan(&receipts); e != nil || receipts != 4 {
+		t.Fatalf("expected three software and one interface observation: %d %v", receipts, e)
 	}
 	var actual uuid.UUID
 	if e := pool.QueryRow(ctx, `SELECT cmdb_revision_id FROM provision.delivery WHERE batch_id=$1`, x.batch).Scan(&actual); e != nil {

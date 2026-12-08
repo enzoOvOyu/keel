@@ -23,7 +23,7 @@ func flowsStageScript(frozen, stage string) string {
 		scope, found := strings.CutPrefix(strings.TrimSpace(line), "# keel:scope ")
 		if found {
 			owner, _, _ := strings.Cut(scope, " ")
-			include = owner == "*" || owner == stage
+			include = owner == "*" || slices.Contains(strings.Split(owner, ","), stage)
 		} else if include {
 			source.WriteString(line)
 		}

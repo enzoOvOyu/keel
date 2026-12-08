@@ -105,6 +105,8 @@ def approved_packages(rows, apply):
         if actual[name] != "ii  " + version and actual[name].split() != ["ii", version]:
             wanted.append(row)
     if apply and wanted:
+        reboot_marker = Path("/run/reboot-required")
+        reboot_before = reboot_marker.stat().st_mtime_ns if reboot_marker.is_file() else None
         # 下载后独立验证批准时的签名索引摘要，才将本地 .deb 交给 APT 处理依赖。
         with tempfile.TemporaryDirectory(prefix="keel-apt-") as path:
             paths = []
@@ -168,11 +170,20 @@ def approved_packages(rows, apply):
             cmd = [*apt, "-y", "--no-remove", "install", *paths]
             execute_argv([cmd[0], "--simulate", *cmd[1:]])
             execute_argv(cmd, 1800)
-        return approved_packages(rows, False)
+        result = approved_packages(rows, False)
+        reboot_after = reboot_marker.stat().st_mtime_ns if reboot_marker.is_file() else None
+        result["reboot_required"] = (
+            (reboot_after is not None and reboot_after != reboot_before)
+            or any(
+                row["name"].startswith(("linux-image-", "linux-modules-", "nvidia-driver-", "nvidia-dkms-", "nvidia-open", "nvidia-kernel-"))
+                for row in wanted
+            )
+        )
+        return result
     return action_result(not wanted, json.dumps(actual))
 
 
-# keel:scope post
+# keel:scope os,post
 def policy_file(path, body, command, observe, apply):
     same = Path(path).is_file() and Path(path).read_text() == body
     actual, ok = observe()
@@ -184,6 +195,7 @@ def policy_file(path, body, command, observe, apply):
     return action_result(same and ok, actual)
 
 
+# keel:scope post
 def startup_action(mode, commands, apply):
     script = Path("/usr/local/lib/keel/site-startup.sh")
     unit = Path("/etc/systemd/system/keel-site-startup.service")

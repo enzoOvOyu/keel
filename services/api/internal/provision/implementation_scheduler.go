@@ -46,18 +46,19 @@ type executionRound struct {
 }
 
 type roundReceipt struct {
-	Target        uuid.UUID                          `json:"target_id"`
-	Run           uuid.UUID                          `json:"run_id"`
-	CommandSet    string                             `json:"command_set,omitempty"`
-	VerifiedCount int                                `json:"verified_count,omitempty"`
-	Token         uuid.UUID                          `json:"dispatch_id"`
-	State         string                             `json:"state"`
-	Boot          string                             `json:"boot_id,omitempty"`
-	Changed       bool                               `json:"changed,omitempty"`
-	Message       string                             `json:"message,omitempty"`
-	Steps         []h.ProvisionImplementationOutcome `json:"steps,omitempty"`
-	Started       *time.Time                         `json:"started_at,omitempty"`
-	Ended         *time.Time                         `json:"ended_at,omitempty"`
+	Target         uuid.UUID                          `json:"target_id"`
+	Run            uuid.UUID                          `json:"run_id"`
+	CommandSet     string                             `json:"command_set,omitempty"`
+	VerifiedCount  int                                `json:"verified_count,omitempty"`
+	Token          uuid.UUID                          `json:"dispatch_id"`
+	State          string                             `json:"state"`
+	Boot           string                             `json:"boot_id,omitempty"`
+	RebootRequired *bool                              `json:"reboot_required,omitempty"`
+	Changed        bool                               `json:"changed,omitempty"`
+	Message        string                             `json:"message,omitempty"`
+	Steps          []h.ProvisionImplementationOutcome `json:"steps,omitempty"`
+	Started        *time.Time                         `json:"started_at,omitempty"`
+	Ended          *time.Time                         `json:"ended_at,omitempty"`
 }
 
 func stepRound(s h.ProvisionImplementationStep) int {
@@ -519,7 +520,11 @@ func advanceReceipt(m *executionMember, rt *executionRuntime, node frozenExecuti
 	}
 	switch r.Phase {
 	case "apply", "recover":
-		if receipt.Changed && r.Stage != "post" {
+		reboot := receipt.Changed && r.Stage != "post"
+		if r.Stage == "os" && receipt.RebootRequired != nil {
+			reboot = *receipt.RebootRequired
+		}
+		if reboot {
 			m.Boot = receipt.Boot
 			m.Phase = "reboot"
 			m.State = "queued"

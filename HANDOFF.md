@@ -179,6 +179,8 @@
 
 ## Provision
 
+- **OS 驱动与软件分轮。** 明确选择目标内核时，先安装已确认的镜像包和 headers，按需重启并核对运行内核；随后安装固定版本的驱动与软件包。驱动要求重启时在下一轮之前读回新 boot ID。后续加载所选模块，回读 GPU 枚举和驱动实际版本，再进入 Network。单纯加载模块可在本轮直接确认。旧工件按原冻结脚本和回执推进。隔离 PostgreSQL 用编译后的 OS 工件、模拟 Flows 回执验证两次重启顺序和最终登记；真机内核切换、驱动加载待现场验证。 [编译与回读](services/api/internal/provision/implementation_compile.go) · [分轮回归](services/api/internal/provision/implementation_scheduler_test.go)
+
 - **PXE 到系统实施。** 批次和设备侧栏用已接受的装机回报、管理地址及序列号判定交接，实施选择器沿用同一条件。自动网络回采仍独立显示和刷新。隔离 Docker 双节点实跑首启 HTTP 和 SSH，错序列号被拒绝，核验后两台合并到同一回采。浏览器核对批次交接链接。 [首启回归](services/api/internal/provision/first_boot_discovery_test.go)
 
 - **PXE 装机工作台 · Provision 0.24.0。** 默认按批次打开并保留 URL 中的批次和阶段筛选。工作台用一张设备表跟踪装机，在侧栏完成批次创建、设备回报查看和 DHCP 引导交接。选历史装机输入时以该发布与 CMDB Revision 创建批次。首启报文通过身份检查后记录首次回报时间，SSH 登录未通过时仍处于安装流程；自动回采在安装确认后继续刷新批次。隔离库回归覆盖 SSH 待核验、重放和回采收敛，桌面浏览器使用隔离 API 数据走查批次切换、筛选、交接和新建回到批次。实际 DHCP、写盘和现场启动待实机验收。 [Provision API](contracts/openapi/provision.yaml) · [首启回归](services/api/internal/provision/first_boot_discovery_test.go)

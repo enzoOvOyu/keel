@@ -21,7 +21,7 @@ import { useSearchParams } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { newPlanningID } from "../kickoff/interactive-api";
 import type { Scope, S, Words, Target } from "./ExecutionShared";
-import { executeHeaders } from "./ExecutionShared";
+import { hasInstallationHandoff, executeHeaders } from "./ExecutionShared";
 import { FlowsExecutionArtifact } from "./FlowsExecutionArtifact";
 import {
   selectStyle,
@@ -191,8 +191,8 @@ export function ImplementationCommands({
     onSuccess: complete,
   });
   const visible = matches.slice(page * 20, page * 20 + 20);
-  const ready = matches.filter(
-    (id) => targetMap.get(id)?.state === "installed",
+  const ready = matches.filter((id) =>
+    hasInstallationHandoff(targetMap.get(id)),
   );
   const toggleIds = (ids: string[], on: boolean) =>
     setSelected((prev) =>
@@ -289,7 +289,7 @@ export function ImplementationCommands({
                 disabled={!ready.length || !!retry}
                 onChange={(e) => toggleIds(ready, e.target.checked)}
               />
-              {w("选择筛选内已装机目标", "Select installed matches")} (
+              {w("选择筛选内可交接目标", "Select handoff-ready matches")} (
               {ready.length})
             </label>
           )}
@@ -300,14 +300,17 @@ export function ImplementationCommands({
               disabled={!!retry}
               onClick={() =>
                 toggleIds(
-                  visible.filter(
-                    (t) => targetMap.get(t)?.state === "installed",
+                  visible.filter((t) =>
+                    hasInstallationHandoff(targetMap.get(t)),
                   ),
                   true,
                 )
               }
             >
-              {w("选择本页已装机目标", "Select installed on this page")}
+              {w(
+                "选择本页可交接目标",
+                "Select handoff-ready devices on this page",
+              )}
             </Button>
           )}
           {selected.length > 100 && (
@@ -337,7 +340,7 @@ export function ImplementationCommands({
                     }
                     checked={selected.includes(t)}
                     disabled={
-                      targetMap.get(t)?.state !== "installed" || !!retry
+                      !hasInstallationHandoff(targetMap.get(t)) || !!retry
                     }
                     onChange={(e) => toggleIds([t], e.target.checked)}
                   />
@@ -679,8 +682,8 @@ export function ImplementationCommands({
             </fieldset>
             <p className="text-sm text-muted-foreground">
               {w(
-                "OS、网络和磁盘阶段实际发生变更时，会按本次授权重启并回读。",
-                "OS, network and disk changes authorize a reboot and readback within this run.",
+                "OS 按内核和驱动变更所需的轮次重启并回读。网络、磁盘发生变更时也会按本次授权重启。",
+                "OS reboots and verifies each round that requires it. Network and disk changes also authorize a reboot within this run.",
               )}
             </p>
             <ErrorNotice error={execution.error || options.error} />
