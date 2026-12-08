@@ -95,7 +95,13 @@ export function useProvisionTargetEvents(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: [...cacheKey, "target-events", target.target_id],
+    queryKey: [
+      ...cacheKey,
+      "target-events",
+      target.target_id,
+      target.attempt,
+      target.state,
+    ],
     enabled,
     refetchInterval:
       enabled && ["armed", "installing"].includes(target.state) ? 6000 : false,

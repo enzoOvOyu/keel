@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.23.0
+  version: 0.24.0
   description: 项目装机与受控硬件维护 / Project installation and controlled hardware maintenance.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -2151,7 +2151,7 @@ components:
       properties:
         installed: {type: integer}
         failed: {type: integer}
-        active: {type: integer}
+        active: {type: integer, description: "Targets awaiting a live boot or running installation, boot preparation, or automatic discovery."}
         updated_at: {type: string, format: date-time}
     ProvisionBatchPage:
       type: object
@@ -2185,6 +2185,7 @@ components:
         discovery_state: {type: string, description: Per-target result of automatic post-install discovery.}
         discovery_flow_id: {type: string, format: uuid}
         discovery_message: {type: string}
+        first_boot_reported_at: {type: string, format: date-time, description: First validated report for this attempt. Presence does not imply SSH verification or completed discovery.}
         first_boot_nic_count: {type: integer, minimum: 0}
         discovery_task_id: {type: string, format: uuid}
         ssh_access: {$ref: '#/components/schemas/ProvisionPXEAccess'}
@@ -2201,6 +2202,7 @@ components:
         boot_preparation_state: {type: string, enum: [queued, running, failed]}
         boot_preparation_message: {type: string}
         profile_name: {type: string}
+        image_name: {type: string, description: File name of the boot image frozen for this target.}
         image_architecture: {type: string, description: CPU architecture of the exact boot image frozen for this target.}
         image_digest: {type: string}
         target_disk: {type: string}

@@ -3,11 +3,13 @@ package provision
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	c "keel/services/api/internal/cmdbclient"
@@ -28,12 +30,39 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 		}
 		return []c.CmdbAsset{{AssetId: flows.good, AssetType: "management_server"}}, nil
 	}
+	identity.RegisterExtra = s.Register
+	mux := http.NewServeMux()
+	identity.Register(mux)
+	batchPath := "/api/v1/provision/batches/" + x.batch.String()
+	read := func(path string, out any) {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.Header.Set("X-Project-ID", x.project.String())
+		r.AddCookie(&http.Cookie{Name: "keel_session", Value: x.session})
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readProgress := func() h.ProvisionBatchProgress {
+		var progress h.ProvisionBatchProgress
+		read(batchPath+"/progress", &progress)
+		return progress
+	}
+	sshUnavailable := false
 	verified := 0
 	s.VerifyProvisionLogin = func(_ context.Context, project uuid.UUID, ref, user, addr, key, serial string) error {
 		if project != x.project || user != "keel" || ref != "local" || key != "host key" || (addr != "192.0.2.10" && addr != "192.0.2.11") || serial == "" {
 			t.Fatal("incorrect installed identity")
 		}
 		verified++
+		if sshUnavailable {
+			return errors.New("management SSH unavailable")
+		}
 		return nil
 	}
 	var collection uuid.UUID
@@ -57,6 +86,36 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 			{Name: "eno1", Kind: "ethernet", PermanentMac: &mac}, {Name: "enp74s0", Kind: "ethernet", PermanentMac: &extra, PciBdf: nonempty("0000:4a:00.0"), Neighbors: &[]h.ProvisionNICNeighbor{{System: "leaf-a", Port: "swp12"}}},
 		}
 		encoded, _ := json.Marshal(event)
+		var reportedAt *time.Time
+		if i == 0 {
+			sshUnavailable = true
+			before := readProgress()
+			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(encoded)))
+			req.SetPathValue("token", ticket.String())
+			err := s.installerReport(httptest.NewRecorder(), req)
+			var failure *iam.Failure
+			if !errors.As(err, &failure) || failure.Code != "PXE_SSH_RECONNECT" {
+				t.Fatalf("expected SSH retry, got %v", err)
+			}
+			after := readProgress()
+			if after.Installed != before.Installed || !after.UpdatedAt.After(before.UpdatedAt) {
+				t.Fatalf("SSH retry must surface evidence without confirming installation: %+v -> %+v", before, after)
+			}
+			var detail h.ProvisionBatchDetail
+			read(batchPath, &detail)
+			for _, target := range detail.Targets {
+				if target.TargetId == id {
+					if target.State != "installing" || target.FirstBootReportedAt == nil || target.DiscoveryTaskId != nil {
+						t.Fatalf("incorrect SSH waiting projection: %+v", target)
+					}
+					reportedAt = target.FirstBootReportedAt
+				}
+			}
+			if reportedAt == nil {
+				t.Fatal("waiting device missing from batch detail")
+			}
+			sshUnavailable = false
+		}
 		for retry := 0; retry < 2; retry++ {
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(encoded)))
 			req.SetPathValue("token", ticket.String())
@@ -65,8 +124,11 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 				t.Fatalf("first boot %d/%d: %v", i, retry, err)
 			}
 			var receipt h.ProvisionInstallTarget
-			if err := json.Unmarshal(w.Body.Bytes(), &receipt); err != nil || receipt.State != "installed" || receipt.DiscoveryTaskId == nil || receipt.FirstBootNicCount == nil || *receipt.FirstBootNicCount != 2 {
+			if err := json.Unmarshal(w.Body.Bytes(), &receipt); err != nil || receipt.State != "installed" || receipt.DiscoveryTaskId == nil || receipt.FirstBootNicCount == nil || *receipt.FirstBootNicCount != 2 || receipt.FirstBootReportedAt == nil {
 				t.Fatalf("invalid receipt: %s", w.Body.String())
+			}
+			if reportedAt != nil && !receipt.FirstBootReportedAt.Equal(*reportedAt) {
+				t.Fatal("SSH retry or replay changed the first report timestamp")
 			}
 			if collection != uuid.Nil && collection != *receipt.DiscoveryTaskId {
 				t.Fatal("same batch fragmented across duplicate flows")
@@ -74,8 +136,12 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 			collection = *receipt.DiscoveryTaskId
 		}
 	}
-	if verified != len(x.targets) {
+	if verified != len(x.targets)+1 {
 		t.Fatal("replayed SSH discovery")
+	}
+	pending := readProgress()
+	if pending.Installed != 2 || pending.Active != 2 {
+		t.Fatalf("batch must continue polling during automatic discovery: %+v", pending)
 	}
 	var runCount, memberCount int
 	if err := x.pool.QueryRow(x.ctx, `SELECT jsonb_array_length(j.payload->'baselines'),count(x.baseline_id) FROM kickoff.job j JOIN provision.baseline_run x ON x.result->>'collection_id'=j.job_id::text WHERE j.job_id=$1 GROUP BY j.job_id`, collection).Scan(&memberCount, &runCount); err != nil || runCount != 2 || memberCount != 2 {
@@ -87,6 +153,10 @@ func TestFirstBootQueuesAndBindsEveryHostInBatch(t *testing.T) {
 	}
 	if err := s.HandleBaselineCollection(x.ctx, job, func(json.RawMessage) error { return nil }); err != nil {
 		t.Fatal(err)
+	}
+	completed := readProgress()
+	if completed.Installed != 2 || completed.Active != 0 || !completed.UpdatedAt.After(pending.UpdatedAt) {
+		t.Fatalf("expected discovery completion to refresh and stop polling: %+v -> %+v", pending, completed)
 	}
 	if flows.submissions.Load() != 1 {
 		t.Fatal("expected one Flows submission")

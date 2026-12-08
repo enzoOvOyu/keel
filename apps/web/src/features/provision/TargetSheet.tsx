@@ -12,6 +12,7 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { isSimulation } from "./AlignmentModel";
+import { BootState, pxeStatus } from "./PxeBoot";
 import { State } from "./ExecutionShared";
 import type { Batch, S, Target, Words } from "./ExecutionShared";
 import {
@@ -36,6 +37,7 @@ export function TargetSheet({
   batch,
   cacheKey,
   w,
+  now,
   close,
   pinnedPlan,
 }: {
@@ -43,6 +45,7 @@ export function TargetSheet({
   batch: Batch;
   cacheKey: unknown[];
   w: Words;
+  now: number;
   close: () => void;
   pinnedPlan?: S["ProvisionPreflightTarget"];
 }) {
@@ -68,7 +71,11 @@ export function TargetSheet({
   )?.report;
   const problem =
     target.boot_preparation_message ??
-    (target.state === "failed" ? target.message : undefined);
+    target.discovery_message ??
+    (target.state === "failed" ||
+    (target.state === "installing" && target.first_boot_reported_at)
+      ? target.message
+      : undefined);
 
   return (
     <Sheet
@@ -90,7 +97,17 @@ export function TargetSheet({
                 {w("模拟", "Simulation")}
               </span>
             ) : (
-              <State w={w} value={target.state} />
+              <BootState
+                w={w}
+                status={pxeStatus(
+                  target,
+                  now,
+                  target.boot_method ?? plan?.boot_method,
+                  target.boot_mac ?? plan?.boot_mac,
+                  target.target_disk ?? plan?.target_disk,
+                  target.image_digest ?? plan?.image_digest,
+                )}
+              />
             )}
             {installed && (
               <Button asChild size="sm" variant="outline" className="ml-auto">
@@ -145,6 +162,11 @@ export function TargetSheet({
                     {target.discovery_message}
                   </span>
                 )}
+              </Field>
+            )}
+            {target.first_boot_reported_at && (
+              <Field name={w("首次首启回报", "First boot report received")}>
+                <DateValue value={target.first_boot_reported_at} />
               </Field>
             )}
             {target.first_boot_nic_count != null && (

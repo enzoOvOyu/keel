@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	h "keel/services/api/internal/platform/httpapi"
@@ -45,6 +46,7 @@ type Profile struct {
 }
 
 type InstallConfig struct {
+	FirstBootReportedAt *time.Time                    `json:"first_boot_reported_at,omitempty"`
 	FirstBootNICCount   *int                          `json:"first_boot_nic_count,omitempty"`
 	DiscoveryTask       *uuid.UUID                    `json:"discovery_task_id,omitempty"`
 	Bootstrap           *ubuntuBootstrap              `json:"bootstrap,omitempty"`

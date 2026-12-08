@@ -19939,6 +19939,11 @@ export interface components {
             /** Format: uuid */
             discovery_flow_id?: string;
             discovery_message?: string;
+            /**
+             * Format: date-time
+             * @description First validated report for this attempt. Presence does not imply SSH verification or completed discovery.
+             */
+            first_boot_reported_at?: string;
             first_boot_nic_count?: number;
             /** Format: uuid */
             discovery_task_id?: string;
@@ -19966,6 +19971,8 @@ export interface components {
             boot_preparation_state?: "queued" | "running" | "failed";
             boot_preparation_message?: string;
             profile_name?: string;
+            /** @description File name of the boot image frozen for this target. */
+            image_name?: string;
             /** @description CPU architecture of the exact boot image frozen for this target. */
             image_architecture?: string;
             image_digest?: string;
@@ -20010,6 +20017,7 @@ export interface components {
         ProvisionBatchProgress: {
             installed: number;
             failed: number;
+            /** @description Targets awaiting a live boot or running installation, boot preparation, or automatic discovery. */
             active: number;
             /** Format: date-time */
             updated_at: string;

@@ -27705,6 +27705,7 @@ type ProvisionBatchPage struct {
 
 // ProvisionBatchProgress defines model for ProvisionBatchProgress.
 type ProvisionBatchProgress struct {
+	// Active Targets awaiting a live boot or running installation, boot preparation, or automatic discovery.
 	Active    int       `json:"active"`
 	Failed    int       `json:"failed"`
 	Installed int       `json:"installed"`
@@ -28536,11 +28537,17 @@ type ProvisionInstallTarget struct {
 	DiscoveryTaskId   *openapi_types.UUID `json:"discovery_task_id,omitempty"`
 	DisplayName       string              `json:"display_name"`
 	FirstBootNicCount *int                `json:"first_boot_nic_count,omitempty"`
-	HostLinkCount     *int                `json:"host_link_count,omitempty"`
+
+	// FirstBootReportedAt First validated report for this attempt. Presence does not imply SSH verification or completed discovery.
+	FirstBootReportedAt *time.Time `json:"first_boot_reported_at,omitempty"`
+	HostLinkCount       *int       `json:"host_link_count,omitempty"`
 
 	// ImageArchitecture CPU architecture of the exact boot image frozen for this target.
 	ImageArchitecture *string `json:"image_architecture,omitempty"`
 	ImageDigest       *string `json:"image_digest,omitempty"`
+
+	// ImageName File name of the boot image frozen for this target.
+	ImageName *string `json:"image_name,omitempty"`
 
 	// InstalledAt Time the first successful OS boot report was accepted.
 	InstalledAt *time.Time `json:"installed_at,omitempty"`

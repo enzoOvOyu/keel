@@ -95441,6 +95441,11 @@
           "discovery_message": {
             "type": "string"
           },
+          "first_boot_reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "First validated report for this attempt. Presence does not imply SSH verification or completed discovery."
+          },
           "first_boot_nic_count": {
             "type": "integer",
             "minimum": 0
@@ -95510,6 +95515,10 @@
           },
           "profile_name": {
             "type": "string"
+          },
+          "image_name": {
+            "type": "string",
+            "description": "File name of the boot image frozen for this target."
           },
           "image_architecture": {
             "type": "string",
@@ -95630,7 +95639,8 @@
             "type": "integer"
           },
           "active": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Targets awaiting a live boot or running installation, boot preparation, or automatic discovery."
           },
           "updated_at": {
             "type": "string",

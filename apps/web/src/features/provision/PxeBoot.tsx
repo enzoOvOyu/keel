@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Cable, Copy, Download } from "lucide-react";
+import { Copy, Download } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
@@ -47,7 +47,24 @@ export const pxeStatusLabels = {
   preparation_failed: ["引导准备失败", "Boot preparation failed"],
   expired: ["引导许可已到期", "Boot authorization expired"],
   waiting: ["引导待现场启动", "Boot prepared, awaiting site start"],
-  installing: ["安装中", "Installing"],
+  installing: [
+    "安装中 · 尚未收到首启回报",
+    "Installing · no first-boot report yet",
+  ],
+  verifying_ssh: [
+    "首启已回报 · 待 SSH 核验",
+    "First boot reported · awaiting SSH verification",
+  ],
+  discovering: ["已安装 · 等待回采", "Installed · awaiting discovery"],
+  handoff_ready: [
+    "已回采 · 可进入系统实施",
+    "Discovery complete · ready for implementation",
+  ],
+  discovery_failed: ["已安装 · 回采失败", "Installed · discovery failed"],
+  discovery_mismatch: [
+    "已回采 · 待核对差异",
+    "Discovery complete · differences to review",
+  ],
   installed: ["已安装", "Installed"],
   failed: ["安装失败", "Installation failed"],
   cancelled: ["已撤销", "Withdrawn"],
@@ -66,6 +83,21 @@ export function pxeStatus(
   if (target.boot_preparation_state === "failed") return "preparation_failed";
   if (expiredBoot(target, now)) return "expired";
   if (target.state === "armed") return "waiting";
+  if (target.state === "installing" && target.first_boot_reported_at)
+    return "verifying_ssh";
+  if (target.state === "installed") {
+    switch (target.discovery_state) {
+      case "pending":
+        return "discovering";
+      case "passed":
+      case "recorded":
+        return "handoff_ready";
+      case "failed":
+        return "discovery_failed";
+      case "mismatch":
+        return "discovery_mismatch";
+    }
+  }
   if (target.state !== "prepared") return target.state;
   if (!method) return "unknown";
   if (!supportsNetworkBoot(method)) return "onsite";
@@ -85,9 +117,9 @@ export function BootState({
   return (
     <Badge
       variant={
-        status === "failed" || status === "preparation_failed"
+        ["failed", "preparation_failed", "discovery_failed"].includes(status)
           ? "destructive"
-          : status === "installed"
+          : status === "installed" || status === "handoff_ready"
             ? "secondary"
             : "outline"
       }
@@ -141,7 +173,10 @@ export function downloadBootReport(
       String(target.attempt),
       target.boot_expires_at ?? "",
       target.updated_at,
-      target.boot_preparation_message ?? target.message ?? "",
+      target.boot_preparation_message ??
+        target.discovery_message ??
+        target.message ??
+        "",
     ]),
   ];
   download(
@@ -164,11 +199,10 @@ export function PxeHandoff({
   w: Words;
   now: number;
 }) {
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState("");
   const handoff = useQuery({
     queryKey: [...cacheKey, "boot-handoff", batchID, activeCount],
-    enabled: open,
+    enabled: activeCount > 0,
     retry: false,
     gcTime: 0,
     queryFn: ({ signal }) =>
@@ -186,118 +220,88 @@ export function PxeHandoff({
     item.kea_reservation ? [item.kea_reservation] : [],
   );
   return (
-    <section className="rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4">
-        <div>
-          <h2 className="font-semibold">
-            {w("现场引导交接", "Site boot handoff")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "将 DHCP 预留应用到装机网络，从目标网口启动设备后在本批查看安装回报。",
-              "Apply the DHCP reservations on the installation network, boot each device from its selected port, then track its installer reports here.",
-            )}
-          </p>
-        </div>
+    <div className="space-y-3">
+      <ErrorNotice error={handoff.error} retry={() => handoff.refetch()} />
+      {handoff.isLoading && <Skeleton className="h-16" />}
+      {!items.length && (handoff.isSuccess || activeCount === 0) && (
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "当前没有有效的引导许可。选取就绪目标准备引导后再查看。",
+            "No active boot authorizations. Prepare boot for ready targets to view their handoff.",
+          )}
+        </p>
+      )}
+      {!!kea.length && (
         <Button
           variant="outline"
           size="sm"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={() =>
+            download(
+              JSON.stringify(kea, null, 2) + "\n",
+              "application/json",
+              "keel-pxe-kea-" + short(batchID) + ".json",
+            )
+          }
         >
-          <Cable />{" "}
-          {open
-            ? w("收起引导交接", "Hide boot handoff")
-            : w("查看引导交接", "View boot handoff")}
+          <Download /> {w("下载 Kea 预留数据", "Download Kea reservations")}
         </Button>
-      </div>
-      {open && (
-        <div className="space-y-3 border-t p-4">
-          <ErrorNotice error={handoff.error} retry={() => handoff.refetch()} />
-          {handoff.isPending && <Skeleton className="h-16" />}
-          {handoff.isSuccess && !items.length && (
-            <p className="text-sm text-muted-foreground">
-              {w(
-                "当前没有有效的引导许可。选取就绪目标准备引导后再查看。",
-                "No active boot authorizations. Prepare boot for ready targets to view their handoff.",
-              )}
-            </p>
-          )}
-          {!!kea.length && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                download(
-                  JSON.stringify(kea, null, 2) + "\n",
-                  "application/json",
-                  "keel-pxe-kea-" + short(batchID) + ".json",
-                )
-              }
-            >
-              <Download /> {w("下载 Kea 预留数据", "Download Kea reservations")}
-            </Button>
-          )}
-          {!!items.length && kea.length < items.length && (
-            <p className="text-xs text-muted-foreground">
-              {w(
-                "无 Kea 子网的设备使用现场 DHCP 配置中的启动地址。",
-                "Use the boot address in site DHCP for devices without a Kea subnet.",
-              )}
-            </p>
-          )}
-          {!!items.length && (
-            <ul className="max-h-80 divide-y overflow-auto rounded-md border">
-              {items.map(({ target, boot_url, expires_at }) => (
-                <li key={target.target_id} className="space-y-1 p-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <strong>{target.display_name}</strong>
-                    <span className="text-xs text-muted-foreground">
-                      {w("到期", "Expires")} · <DateValue value={expires_at} />
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <code className="min-w-0 flex-1 select-all break-all text-xs">
-                      {boot_url}
-                    </code>
-                    {navigator.clipboard && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        title={w("复制地址", "Copy address")}
-                        aria-label={w(
-                          `复制 ${target.display_name} 的引导地址`,
-                          `Copy boot address for ${target.display_name}`,
-                        )}
-                        onClick={() => {
-                          void navigator.clipboard.writeText(boot_url).then(
-                            () =>
-                              setCopied(
-                                w("已复制引导地址", "Boot address copied"),
-                              ),
-                            () =>
-                              setCopied(
-                                w(
-                                  "可直接选中地址复制",
-                                  "Select and copy the boot address",
-                                ),
-                              ),
-                          );
-                        }}
-                      >
-                        <Copy />
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p role="status" className="text-xs text-muted-foreground">
-            {copied}
-          </p>
-        </div>
       )}
-    </section>
+      {!!items.length && kea.length < items.length && (
+        <p className="text-xs text-muted-foreground">
+          {w(
+            "无 Kea 子网的设备使用现场 DHCP 配置中的启动地址。",
+            "Use the boot address in site DHCP for devices without a Kea subnet.",
+          )}
+        </p>
+      )}
+      {!!items.length && (
+        <ul className="max-h-80 divide-y overflow-auto rounded-md border">
+          {items.map(({ target, boot_url, expires_at }) => (
+            <li key={target.target_id} className="space-y-1 p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <strong>{target.display_name}</strong>
+                <span className="text-xs text-muted-foreground">
+                  {w("到期", "Expires")} · <DateValue value={expires_at} />
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 select-all break-all text-xs">
+                  {boot_url}
+                </code>
+                {navigator.clipboard && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title={w("复制地址", "Copy address")}
+                    aria-label={w(
+                      `复制 ${target.display_name} 的引导地址`,
+                      `Copy boot address for ${target.display_name}`,
+                    )}
+                    onClick={() => {
+                      void navigator.clipboard.writeText(boot_url).then(
+                        () =>
+                          setCopied(w("已复制引导地址", "Boot address copied")),
+                        () =>
+                          setCopied(
+                            w(
+                              "可直接选中地址复制",
+                              "Select and copy the boot address",
+                            ),
+                          ),
+                      );
+                    }}
+                  >
+                    <Copy />
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className="text-xs text-muted-foreground">
+        {copied}
+      </p>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PxePlanningTargets } from "./PxePlanningTargets";
 import { PxeConsole, ImageLibrary } from "./PxeConsole";
 import { BatchTargets } from "./BatchCreator";
@@ -117,14 +118,15 @@ function ProjectWorkspace(scope: ProjectScope) {
   const tab =
     view === "images"
       ? "images"
-      : view === "batches" ||
-          (!view &&
-            params.has("batch_id") &&
-            !params.has("prepare") &&
-            !creating)
-        ? "batches"
-        : "targets";
-  const activePage = page === "pxe" && tab === "targets";
+      : !creating &&
+          (view === "targets" ||
+            params.has("prepare") ||
+            params.has("input") ||
+            params.has("release_id"))
+        ? "targets"
+        : "batches";
+  const activePage =
+    page === "pxe" && (creating || tab === "targets") && tab !== "images";
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
@@ -274,16 +276,25 @@ function ProjectWorkspace(scope: ProjectScope) {
         />
       </PxeConsole>
     );
-  if (tab === "batches")
+  if (tab === "batches" && !creating)
     return (
       <PxeConsole tab={tab}>
         <PxeWorkspace scope={scope} cacheKey={key} />
       </PxeConsole>
     );
+  const renderInput = (content: ReactNode) => (
+    <PxeConsole tab={tab}>
+      {creating ? (
+        <PxeWorkspace scope={scope} cacheKey={key} creation={content} />
+      ) : (
+        content
+      )}
+    </PxeConsole>
+  );
   const error =
     workspace.error || releases.error || singleRelease.error || scenario.error;
   if (error)
-    return (
+    return renderInput(
       <ErrorNotice
         error={error}
         retry={() => {
@@ -292,7 +303,7 @@ function ProjectWorkspace(scope: ProjectScope) {
           if (singleRelease.error) void singleRelease.refetch();
           if (scenario.error) void scenario.refetch();
         }}
-      />
+      />,
     );
   if (
     workspace.isPending ||
@@ -300,7 +311,7 @@ function ProjectWorkspace(scope: ProjectScope) {
     (scenario.isEnabled && scenario.isPending) ||
     (singleRelease.isEnabled && singleRelease.isPending)
   ) {
-    return <Skeleton className="h-72" />;
+    return renderInput(<Skeleton className="h-72" />);
   }
   const manifest =
     workspace.data?.selected_manifest ??
@@ -325,8 +336,26 @@ function ProjectWorkspace(scope: ProjectScope) {
     "/provision/pxe?" +
     new URLSearchParams({
       ...(scope.deployment && { deployment_id: scope.deployment }),
+      ...(params.get("batch_id") && { batch_id: params.get("batch_id")! }),
       ...values,
     });
+  if (creating && !binding && !editing) {
+    return renderInput(
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "当前没有可用于创建批次的装机输入。先在装机输入中核对目标和配置，再发布。",
+            "There is no published input for this batch. Review the target devices and configuration in Installation inputs, then publish.",
+          )}
+        </p>
+        <Button size="sm" asChild>
+          <Link to={queryFor({ view: "targets" })}>
+            {w("查看装机输入", "View installation inputs")}
+          </Link>
+        </Button>
+      </div>,
+    );
+  }
   if (!explicitManifest) {
     const released =
       binding &&
@@ -334,45 +363,130 @@ function ProjectWorkspace(scope: ProjectScope) {
         !handoff ||
         (binding.release_id === scenario.data?.current_release_id &&
           binding.cmdb_revision_id === handoff.cmdb_revision_id));
-    return (
-      <PxeConsole tab="targets">
+    if (
+      !creating &&
+      !editing &&
+      released &&
+      scope.permissions.includes("provision.execute")
+    ) {
+      return renderInput(
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div>
+            <h2 className="font-semibold">
+              {w("已发布的装机输入", "Published installation input")}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              <code title={binding.release_id}>
+                {binding.release_id.slice(0, 8)}
+              </code>
+              {" · "}
+              {w("固定 CMDB 版本", "Pinned CMDB revision")}{" "}
+              <code title={binding.cmdb_revision_id}>
+                {binding.cmdb_revision_id.slice(0, 8)}
+              </code>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {scope.permissions.includes("kickoff.scenario.read") && (
+              <Button size="sm" variant="outline" asChild>
+                <Link
+                  to={queryFor({
+                    prepare: "1",
+                    release_id: binding.release_id,
+                  })}
+                >
+                  {w("查看装机清单", "View installation manifest")}
+                </Link>
+              </Button>
+            )}
+            {scope.permissions.includes("kickoff.scenario.prepare") && (
+              <Button size="sm" variant="outline" asChild>
+                <Link to={queryFor({ view: "targets", input: "1" })}>
+                  {w("编辑装机输入", "Edit installation inputs")}
+                </Link>
+              </Button>
+            )}
+            <Button size="sm" asChild>
+              <Link
+                to={queryFor({
+                  view: "batches",
+                  new: "1",
+                  release_id: binding.release_id,
+                })}
+              >
+                {w("创建装机批次", "Create installation batch")}
+              </Link>
+            </Button>
+          </div>
+        </section>,
+      );
+    }
+    const inputs = fallback ? [fallback, ...available] : available;
+    return renderInput(
+      <div className="space-y-4">
+        {creating && released && inputs.length > 0 && (
+          <div className="flex flex-wrap items-end gap-2">
+            <label
+              className="grid gap-1 text-sm font-medium"
+              htmlFor="pxe-release"
+            >
+              {w("已发布的装机输入", "Published installation input")}
+              <select
+                id="pxe-release"
+                className="h-9 rounded-md border bg-background px-3 text-sm focus-visible:outline-ring"
+                value={binding.release_id}
+                onChange={(event) => {
+                  const id = event.target.value;
+                  setParams(
+                    (old) => {
+                      const next = new URLSearchParams(old);
+                      next.set("release_id", id);
+                      return next;
+                    },
+                    { replace: true },
+                  );
+                }}
+              >
+                {inputs.map((source) => (
+                  <option key={source.release_id} value={source.release_id}>
+                    {source.release_id.slice(-8)} ·{" "}
+                    {new Date(source.created_at).toLocaleString(i18n.language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {releases.hasNextPage && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={releases.isFetchingNextPage}
+                onClick={() => void releases.fetchNextPage()}
+              >
+                {w("加载更多装机输入", "Load more installation inputs")}
+              </Button>
+            )}
+          </div>
+        )}
         {!editing &&
         released &&
         scope.permissions.includes("provision.execute") ? (
-          <section className="rounded-xl border bg-card p-4">
+          <section className="space-y-3">
             <header className="mb-4 flex flex-wrap items-center justify-between border-b pb-3">
               <h2 className="font-semibold">
                 {w("本期装机目标", "Installation targets")}
               </h2>
               {scope.permissions.includes("kickoff.scenario.read") && (
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="ghost" asChild>
-                    <Link
-                      to={queryFor({
-                        prepare: "1",
-                        release_id: binding.release_id,
-                      })}
-                    >
-                      {w("查看装机清单", "View installation manifest")}
-                    </Link>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSelection(undefined);
-                      setParams(
-                        new URLSearchParams(
-                          queryFor({ view: "targets", input: "1" }).split(
-                            "?",
-                          )[1],
-                        ),
-                      );
-                    }}
+                <Button size="sm" variant="ghost" asChild>
+                  <Link
+                    to={queryFor({
+                      prepare: "1",
+                      return_to: "create",
+                      release_id: binding.release_id,
+                    })}
                   >
-                    {w("编辑装机输入", "Edit installation inputs")}
-                  </Button>
-                </div>
+                    {w("查看装机清单", "View installation manifest")}
+                  </Link>
+                </Button>
               )}
             </header>
             <BatchTargets
@@ -397,6 +511,7 @@ function ProjectWorkspace(scope: ProjectScope) {
               }
               preparationHref={queryFor({
                 prepare: "1",
+                return_to: "create",
                 release_id: binding.release_id,
               })}
               complete={(id) =>
@@ -436,11 +551,15 @@ function ProjectWorkspace(scope: ProjectScope) {
             }
           />
         )}
-      </PxeConsole>
+      </div>,
     );
   }
   const returnQuery = new URLSearchParams(params);
   returnQuery.delete("prepare");
+  if (returnQuery.get("return_to") === "create") {
+    returnQuery.delete("return_to");
+    returnQuery.set("new", "1");
+  }
   const returnHref =
     "/provision/pxe" + (returnQuery.size ? "?" + returnQuery : "");
   return (

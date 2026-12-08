@@ -25,14 +25,14 @@ export function PxeConsole({
   const [params] = useSearchParams();
   const tabs = [
     {
-      id: "targets",
-      label: zh ? "装机目标" : "Installation targets",
-      icon: Server,
-    },
-    {
       id: "batches",
       label: zh ? "装机批次" : "Installation batches",
       icon: Layers3,
+    },
+    {
+      id: "targets",
+      label: zh ? "装机输入" : "Installation inputs",
+      icon: Server,
     },
     {
       id: "images",
@@ -52,8 +52,16 @@ export function PxeConsole({
         >
           {tabs.map((item) => {
             const q = new URLSearchParams({ view: item.id });
-            if (params.get("deployment_id"))
-              q.set("deployment_id", params.get("deployment_id")!);
+            for (const key of [
+              "deployment_id",
+              "batch_id",
+              "q",
+              "state",
+              "page",
+            ]) {
+              const value = params.get(key);
+              if (value) q.set(key, value);
+            }
             return (
               <Link
                 key={item.id}

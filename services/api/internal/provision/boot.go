@@ -270,7 +270,7 @@ func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UU
 		bootID := uuid.New()
 		expiry := now.Add(bootLifetime)
 		iam.Audit(r, nil, map[string]any{"target_id": id, "attempt": row.Target.Attempt + 1})
-		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL,boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
+		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL,config=config-'first_boot_reported_at'-'first_boot_nic_count'-'discovery_task_id',boot_prepare_job_id=NULL,boot_prepare_message=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
 		if err != nil {
 			var pg *pgconn.PgError
 			if errors.As(err, &pg) && pg.ConstraintName == "provision_one_live_boot_mac" {
@@ -285,6 +285,7 @@ func (s *Service) armInstallTarget(r *http.Request, p *iam.Principal, id uuid.UU
 		row.Target.BootMac = &mac
 		row.Target.UpdatedAt = now
 		row.Target.Message = nil
+		row.Target.FirstBootReportedAt = nil
 		return nil
 	})
 	if err != nil {
@@ -417,6 +418,7 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 	}
 	in.BootMac = mac
 	var address *string
+	var reportedAt time.Time
 	if in.Stage == "installed" {
 		ip, parseErr := netip.ParseAddr(value(in.ManagementIp))
 		if parseErr != nil || !ip.IsGlobalUnicast() || ip.Zone() != "" || value(in.SerialNumber) == "" || value(in.OsVersion) == "" || value(in.KernelVersion) == "" {
@@ -425,6 +427,7 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		normalized := ip.Unmap().String()
 		in.ManagementIp = &normalized
 		address = &normalized
+		reportedAt = time.Now().UTC().Truncate(time.Microsecond)
 	}
 	if in.Stage == "installed" {
 		initial, e := s.bootToken(r, s.IAM.Pool, true)
@@ -440,7 +443,9 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 			}
 			if e = s.VerifyProvisionLogin(r.Context(), b.Project, b.Access.CredentialRef, b.Access.Username, *address, *in.SshHostKey, *in.SerialNumber); e != nil {
 				message := "首启已回报，等待通过管理地址 " + *address + " 验证 SSH 登录与设备序列号"
-				_, err = s.IAM.Pool.Exec(r.Context(), "UPDATE provision.install_target SET message=$2 WHERE target_id=$1 AND boot_id=$3 AND state='installing'", initial.Target.TargetId, message, initial.BootID)
+				_, err = s.IAM.Pool.Exec(r.Context(), `UPDATE provision.install_target SET message=$2,updated_at=now(),
+     config=config || jsonb_build_object('first_boot_reported_at',coalesce((config->>'first_boot_reported_at')::timestamptz,$4::timestamptz))
+     WHERE target_id=$1 AND boot_id=$3 AND state='installing' AND (message IS DISTINCT FROM $2 OR NOT (config ? 'first_boot_reported_at'))`, initial.Target.TargetId, message, initial.BootID, reportedAt)
 				if err != nil {
 					return err
 				}
@@ -505,6 +510,9 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	if in.Stage == "installed" {
+		if row.Target.FirstBootReportedAt == nil {
+			row.Target.FirstBootReportedAt = &reportedAt
+		}
 		if in.Interfaces != nil {
 			count := len(*in.Interfaces)
 			row.Target.FirstBootNicCount = &count
@@ -517,8 +525,8 @@ func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error 
 			row.Target.DiscoveryTaskId = &job
 		}
 		if _, e := tx.Exec(ctx, `UPDATE provision.install_target SET config=config || jsonb_strip_nulls(jsonb_build_object(
-            'first_boot_nic_count',$2::integer,'discovery_task_id',$3::uuid)) WHERE target_id=$1`,
-			row.Target.TargetId, row.Target.FirstBootNicCount, row.Target.DiscoveryTaskId); e != nil {
+            'first_boot_nic_count',$2::integer,'discovery_task_id',$3::uuid,'first_boot_reported_at',$4::timestamptz)) WHERE target_id=$1`,
+			row.Target.TargetId, row.Target.FirstBootNicCount, row.Target.DiscoveryTaskId, row.Target.FirstBootReportedAt); e != nil {
 			return e
 		}
 	}

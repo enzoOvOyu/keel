@@ -231,6 +231,9 @@ export function BatchTargets({
       );
     },
 
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: [...cacheKey, "batches"] });
+    },
     onSettled: () => {
       void cache.invalidateQueries({ queryKey: [...cacheKey, "workspace"] });
       void cache.invalidateQueries({ queryKey: preflightKey });

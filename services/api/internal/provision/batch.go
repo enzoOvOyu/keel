@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -379,6 +380,12 @@ func (s *Service) listBatches(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+const pxeDiscoveryJoins = `
+ LEFT JOIN kickoff.job dj ON dj.job_id=(t.config->>'discovery_task_id')::uuid
+ LEFT JOIN LATERAL (SELECT x.result,x.collected_at FROM provision.baseline_run x
+  WHERE x.target_id=t.target_id AND x.result->>'collection_id'=t.config->>'discovery_task_id'
+  ORDER BY x.created_at DESC,x.baseline_id DESC LIMIT 1) discovery ON true`
+
 func (s *Service) batchProgress(w http.ResponseWriter, r *http.Request) error {
 	p, err := s.scope(r, "provision.read")
 	if err != nil {
@@ -391,8 +398,9 @@ func (s *Service) batchProgress(w http.ResponseWriter, r *http.Request) error {
 	var out h.ProvisionBatchProgress
 	err = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*) FILTER(WHERE t.state='installed'),
  count(*) FILTER(WHERE t.state='failed' OR t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled')),
- count(*) FILTER(WHERE t.state='installing' OR (t.state='armed' AND t.expires_at>now()) OR j.status IN ('queued','running')),
- max(greatest(t.updated_at,j.updated_at))`+targetJoins+` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id WHERE `+scopedManifest+` AND b.batch_id=$4 GROUP BY b.batch_id`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&out.Installed, &out.Failed, &out.Active, &out.UpdatedAt)
+ count(*) FILTER(WHERE t.state='installing' OR (t.state='armed' AND t.expires_at>now()) OR j.status IN ('queued','running')
+  OR (discovery.result->>'state'='pending' AND dj.status IN ('queued','running'))),
+ max(greatest(t.updated_at,j.updated_at,dj.updated_at,discovery.collected_at))`+targetJoins+` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id`+pxeDiscoveryJoins+` WHERE `+scopedManifest+` AND b.batch_id=$4 GROUP BY b.batch_id`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&out.Installed, &out.Failed, &out.Active, &out.UpdatedAt)
 	if err != nil {
 		return visibleRowError(err)
 	}
@@ -416,13 +424,15 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id,
 		v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),nullif(v.attributes#>>'{reviewed_import,device_role}',''),nullif(v.attributes#>>'{reviewed_import,engineering,device.role}','')),v.parent_asset_id,v.assembly_template_path,model.model_name,
 		t.expires_at,coalesce(t.expected_serial,t.installed_serial),(t.config-'host_links') || jsonb_build_object('alignment_plan',(t.config->'alignment_plan')-'host_links'),coalesce(jsonb_array_length(nullif(coalesce(t.config#>'{alignment_plan,host_links}',t.config->'host_links'),'null'::jsonb)),0),
-		t.installed_at,t.installed_serial,host(t.report_address),discovery.result->>'state',(discovery.result->>'flow_batch_id')::uuid,discovery.result->>'message',
+		t.installed_at,t.installed_serial,host(t.report_address),CASE WHEN discovery.result->>'state'='pending' AND dj.status IN ('failed','cancelled') THEN 'failed'
+   ELSE discovery.result->>'state' END,(discovery.result->>'flow_batch_id')::uuid,
+  coalesce(discovery.result->>'message',CASE WHEN discovery.result->>'state'='pending' AND dj.status IN ('failed','cancelled') THEN 'Automatic discovery did not finish.' END),
 		CASE WHEN t.boot_prepare_message IS NOT NULL OR j.status IN ('failed','cancelled') THEN 'failed'
 		 WHEN j.status IN ('queued','running') THEN j.status END,
 		coalesce(t.boot_prepare_message,CASE WHEN j.status IN ('failed','cancelled') THEN 'Boot preparation did not finish. Retry preparation.' END)`+targetJoins+
 		` LEFT JOIN kickoff.job j ON j.job_id=t.boot_prepare_job_id`+
+		pxeDiscoveryJoins+
 		` LEFT JOIN LATERAL(SELECT result FROM provision.baseline_run WHERE target_id=t.target_id AND `+currentAlignmentRun+` ORDER BY created_at DESC,baseline_id DESC LIMIT 1) last ON true
-		 LEFT JOIN LATERAL (SELECT x.result FROM provision.baseline_run x WHERE x.target_id=t.target_id AND x.result->>'collection_id'=t.config->>'discovery_task_id' ORDER BY x.created_at DESC LIMIT 1) discovery ON true
 		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
 		 LEFT JOIN cmdb.revision_member rm ON rm.tenant_id=m.tenant_id AND rm.revision_id=m.cmdb_revision_id AND rm.section='assets' AND rm.object_id=t.asset_id
 		 LEFT JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
@@ -450,6 +460,7 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 			&item.BootPreparationState, &item.BootPreparationMessage)...); err != nil {
 			return err
 		}
+		item.FirstBootReportedAt = config.FirstBootReportedAt
 		item.FirstBootNicCount, item.DiscoveryTaskId = config.FirstBootNICCount, config.DiscoveryTask
 		if config.Bootstrap != nil {
 			item.SshAccess = &config.Bootstrap.Access
@@ -466,6 +477,9 @@ func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
 			item.ApprovedSettings = &config.ApprovedSettings
 		}
 
+		if profile.ImageSource != "" {
+			item.ImageName = nonempty(filepath.Base(profile.ImageSource))
+		}
 		item.ImageArchitecture = nonempty(profile.Architecture)
 		item.ProfileName, item.ImageDigest = nonempty(profile.Name), nonempty(profile.ImageDigest)
 		item.TargetDisk, item.BootMethod, item.BootNetwork = nonempty(profile.TargetDisk), nonempty(profile.BootMethod), nonempty(profile.BootNetwork)
@@ -539,6 +553,7 @@ func scanTarget(row pgx.Row) (out targetRecord, err error) {
 	err = row.Scan(targetDest(&out.Target, &raw, &out.ExpectedSerial, &out.BootID, &out.Expires, &out.ArmKey, &out.ArmHash, &out.ReportAddress, &out.InstalledSerial, &out.PreparationJob)...)
 	if err == nil {
 		err = json.Unmarshal(raw, &out.Config)
+		out.Target.FirstBootReportedAt = out.Config.FirstBootReportedAt
 	}
 	return out, visibleRowError(err)
 }

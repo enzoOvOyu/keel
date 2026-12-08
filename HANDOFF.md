@@ -175,6 +175,8 @@
 
 ## Provision
 
+- **PXE 装机工作台 · Provision 0.24.0。** 默认按批次打开并保留 URL 中的批次和阶段筛选。工作台用一张设备表跟踪装机，在侧栏完成批次创建、设备回报查看和 DHCP 引导交接。选历史装机输入时以该发布与 CMDB Revision 创建批次。首启报文通过身份检查后记录首次回报时间，SSH 登录未通过时仍处于安装流程；自动回采在安装确认后继续刷新批次。隔离库回归覆盖 SSH 待核验、重放和回采收敛，桌面浏览器使用隔离 API 数据走查批次切换、筛选、交接和新建回到批次。实际 DHCP、写盘和现场启动待实机验收。 [Provision API](contracts/openapi/provision.yaml) · [首启回归](services/api/internal/provision/first_boot_discovery_test.go)
+
 - 本地 13 项目模拟验收中，10 个有效交接项目的全部 981 个 CI 已完成 Provision，32 份 Installed Revision 与固定规划成员逐项对账。B300 两台存储节点通过四阶段模拟实施和工程事实登记。修复首次确认方案的跳转竞争及 Flows 大脚本环境变量长度超限。大规模 B300、GB200、GB300 仍需完成新版规划入库并重发交接。[逐项目验收](docs/qa/provision-alignment/cohort-simulation-2026-12-02.md)
 
 - **服务器实施工作台 · Provision 0.23.0。** PXE 消费本批冻结的镜像、安装盘、启动口和带内管理接入。Ubuntu 自动安装将项目 SSH 公钥与管理网络写入目标系统，首启回报管理地址、序列号、内核和物理网卡。Keel 实际登录后确认装机，并将同批就绪的主机合并派给 Flows 做只读回采。现场脚本可通过启动清单取得同一公钥、管理 Netplan 和网卡探针。PXE 目标详情显示首启口数与回采状态。[PXE 首启和回采](services/api/internal/provision/first_boot_discovery.go) · [Provision API](contracts/openapi/provision.yaml)
