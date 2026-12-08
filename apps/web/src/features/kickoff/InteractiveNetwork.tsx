@@ -181,7 +181,65 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
+export type NetworkPlanningAction = {
+  onGenerate: () => void;
+  onReview?: () => void;
+  canGenerate: boolean;
+  pending: boolean;
+  blockedBy?: "room" | "power" | "devices";
+};
+
 export function NetworkPlanningInputs({
+  action,
+  ...props
+}: Parameters<typeof NetworkPlanningOverrides>[0] & { action: NetworkPlanningAction }) {
+  const w = useWords();
+  const [editing, setEditing] = useState(props.focus?.focus === "network" || props.focus?.focus === "cabling" ||
+    (props.focus?.focus === "site" && /^(network_requirements|storage_groups|external_links)/.test(props.focus.subject ?? "")));
+  const messages = {
+    room: w("请先应用本期机房布局。", "Apply the room layout first."),
+    power: w("请在机房电力登记各柜可用功率。", "Set the available power for each rack."),
+    devices: w("请先应用设备 BOM 或录入设备。", "Apply a device BOM or add devices first."),
+  };
+  return (
+    <div id={editing ? undefined : "interactive-network"} tabIndex={editing ? undefined : -1} className="scroll-mt-20 space-y-3">
+      <section className="rounded-xl border bg-card">
+        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Network className="size-5 text-primary" aria-hidden="true" />
+              {w("网络连接方案", "Network designs")}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {action.blockedBy ? messages[action.blockedBy]
+                : w("按本期机房、设备与物料生成计算、带内、存储和带外网络。", "Generate compute, in-band, storage and out-of-band designs from this project's layout, equipment and materials.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" variant="ghost" aria-expanded={!!editing}
+              onClick={() => setEditing(current => !current)}>
+              {editing ? w("收起网络约束", "Hide network constraints") : w("调整网络约束", "Adjust network constraints")}
+            </Button>
+            {action.onReview && <Button type="button" size="sm" onClick={action.onReview}>
+              {w("查看本期候选", "Review project designs")}
+            </Button>}
+            <Button type="button" size="sm" variant={action.onReview ? "outline" : "default"}
+              disabled={!action.canGenerate} onClick={action.onGenerate}>
+              {action.pending ? w("正在核查工程输入", "Checking engineering inputs") : action.onReview
+                ? w("重新生成", "Regenerate") : w("生成网络方案", "Generate network designs")}
+            </Button>
+          </div>
+        </div>
+      </section>
+      {editing ? <NetworkPlanningOverrides {...props} /> : <>
+        <EngineeringConstraints value={props.value} effectiveSolution={props.effectiveSolution} change={props.change} disabled={props.disabled} w={w} />
+        <CustomerPlanningNotes value={props.value} change={props.change} disabled={props.disabled} showPrior={props.focus?.focus === "customer-notes"} w={w} />
+      </>}
+    </div>
+  );
+}
+
+function NetworkPlanningOverrides({
   value,
   references,
   effectiveSolution,

@@ -401,6 +401,13 @@ function InteractiveProject() {
       void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
+  const generateFromInput = () => {
+    if (id && selected && !draft && savedInput === selected.input) {
+      openGeneration(id, selected.input_version ?? 1, selected.proposal_revision ?? 0, !!selected.proposal);
+      return;
+    }
+    save.mutate();
+  };
   const advanceInput = () => {
     if (
       !canAdvanceInput ||
@@ -413,19 +420,10 @@ function InteractiveProject() {
     )
       return;
     if (!demandChecked) {
-      demandCheck.mutate(input);
+      demandCheck.mutate(input, { onSuccess: generateFromInput });
       return;
     }
-    if (
-      id &&
-      selected &&
-      !draft &&
-      savedInput === selected.input
-    ) {
-      openGeneration(id, selected.input_version ?? 1, selected.proposal_revision ?? 0, !!selected.proposal);
-      return;
-    }
-    save.mutate();
+    generateFromInput();
   };
   const savedInputReviewed =
     reviewedInput.current?.plan === id &&
@@ -526,6 +524,15 @@ function InteractiveProject() {
     next.set("plan", latestPlanId);
     setParams(next, { replace: true });
   }, [id, fresh, save.isPending, latestPlanId, params, setParams]);
+  useEffect(() => {
+    if (step !== "generate" || !generation || params.get("generation") !== generation ||
+        run.data?.state !== "succeeded" || run.data.generation_id !== generation) return;
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (next.get("step") === "generate" && next.get("generation") === generation) next.set("step", "review");
+      return next;
+    }, { replace: true });
+  }, [generation, params, run.data?.generation_id, run.data?.state, setParams, step]);
   return (
     <KickoffLayout title={tr("title")} description={tr("description")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -628,6 +635,7 @@ function InteractiveProject() {
           plan.error ||
           run.error ||
           save.error ||
+          demandCheck.error ||
           generate.error ||
           stage.error
         }
@@ -770,54 +778,19 @@ function InteractiveProject() {
             onChange={setDraft}
             roomLayoutPending={roomLayoutPending}
             setRoomLayoutPending={setRoomLayoutPending}
-            disabled={!canWrite || busy(run.data)}
+            disabled={!canWrite || busy(run.data) || demandCheck.isPending || save.isPending}
+            networkAction={{
+              onGenerate: advanceInput,
+              onReview: !draft && run.data?.state === "succeeded" && run.data.input_version === selected?.input_version
+                ? () => action({ step: "review", generation: run.data?.generation_id })
+                : undefined,
+              canGenerate: canAdvanceInput && !save.isPending,
+              pending: demandCheck.isPending || save.isPending,
+              blockedBy: roomLayoutPending || !input.resources.length ? "room"
+                : input.resources.some(r => !r.available_power_w || r.available_power_w <= 0) ? "power"
+                  : !input.device_groups.length ? "devices" : undefined,
+            }}
           />
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-5">
-            {roomLayoutPending && (
-              <a
-                href="#interactive-room-resources"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                {t("roomLayout.outOfSync")}
-              </a>
-            )}
-            {input.resources.some(
-              (r) => !r.available_power_w || r.available_power_w <= 0,
-            ) && (
-              <p className="text-sm text-destructive">
-                {i18n.language.startsWith("zh")
-                  ? "请在机房资源的电力信息中填写各柜可用功率上限。"
-                  : "Enter each rack's available power limit under room power information."}
-              </p>
-            )}
-
-            {demandChecked && (
-              <a
-                href="#interactive-device-demand-check"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                {i18n.language.startsWith("zh")
-                  ? "查看设备需求核查"
-                  : "View device demand review"}
-              </a>
-            )}
-            <Button
-              disabled={!canAdvanceInput || save.isPending}
-              onClick={advanceInput}
-            >
-              {(save.isPending || demandCheck.isPending) && (
-                <Loader2 className="size-4 animate-spin" />
-              )}
-              {demandChecked
-                ? i18n.language.startsWith("zh")
-                  ? "确认并进入规划生成"
-                  : "Confirm and open plan generation"
-                : i18n.language.startsWith("zh")
-                  ? "核查并继续"
-                  : "Review and continue"}
-              <ArrowRight className="size-4" />
-            </Button>
-          </div>
         </>
       ) : step === "generate" ? (
         <section className="rounded-xl border bg-card p-6">

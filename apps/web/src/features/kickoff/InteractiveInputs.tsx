@@ -77,7 +77,7 @@ import {
   syncRoomPowerMembership,
   updateRoomPowerGroups,
 } from "./RoomPowerSettings";
-import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
+import { NetworkPlanningInputs, type NetworkPlanningAction, hasStorageDemand } from "./InteractiveNetwork";
 import { reconcileNetworkScopes, storageMode } from "./network-demand";
 import {
   inputAction,
@@ -174,6 +174,7 @@ export function PlanningInputs({
   onChange,
   roomLayoutPending,
   setRoomLayoutPending,
+  networkAction,
   disabled,
 }: {
   value: PlanningInput;
@@ -190,6 +191,7 @@ export function PlanningInputs({
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
   setRoomLayoutPending: (pending: boolean) => void;
+  networkAction: NetworkPlanningAction;
   disabled: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -1802,6 +1804,7 @@ export function PlanningInputs({
           </Tabs>
         </section>
         <NetworkPlanningInputs
+          action={networkAction}
           value={value}
           references={references}
           effectiveSolution={effectiveSolution}

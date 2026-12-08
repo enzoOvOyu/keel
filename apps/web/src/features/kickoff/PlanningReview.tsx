@@ -57,6 +57,7 @@ import {
   type PlanningRun,
 } from "./planning-review-data";
 import { ComputeWiringChoice, solutionTitle } from "./ComputeAccessComparison";
+import { PlanningNetworkCanvas } from "./PlanningNetworkCanvas";
 import { PlanningSummary } from "./PlanningSummary";
 import { PlanningNamingRule } from "./PlanningNamingRule";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
@@ -150,6 +151,8 @@ export function PlanningReview({
     setParams(
       (old) => {
         const next = new URLSearchParams(old);
+        next.set("generation", generation.generation_id);
+        if (selectedSolution) next.set("solution", selectedSolution);
         for (const [k, v] of Object.entries(changes)) {
           if (v) next.set(k, v);
           else next.delete(k);
@@ -172,7 +175,7 @@ export function PlanningReview({
   const solution = generation.solutions.find(
     (s) => s.solution_key === selectedSolution,
   );
-  const [referenceChoice, setReferenceChoice] = useState<Record<string, string>>({});
+  const [showReference, setShowReference] = useState(false);
   const referenceLaneCount = solution?.reference_connection_count ?? 0;
   const pendingReferenceWiring = referenceLaneCount > 0 || (solution?.compute_reference_choices ?? []).some(group => {
     const architecture = solution?.effective_network_requirements?.find(
@@ -631,49 +634,37 @@ export function PlanningReview({
           </div>
           <PlanningNamingRule w={w} />
         </div>
-        {choices.length > 1 && (
-          <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
-            onChoose={(key) => url({
-              generation: generation.generation_id, solution: key, review_q: "",
-              review_device_group: "", review_group: "", review_plane: "", review_placement_group: "", rack: "", review_room: "",
-            })} w={w} />
-        )}
-        <PlanningSummary
-          solution={solution}
-          groups={matched.length ? matched : (inputGroups ?? [])}
-          w={w}
-        />
-        {solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
-          const applied = solution?.effective_network_requirements?.find(
+        {solution && <div className="grid border-t xl:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
+          <div className="border-b bg-card xl:border-b-0 xl:border-r">
+            <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
+              onChoose={(key) => url({
+                generation: generation.generation_id, solution: key, review_q: "",
+                review_device_group: "", review_group: "", review_plane: "", review_placement_group: "", rack: "", review_room: "",
+              })} w={w} />
+            {!!solution.compute_reference_choices?.length && <Button type="button" size="sm" variant="ghost" className="mb-3 ml-4"
+              aria-expanded={showReference} onClick={() => setShowReference(current => !current)}>
+              {showReference ? w("收起参考定容", "Hide reference sizing") : w("查看参考定容", "View reference sizing")}
+            </Button>}
+          </div>
+          <PlanningNetworkCanvas plan={planId} generation={generation.generation_id} solution={solution}
+            onOpen={(group, plane) => {
+              url({ review_tab: "connections", review_group: group, review_plane: plane, review_q: "" });
+              document.getElementById("planning-review-results")?.scrollIntoView({ block: "start" });
+            }} />
+        </div>}
+        {showReference && solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
+          const applied = solution.effective_network_requirements?.find(
             requirement => requirement.plane === "compute" && requirement.network_group === network_group,
           )?.compute_architecture_id;
-          const choice = referenceOptions.find(item => item.architecture_id === referenceChoice[network_group])
-            ?? referenceOptions.find(item => item.architecture_id === applied)
-            ?? referenceOptions.find(item => item.feasible) ?? referenceOptions[0];
-          if (!choice?.reference_sizing) return null;
-          return <section key={network_group} className="border-t">
-            <div className="flex flex-wrap items-center gap-2 px-5 py-3">
-              <h3 className="mr-2 text-sm font-semibold">{w("计算网参考设计", "Compute reference designs")}{network_group && ` · ${network_group}`}</h3>
-              {referenceOptions.map(item => item.reference_sizing && <Button
-                key={item.architecture_id}
-                variant={item === choice ? "secondary" : "outline"}
-                size="sm"
-                aria-pressed={item === choice}
-                onClick={() => setReferenceChoice(current => ({ ...current, [network_group]: item.architecture_id ?? "" }))}
-              >{item.reference_sizing.implementation} · {item.reference_sizing.uplinks_per_leaf}
-                {applied && applied === item.architecture_id
-                  && <span>{w("本方案", "Applied")}</span>}
-              </Button>)}
-            </div>
+          const choice = referenceOptions.find(item => item.architecture_id === applied);
+          return choice?.reference_sizing ? <section key={network_group} className="border-t">
+            <h3 className="px-5 py-3 text-sm font-semibold">
+              {w("本候选计算网参考定容", "Selected design compute sizing")}{network_group && ` · ${network_group}`}
+            </h3>
             <RubinArchitectureCanvas sizing={choice.reference_sizing} w={w} />
-            {!!choice.findings?.length && <ul className="space-y-1 px-5 py-3 text-sm text-muted-foreground">
-              {choice.findings.map(finding => {
-                const [zh, en = zh] = finding.message.split(" / ", 2);
-                return <li key={finding.code}>{w(zh, en)}</li>;
-              })}
-            </ul>}
-          </section>;
+          </section> : null;
         })}
+        <PlanningSummary solution={solution} groups={matched.length ? matched : (inputGroups ?? [])} w={w} />
         {quantityConflict && (
           <div className="flex flex-wrap items-start justify-between gap-3 border-t bg-warning/5 px-5 py-4">
             <div className="flex min-w-0 gap-3">

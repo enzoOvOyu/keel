@@ -53,15 +53,22 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
   onChoose: (key: string) => void; w: NetworkWords;
 }) {
   return (
-    <fieldset className="min-w-0 border-t px-5 pb-4">
-      <legend className="px-1 text-sm font-semibold">{w("选择本期计算网方案", "Select the compute fabric design")}</legend>
-      <div className="mt-2 divide-y rounded-md border">
+    <fieldset className="min-w-0 px-4 pb-3">
+      <legend className="sr-only">{w("本期网络方案", "Project network designs")}</legend>
+      <div aria-hidden="true" className="py-3 text-sm font-medium">{w("本期候选", "Project designs")}</div>
+      <div className="divide-y rounded-md border">
         {solutions.map(s => (
           <label key={s.solution_key} className={`flex cursor-pointer items-start gap-3 p-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring ${selected === s.solution_key ? "bg-primary/5" : "hover:bg-muted/40"}`}>
             <input className="mt-0.5 size-4 shrink-0 accent-primary" type="radio" name="compute-wiring"
               checked={selected === s.solution_key} onChange={() => onChoose(s.solution_key)} />
             <span className="min-w-0 space-y-1 text-sm">
               <span className="block font-medium">{solutionTitle(s, w)} {staged === s.solution_key && <span className="text-primary">{w("已采用", "Adopted")}</span>}</span>
+              {s.solution_key === (staged ?? solutions[0]?.solution_key) && !staged && solutions.length > 1 &&
+                <span className="block text-xs text-muted-foreground">{w("默认候选", "Default design")}</span>}
+              <span className="block text-xs text-muted-foreground tabular-nums">
+                {w(`${s.device_count.toLocaleString()} 台设备 · ${s.rack_count.toLocaleString()} 柜 · ${s.cable_count.toLocaleString()} 根线缆`,
+                  `${s.device_count.toLocaleString()} devices · ${s.rack_count.toLocaleString()} racks · ${s.cable_count.toLocaleString()} cables`)}
+              </span>
               {(s.compute_access_review ?? []).map(r => {
                 const impact = leafImpact(r, w);
                 return impact && <span key={r.network_group} className="block text-muted-foreground tabular-nums">
