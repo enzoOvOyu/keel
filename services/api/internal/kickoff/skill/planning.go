@@ -28,6 +28,7 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 		panic(err)
 	}
 	for i := range out.References {
+		matrixReference(&out.References[i])
 		if scale, ok := ArchitectureScale(out.References[i].ReferenceId); ok && !contains(out.References[i].SourceUrls, scale.Source) {
 			out.References[i].SourceUrls = append(out.References[i].SourceUrls, scale.Source)
 		}

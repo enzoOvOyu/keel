@@ -191,6 +191,10 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		}
 		i := issue("network", "COMPUTE_PATTERN_CONFLICT", group,
 			"该网络组的计算参考和模式不兼容或未唯一确定；请核对所选型号并按独立网络组拆分 / This compute group has incompatible or ambiguous references and patterns. Review its models or separate the network groups.", 1)
+		if recipes[group].missingWiring {
+			i = issue("network", "HARDWARE_REFERENCE_EVIDENCE_REQUIRED", group,
+				"该整机已匹配参考架构。请在网络连接要求中导入适用的工程接线表以生成计算端接 / Import the applicable project circuit schedule in Network Requirements to generate compute connections for this reference", 1)
+		}
 		i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: ptr(group)}
 		issues = append(issues, i)
 	}

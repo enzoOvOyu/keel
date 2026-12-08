@@ -61735,6 +61735,14 @@
               "type": "string"
             }
           },
+          "hardware_family": {
+            "type": "string",
+            "description": "Hardware matrix family such as nvl72, hgx_nvl8, or other."
+          },
+          "reference_track": {
+            "type": "string",
+            "description": "Published reference track such as enterprise, dgx, ncp, or partner."
+          },
           "form_factor": {
             "type": "string"
           },
@@ -61777,7 +61785,8 @@
           },
           "scalable_unit_size": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "description": "Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference."
           }
         },
         "required": [

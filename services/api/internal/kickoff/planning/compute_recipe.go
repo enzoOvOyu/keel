@@ -10,8 +10,8 @@ import (
 )
 
 type computeRecipe struct {
-	reference, pattern string
-	conflict           bool
+	reference, pattern      string
+	conflict, missingWiring bool
 }
 
 func isComputePattern(id string) bool {
@@ -69,6 +69,10 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 		if ref == nil && (!slices.Contains(selected, preferred) || preferred == "" || generic != nil && generic.ReferenceId == "hgx-h100-h200-b200") {
 			ref = generic
 		}
+		if ref == nil && skill.HardwareReferenceNeedsWiring(model, g.AssetType) {
+			out[key] = computeRecipe{conflict: true, missingWiring: true}
+			continue
+		}
 		recipe := computeRecipe{}
 		if ref != nil {
 			recipe.reference = ref.ReferenceId
@@ -103,6 +107,7 @@ func matchComputeRecipes(p c.KickoffEngineeringProposal, groups []c.KickoffInter
 		}
 		if prior, ok := out[key]; ok && (prior.reference != recipe.reference || prior.pattern != recipe.pattern || prior.conflict) {
 			recipe.conflict = true
+			recipe.missingWiring = recipe.missingWiring || prior.missingWiring
 		}
 		out[key] = recipe
 	}

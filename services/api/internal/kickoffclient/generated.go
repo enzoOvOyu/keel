@@ -4979,6 +4979,9 @@ type KickoffEngineeringProposalSwitchModelsRole string
 type KickoffEngineeringReference struct {
 	FormFactor string `json:"form_factor"`
 
+	// HardwareFamily Hardware matrix family such as nvl72, hgx_nvl8, or other.
+	HardwareFamily *string `json:"hardware_family,omitempty"`
+
 	// MinimumReferenceSize Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned.
 	MinimumReferenceSize *int `json:"minimum_reference_size,omitempty"`
 
@@ -4991,12 +4994,17 @@ type KickoffEngineeringReference struct {
 	PreferredModelIds *[]openapi_types.UUID `json:"preferred_model_ids,omitempty"`
 
 	// RecommendedComputePattern Preferred compute wiring pattern for this reference.
-	RecommendedComputePattern *string  `json:"recommended_compute_pattern,omitempty"`
-	ReferenceId               string   `json:"reference_id"`
-	ScalableUnitKind          string   `json:"scalable_unit_kind"`
-	ScalableUnitSize          int      `json:"scalable_unit_size"`
-	SourceUrls                []string `json:"source_urls"`
-	Version                   string   `json:"version"`
+	RecommendedComputePattern *string `json:"recommended_compute_pattern,omitempty"`
+	ReferenceId               string  `json:"reference_id"`
+
+	// ReferenceTrack Published reference track such as enterprise, dgx, ncp, or partner.
+	ReferenceTrack   *string `json:"reference_track,omitempty"`
+	ScalableUnitKind string  `json:"scalable_unit_kind"`
+
+	// ScalableUnitSize Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference.
+	ScalableUnitSize int      `json:"scalable_unit_size"`
+	SourceUrls       []string `json:"source_urls"`
+	Version          string   `json:"version"`
 }
 
 // KickoffEquipmentProfiles Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.

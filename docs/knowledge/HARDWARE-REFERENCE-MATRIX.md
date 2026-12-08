@@ -11,19 +11,19 @@
 
 ## 知识库矩阵
 
-本地知识库状态依据当前活动知识包 `01a22af7-51a7-7710-8432-3549108d3f33` 回读。新增公开来源先保留为待纳入，供资料审核与定向检索验收。
+本地活动知识包 `01a2553a-caf6-7587-b717-fe6308bc6165` 保留原 54 个来源并增加 15 个审核通过的公开来源。新增项含人工核对的公开来源笔记和正文提取，公开来源笔记有独立标记。历史草稿仍使用自己的固定知识包。
 
 | 一级分类 | 平台 | 已有可用证据 | 待纳入或请求授权的证据 |
 | --- | --- | --- | --- |
-| NVL72 AI Factory | Vera Rubin NVL72 | CMDB 有已发布整柜和计算托盘。Enterprise 的系统硬件、物理网络、逻辑网络、计算节点配置四篇处于待审核。 | NCP Spectrum-X 和 InfiniBand 各为独立资料。公开 Cisco Cloud RA 作为伙伴资料补入，按原方案识别。 |
+| NVL72 AI Factory | Vera Rubin NVL72 | CMDB 有已发布整柜和计算托盘。Enterprise 的系统硬件、物理网络、逻辑网络、计算节点配置及总览已纳入活动包。 | NCP Spectrum-X 和 InfiniBand 各为独立资料。Cisco Cloud RA 的公开来源笔记已入库，仅适用于所列伙伴配置。 |
 | NVL72 AI Factory | GB300 NVL72 | Enterprise 双平面设计及现有型号、接线规则。 | NCP Spectrum-X 与 InfiniBand 分条入库，补受支持的 OEM 配置、设计点和端口表。 [NVIDIA GB300 Enterprise RA](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf) |
 | NVL72 AI Factory | GB200 NVL72 | DGX GB200 SuperPOD、DSX GB200／GB300 架构、DDN 产品专项各自提供计算、网络职责、存储证据。 | 项目选用 NCP 或 OEM 方案时补该版本的硬件包和精确外联端口。 [DGX GB200 SuperPOD](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html) |
-| HGX NVL8 AI Factory | Rubin NVL8 | NVIDIA HGX 产品规格、DGX Rubin NVL8 XDR SuperPOD 公开资料可采集。当前未查到本地已发布的 HGX／DGX Rubin NVL8 整机配置。 | 分别纳入 HGX OEM 精确配置、DGX 精确配置和 HGX NCP 两种传输的正式发布件。 [NVIDIA HGX 产品规格](https://www.nvidia.com/en-us/data-center/hgx/) |
+| HGX NVL8 AI Factory | Rubin NVL8 | NVIDIA HGX 产品规格、DGX Rubin NVL8 XDR SuperPOD 公开资料已纳入活动包。当前未查到本地已发布的 HGX／DGX Rubin NVL8 整机配置。 | 分别纳入 HGX OEM 精确配置、DGX 精确配置和 HGX NCP 两种传输的正式发布件。 [NVIDIA HGX 产品规格](https://www.nvidia.com/en-us/data-center/hgx/) |
 | HGX NVL8 AI Factory | B300 NVL8 | 活动包有 HGX B300 企业部署和网络资料，以及 DGX B300 的 Spectrum-X、XDR 参考。 | NCP 两条资料和 OEM 接线配置按项目补入。 [HGX 物理网络](https://docs.nvidia.com/reference-architectures/hgx-ai-factory/networking-physical-topologies/) · [DGX B300 Spectrum-X](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) |
 | HGX NVL8 AI Factory | H100／H200／B200 NVL8 | 活动包有 HGX Enterprise、DGX 对应 SuperPOD 和 H100／H200 BasePOD 资料。 | NCP Spectrum-X、NCP InfiniBand 和各 OEM 机型须精确登记。 |
-| Other | MGX GH200 | 本地未查到可匹配的已发布整机。公开 AI-RAN 指南覆盖一个明确场景。 | 获取所选 OEM 配置与适用的 Spectrum-X／InfiniBand 参考。 [NVIDIA AI-RAN](https://docs.nvidia.com/aerial-resources/2025_AI-RAN_FAQ.pdf#page=9) |
-| Other | OVX L40S | 本地未查到可匹配的已发布整机。公开认证清单可用于确认具体服务器平台。 | 获取适用的 OVX Spectrum-X 接线、端口和规模设计。 [NVIDIA-Certified Systems](https://docs.nvidia.com/ngc/ngc-deploy-on-premises/pdf/nvidia-certified-systems.pdf#page=8) |
-| Other | RTX PRO Server | 公开 Enterprise 2-8-5-200 参考待纳入。本地未查到已发布的匹配整机。 | 按 OEM 配置分别核对 Spectrum-X 与普通 Ethernet 设计点。 [RTX PRO AI Factory](https://docs.nvidia.com/reference-architectures/rtx-pro-ai-factory/network-logical-architecture) |
+| Other | MGX GH200 | 本地未查到可匹配的已发布整机。公开 AI-RAN 指南的范围笔记已入库。 | 获取所选 OEM 配置与适用的 Spectrum-X／InfiniBand 参考。 [NVIDIA AI-RAN](https://docs.nvidia.com/aerial-resources/2025_AI-RAN_FAQ.pdf#page=9) |
+| Other | OVX L40S | 本地未查到可匹配的已发布整机。公开认证清单的范围笔记已入库，可用于定位具体服务器平台。 | 获取适用的 OVX Spectrum-X 接线、端口和规模设计。 [NVIDIA-Certified Systems](https://docs.nvidia.com/ngc/ngc-deploy-on-premises/pdf/nvidia-certified-systems.pdf#page=8) |
+| Other | RTX PRO Server | 公开 Enterprise 2-8-5-200 总览及逻辑网络章节已纳入活动包。本地未查到已发布的匹配整机。 | 按 OEM 配置分别核对 Spectrum-X 与普通 Ethernet 设计点。 [RTX PRO AI Factory](https://docs.nvidia.com/reference-architectures/rtx-pro-ai-factory/network-logical-architecture) |
 | 跨分类配套 | CPU／带内、带外、独立存储或共网 | BasePOD、B300 和 DDN 已用于现行接入规则。VAST 和 Dell 的设备具体能力来自型号库。 | 按产品、前后端协议、速率与独立路径补齐专项资料。每个项目按设备需求独立匹配。 [现行知识范围](README.md#cpu-与存储组网证据) |
 
 每条资料登记发布者、修订与文档定位、参考层级、适用整机／OEM SKU、传输、设计点、适用章节和获取权限。检索分为硬件组成、SU 与规模、端口及接线、南北向与存储、供电冷却五项。已发布知识包内的来源才进入规划证据引用，OEM 或合作伙伴资料限定到文档列出的产品组合。
@@ -41,4 +41,8 @@
 
 匹配结果分为 **可直接生成**、**参考可用，缺执行证据**、**未匹配**。首选和可选方案需满足当前型号、端口模式、设计点及实际容量。含多类设备的项目按网络组独立匹配，按同一个工程计划核对跨组共享交换、端口及供电冷却。
 
-**现行实现差异。** Vera Rubin NCP 候选曾把 DSX 设施块的 14 个 GPU 机柜位置显示为计算网 SU，并把 14 柜作为建议阈值。DSX 公开资料给的是机房设施安排，计算网 SU、直连／八平面、规模阈值应分别取自实际 NCP 网络方案。登记这项差异供执行规则接入时纠正。 [DSX 可扩展单元定义](https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview/#scalable-unit)
+## 运行时接入
+
+已发布可执行参考在现有选型、推荐与生成链路中携带 `hardware_family` 和 `reference_track`。计算候选按精确型号、传输、实际端口和现有规则生成。文档参考按矩阵匹配并检索同一行的已发布来源，在缺少工程证据时仅返回有条件建议。明确录入的工程接线表继续沿现有生成入口求解。
+
+Vera Rubin Enterprise 公布 3 柜计算 SU，NCP 的公开 DSX 资料登记为设施参考，计算网 SU 保持待核对。NCP Spectrum-X 与 XDR 可按项目传输分别提示所需资料。当前 Rubin、RTX PRO 等缺可执行规则的配置仍需精确型号和接线证据。 [运行矩阵](../../services/api/internal/kickoff/skill/hardware_reference_matrix.json) · [DSX 可扩展单元定义](https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview/#scalable-unit)

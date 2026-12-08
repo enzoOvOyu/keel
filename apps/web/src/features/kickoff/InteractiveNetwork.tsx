@@ -289,7 +289,7 @@ export function NetworkPlanningInputs({
     (item) => item.reference_id === activeReference,
   );
   const scopeReferences =
-    reference && (effectiveCompute || activeChoice)
+    reference && reference.scalable_unit_size > 0 && (effectiveCompute || activeChoice)
       ? [{ reference, quantity: deviceCount(demand.compute) }]
       : [];
   const computePattern = activeChoice?.pattern_id ?? effectiveCompute?.pattern_id ?? selectedPatternId;
@@ -405,7 +405,7 @@ export function NetworkPlanningInputs({
     });
   };
   const displayReference = (ref: NonNullable<typeof reference>) =>
-    w(
+    ref.scalable_unit_size === 0 ? w("网络 SU 待核对", "Network SU pending") : w(
       `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "柜" : "台"}／SU`,
       `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "racks" : "servers"} per SU`,
     );
@@ -468,9 +468,14 @@ export function NetworkPlanningInputs({
                 </span>
               </span>
               <span className="text-xs font-normal text-muted-foreground">
-                {choice.technology === "infiniband" ? "InfiniBand" : "RoCEv2"}
+                {[
+                  ({ nvl72: "NVL72", hgx_nvl8: "HGX NVL8", other: w("其他", "Other") } as Record<string, string>)[choice.reference.hardware_family ?? ""],
+                  ({ enterprise: "Enterprise RA", dgx: "DGX RA", ncp: "NCP RD", partner: w("伙伴参考", "Partner RA") } as Record<string, string>)[choice.reference.reference_track ?? ""],
+                  ({ infiniband: "InfiniBand", ethernet: "Ethernet", roce: "RoCEv2" })[choice.technology],
+                ].filter(Boolean).join(" · ")}
                 {" · "}
-                {displayReference(choice.reference)} · {wiring}
+                {displayReference(choice.reference)}
+                {choice.feasible ? ` · ${wiring}` : ""}
                 {patternLabels[choice.pattern_id] &&
                   ` · ${w(...patternLabels[choice.pattern_id])}`}
               </span>

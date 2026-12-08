@@ -61,8 +61,19 @@ func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
 	in.DeviceGroups[0].AssetType = "rack_scale_system"
 	in.DeviceGroups[0].Platform = nil
 	options := architectureOptions(in, "train", models, false)
-	if len(options) != 2 || options[0].Reference.ScalableUnitSize != 3 || options[1].Reference.ScalableUnitSize != 14 ||
+	if len(options) != 2 || options[0].Reference.ScalableUnitSize != 3 || options[1].Reference.ScalableUnitSize != 0 ||
 		value(options[0].Feasible) || value(options[1].Feasible) {
-		t.Fatalf("Enterprise and NCP must retain distinct, conditional references: %+v", options)
+		t.Fatalf("Enterprise SU and undocumented NCP network SU must remain distinct: %+v", options)
+	}
+	in.NetworkTechnology = "infiniband"
+	(*in.SiteConstraints.NetworkRequirements)[0].ComputeTechnology = nil
+	(*in.SiteConstraints.NetworkRequirements)[0].ComputePattern = nil
+	options = architectureOptions(in, "train", models, false)
+	if len(options) != 1 || options[0].Technology != "infiniband" || value(options[0].Feasible) {
+		t.Fatalf("explicit InfiniBand must expose only the matching evidence gap: %+v", options)
+	}
+	proposal := c.KickoffEngineeringProposal{ReferenceId: "dgx-b300-xdr", PatternIds: []string{"ib-rail-leaf-spine"}}
+	if recipe := matchComputeRecipes(proposal, in.DeviceGroups, models, in.SiteConstraints)["train"]; !recipe.missingWiring {
+		t.Fatalf("a neighboring executable reference cannot generate speculative wires for Rubin: %+v", recipe)
 	}
 }

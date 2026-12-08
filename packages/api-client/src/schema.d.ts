@@ -12258,6 +12258,10 @@ export interface components {
             reference_id: string;
             version: string;
             platforms: string[];
+            /** @description Hardware matrix family such as nvl72, hgx_nvl8, or other. */
+            hardware_family?: string;
+            /** @description Published reference track such as enterprise, dgx, ncp, or partner. */
+            reference_track?: string;
             form_factor: string;
             source_urls: string[];
             pattern_ids: string[];
@@ -12270,6 +12274,7 @@ export interface components {
             /** @description Smallest documented reference configuration in scalable_unit_kind. Smaller custom projects can still be planned. */
             minimum_reference_size?: number;
             scalable_unit_kind: string;
+            /** @description Verified network scalable-unit size. Zero denotes an unresolved size for a documentation-only reference. */
             scalable_unit_size: number;
         };
         KickoffEngineeringPattern: {

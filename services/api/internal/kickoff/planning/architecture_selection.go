@@ -147,7 +147,7 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 		}
 	}
 	if len(out) == 0 {
-		out = rubinReferenceOptions(in, group, nodes, hosts, models)
+		out = matrixArchitectureOptions(in, group, nodes, hosts, models)
 	}
 	slices.SortStableFunc(out, func(a, b c.KickoffComputeArchitectureChoice) int {
 		if value(a.Feasible) != value(b.Feasible) {
@@ -169,35 +169,24 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 	return out
 }
 
-func rubinReferenceOptions(in c.KickoffInteractiveInput, group string, racks int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
-	// Published Vera Rubin NVL72 product identity in the CMDB seed and release.
-	rubin := uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43")
-	if slices.ContainsFunc(hosts, func(g c.KickoffInteractiveDeviceGroup) bool {
-		return g.AssetType != "rack_scale_system" || models[value(g.ModelRevisionId)].ModelId != rubin
-	}) || in.NetworkTechnology == "infiniband" {
+func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
+	first := hosts[0]
+	product := models[value(first.ModelRevisionId)].ModelId
+	if slices.ContainsFunc(hosts, func(host c.KickoffInteractiveDeviceGroup) bool {
+		return host.AssetType != first.AssetType || models[value(host.ModelRevisionId)].ModelId != product
+	}) {
 		return nil
 	}
-	conditional := func(ref, pattern, url, message string, size int) c.KickoffComputeArchitectureChoice {
-		id := architectureID(group, ref, pattern, "roce", "")
-		return c.KickoffComputeArchitectureChoice{
-			ArchitectureId: &id, PatternId: pattern, Technology: "roce", Feasible: ptr(false),
-			Reference: c.KickoffEngineeringReference{ReferenceId: ref, FormFactor: "rack_scale_system", Version: "2026-12",
-				Platforms: []string{}, PatternIds: []string{pattern}, ScalableUnitKind: "rack", ScalableUnitSize: size, SourceUrls: []string{url}},
-			Findings: ptr([]c.KickoffPlanningIssue{issue("network", "RUBIN_REFERENCE_CONDITIONAL", group, message, 1)}),
-		}
+	technology := string(in.NetworkTechnology)
+	if req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]; req.ComputeTechnology != nil {
+		technology = string(*req.ComputeTechnology)
 	}
-	ncp := conditional("vera-rubin-nvl72-ncp", "ethernet-octal-plane", "https://docs.nvidia.com/dsx",
-		"需 OEM 的精确型号、CPO 或光模块端口与 Shuffle 通道表 / Requires exact OEM configuration, CPO or optic port data, and shuffle channel schedule", 14)
-	if racks > 27 {
-		return []c.KickoffComputeArchitectureChoice{ncp}
+	options := skill.MatchingHardwareReferences(product, first.AssetType, nodes, technology)
+	for i := range options {
+		option := &options[i]
+		option.ArchitectureId = ptr(architectureID(group, option.Reference.ReferenceId, option.PatternId, string(option.Technology), ""))
 	}
-	enterprise := conditional("vera-rubin-nvl72-enterprise", "ethernet-dual-plane",
-		"https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/overview",
-		"参考支持双平面直连，本地生成器尚缺该型号的精确接线规则 / The reference supports direct dual-plane wiring; an exact model-specific wiring rule is still required", 3)
-	if racks >= 14 {
-		return []c.KickoffComputeArchitectureChoice{enterprise, ncp}
-	}
-	return []c.KickoffComputeArchitectureChoice{enterprise}
+	return options
 }
 
 func deviceGroupReference(p c.KickoffEngineeringProposal, group string, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) string {

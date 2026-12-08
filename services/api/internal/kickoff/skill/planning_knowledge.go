@@ -167,6 +167,9 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			}
 		}
 	}
+	if preview, _ := in.Context["include_document_only_references"].(bool); preview {
+		catalog.References = append(catalog.References, previewHardwareReferences(reviewRefs)...)
+	}
 	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
 	reviewComplete, _ := in.Context["compute_review_complete"].(bool)
 	if reviewComplete {
