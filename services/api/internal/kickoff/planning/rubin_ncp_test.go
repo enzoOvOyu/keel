@@ -109,6 +109,20 @@ func TestRubinNCPQualifiesAllLaneAssignments(t *testing.T) {
 	if err := qualifyRubinNCPSchedule(group, sizing, variant, devices, links, routes); err != nil {
 		t.Fatal(err)
 	}
+	access := links[0]
+	key := [4]string{access.a, access.pa, access.b, access.pb}
+	direct := routes[key]
+	withPanel := direct
+	withPanel.Panels = []c.KickoffOpticalShuffleHop{{}}
+	routes[key] = withPanel
+	if err := qualifyRubinNCPSchedule(group, sizing, variant, devices, links, routes); err == nil || !strings.Contains(err.Error(), "external panel on the SN6800-LD direct path") {
+		t.Fatalf("direct access with an external shuffle: %v", err)
+	}
+	delete(routes, key)
+	if err := qualifyRubinNCPSchedule(group, sizing, variant, devices, links, routes); err == nil || !strings.Contains(err.Error(), "tray optic to port mapping") {
+		t.Fatalf("missing tray optic on a direct path: %v", err)
+	}
+	routes[key] = direct
 	links[len(links)-1].b = links[len(links)-2].b
 	if err := qualifyRubinNCPSchedule(group, sizing, variant, devices, links, routes); err == nil || !strings.Contains(err.Error(), "uplink lanes") {
 		t.Fatalf("unbalanced spine pairing must fail even with unchanged total lanes: %v", err)

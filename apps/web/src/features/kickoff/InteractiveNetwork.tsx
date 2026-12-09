@@ -37,6 +37,7 @@ import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { ConvergedPortBudget } from "./ConvergedPortBudget";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
 import { AssemblyWiringTable } from "./AssemblyWiringTable";
+import { ComputeOpticalAccess } from "./ComputeOpticalAccess";
 import { architecturePresentation } from "./architecture-presentation";
 import { ArchitectureSources } from "./ArchitectureSources";
 import { platformName } from "./compute-platform";
@@ -445,23 +446,10 @@ export function NetworkPlanningInputs({
         role="group"
         aria-label={w("计算网选型", "Compute fabric selection")}
       >
-        {choices.map((choice) => {
-          const id = choice.architecture_id;
-          if (!id) return null;
-          const chosen = activeChoice?.architecture_id === id;
-          const design = architecturePresentation(choice, w);
-          return (
-            <button key={id} type="button" aria-pressed={chosen}
-              className={`w-full rounded-md border-l-2 px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring ${chosen ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted"}`}
-              onClick={() => setPendingSelections(previous => ({...previous, [activeGroup]: id}))}>
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-semibold">{design.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{isConfirmed(choice) ? w("已选用", "Selected") : id === recommendedId && completeScope ? w("推荐", "Recommended") : ""}</span>
-              </span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{design.detail}</span>
-            </button>
-          );
-        })}
+        <ComputeOpticalAccess choices={choices} active={activeChoice}
+          selectedId={choices.find(isConfirmed)?.architecture_id}
+          recommendedId={completeScope ? recommendedId : undefined}
+          onSelect={id => setPendingSelections(previous => ({ ...previous, [activeGroup]: id }))} w={w} />
         {selectedReference &&
           !choices.some(
             (choice) =>

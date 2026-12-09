@@ -6,12 +6,14 @@ export function architecturePresentation(choice: components["schemas"]["KickoffC
   if (s) {
     const optics = s.optical_technology === "multi_asic_cpo" ? w("多 ASIC CPO", "Multi-ASIC CPO")
       : s.optical_technology === "single_asic_cpo" ? w("单 ASIC CPO", "Single-ASIC CPO")
-      : s.optical_technology === "pluggable" ? w("光模块＋光纤", "Pluggable optics + fiber") : s.implementation;
-    const access = s.access_shuffle ? w("经 Shuffle 接入", "Access through shuffle") : w("光纤直接接入", "Direct fiber access");
+      : s.optical_technology === "pluggable" ? w("光模块＋光纤", "Pluggable optics + fiber") : "";
+    const path = s.access_shuffle
+      ? w("托盘光模块经外部 Shuffle 配线后接入 Leaf。", "Tray optics connect to the leaf through an external shuffle panel.")
+      : w("托盘光模块经光纤直达 Leaf。", "Fiber connects tray optics directly to the leaf.");
     return {
-      title: `${optics} · ${access}`,
+      title: [s.implementation, optics].filter(Boolean).join(" · "),
       detail: w(`${s.leaf_count} 台 Leaf、${s.spine_count} 台 Spine；每 Leaf ASIC 上联 ${s.uplinks_per_leaf} 条 Lane。`, `${s.leaf_count} leaf and ${s.spine_count} spine switches; ${s.uplinks_per_leaf} uplink lanes per leaf ASIC.`),
-      explanation: [w(`${s.racks} 柜跨 ${s.unit_count} 个 SU，柜间采用 Spectrum-X，按 ${s.planes} 个平面、每平面 ${s.rails} 条 Rail 接入。`, `${s.racks} racks in ${s.unit_count} SU use Spectrum-X across ${s.planes} planes with ${s.rails} rails per plane.`),
+      explanation: [path, w(`${s.racks} 柜跨 ${s.unit_count} 个 SU，柜间采用 Spectrum-X，按 ${s.planes} 个平面、每平面 ${s.rails} 条 Rail 接入。`, `${s.racks} racks in ${s.unit_count} SU use Spectrum-X across ${s.planes} planes with ${s.rails} rails per plane.`),
         s.planes_per_switch && w(`单台 ${s.implementation} 故障会影响该机箱上 ${s.planes_per_switch} 个平面的端口。`, `Losing one ${s.implementation} affects its ports on ${s.planes_per_switch} plane(s).`)].filter(Boolean).join(" "),
     };
   }

@@ -636,8 +636,13 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 		}
 		shuffleRequired := ha && sizing.AccessShuffle || !ha && sizing.UplinkShuffle
 		trayOpticMissing := ha && (route.SourceOptic == nil && link.a == a.key || route.DestinationOptic == nil && link.b == a.key)
-		if shuffleRequired && len(route.Panels) == 0 || !sizing.AccessShuffle && len(route.Panels) > 0 || trayOpticMissing {
-			return fmt.Errorf("%s ↔ %s 缺少对应设计的 Shuffle 路径或托盘光模块映射 / %s ↔ %s is missing the applicable shuffle or tray optics mapping", a.key, b.key, a.key, b.key)
+		switch {
+		case shuffleRequired && len(route.Panels) == 0:
+			return fmt.Errorf("%s ↔ %s 需登记外置 Shuffle 的面板通道 / %s ↔ %s requires the external shuffle panel channels", a.key, b.key, a.key, b.key)
+		case !sizing.AccessShuffle && len(route.Panels) > 0:
+			return fmt.Errorf("%s ↔ %s 的接线表包含外置面板，与 %s 直连方案不符 / %s ↔ %s includes an external panel on the %s direct path", a.key, b.key, sizing.Implementation, a.key, b.key, sizing.Implementation)
+		case trayOpticMissing:
+			return fmt.Errorf("%s ↔ %s 缺少托盘光模块到端口的映射 / %s ↔ %s is missing the tray optic to port mapping", a.key, b.key, a.key, b.key)
 		}
 		for _, d := range []device{a, b} {
 			if d.kind == "switch" && !strings.EqualFold(str(Ext(d.model), "manufacturer_part_number"), variant.partNumber) {
