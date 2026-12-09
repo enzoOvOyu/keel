@@ -6,6 +6,8 @@ services:
     container_name: keel-kea
     network_mode: host
     restart: unless-stopped
+    tmpfs:
+      - /run/kea
     volumes:
       - ../../../.keys/kea:/config
       - ../../../var/ztp-tftp:/srv/tftp:ro

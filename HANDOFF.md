@@ -11,7 +11,7 @@
 - 登录进入工程驾驶舱 `/`，页头可创建项目。未选项目时，侧栏仍展示各工程模块及子菜单。点击项目功能会打开顶栏项目选择器，选定后进入刚才点击的功能。工程路由、权限和请求上下文按项目隔离，适用的部署范围作为可选参数，租户归属在服务端处理。 [请求上下文](keel-v2-master-spec/00-master/ADR-PROJECT-WORKSPACE-REQUEST-CONTEXT.md)
 - 管理入口为「用户」「用户权限」与 Admin 的项目设置 `/admin/projects`。项目永久删除由 Project API 0.4.0 接受并后台执行，`GET /projects/{project_id}/deletion` 返回清理状态。清理范围含项目专属数据库记录、凭据、对象、Kestra 执行及 Kea 引导，保留共享资产、全局目录和平台审计。任务失败保留重试入口。 [项目 API](contracts/openapi/project.yaml) · [驾驶舱验收](docs/qa/engineering-dashboard/)
 - 2026-11-28 清理本地 `keel_dev` 的 140 个历史项目并核对残留，项目数为 0。项目文件前缀以及对应 Kestra 执行、版本、日志、指标和触发器均已清理。浏览器对含实际上传文件的验证项目提交永久删除，184 毫秒收到 202，约 2.3 秒后查到完成，项目和文件均已移除。Kestra 旧执行按命名空间查询，兼容无 kind 的记录，Flow 历史修订在最终删除前处理。
-- 2026-12-07 本地 `keel_dev` 经项目删除队列永久清理 17 个项目，仅保留 SU 规划的 B300 大型（`d420bd89`）、B200 大型（`b0c78a51`）和 GB300 NVL72 大型（`05dbb571`）。17 个任务均成功。已对照项目、Kickoff 导入、CMDB Revision 与项目归属、Fabric 工作区及 Provision 装机交接，核对删除项目均无记录。清理时临时使用的索引与函数查询设置已恢复。
+- 2026-12-09 本地 SU 规划的 GB300 NVL72 大型（`05dbb571`）、B200 大型（`b0c78a51`）和 B300 大型（`d420bd89`）经项目删除队列永久清理。此前 Kea 重启残留 PID 文件导致清理失败。Kea 的 `/run/kea` 改为临时挂载，Goose 138 补齐 CI、端口及 IP 引用索引。三条任务均成功，核对项目归属、凭据、MinIO 对象目录及 Kestra 命名空间均无这三个项目的数据。其余 5 个本地项目仍可查询。
 - AI Provider 已接入 Chat Completions 与 Responses 的地址、密钥、模型和连通测试。模块通过 AI Gateway 和任务路由调用，模型输出用于候选与建议，工程判断和写入由所属服务执行。RAGFlow 向量模型由平台配置入口验证。 [RAGFlow 环境](infra/ragflow/README.md)
 
 ## CMDB
