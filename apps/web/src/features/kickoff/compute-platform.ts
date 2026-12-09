@@ -17,11 +17,12 @@ export const computePlatforms = [
   "b300",
   "gb200",
   "gb300",
+  "vera_rubin",
 ] as const;
 export type ComputePlatform = (typeof computePlatforms)[number];
 export const platformName = (p: string) =>
-  p === "gb200" || p === "gb300" ? `${p.toUpperCase()} NVL72` : p.toUpperCase();
-export const rackScale = (p?: string) => p === "gb200" || p === "gb300";
+  p === "vera_rubin" ? "Vera Rubin NVL72" : rackScale(p) ? `${p.toUpperCase()} NVL72` : `${p.toUpperCase()} NVL8`;
+export const rackScale = (p?: string) => p === "gb200" || p === "gb300" || p === "vera_rubin";
 export function computeProfiles(input: Input): Input {
   const groups = input.device_groups.filter(isComputeGroup);
   const profiles = [

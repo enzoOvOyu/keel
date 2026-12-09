@@ -138,3 +138,22 @@ func TestReferenceFiberExitsDoNotTurnFanoutIntoPatchCables(t *testing.T) {
 		t.Fatalf("shared or shuffled lanes counted as direct fiber assemblies")
 	}
 }
+
+func TestRecommendationRequiresExecutablePlaneRailMap(t *testing.T) {
+	sizing := rubinNCPSizing(14, rubinNCPImplementations[0], 252)
+	choice := c.KickoffComputeArchitectureChoice{ReferenceLayout: &c.KickoffComputeReferenceLayout{Planes: 2},
+		Findings: ptr([]c.KickoffPlanningIssue{{Code: "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"}})}
+	if SelectableArchitecture(choice) {
+		t.Fatal("scale envelope was offered without a wiring program")
+	}
+	choice.ReferenceLayout = nil
+	choice.ReferenceSizing = &sizing
+	if !SelectableArchitecture(choice) {
+		t.Fatal("complete reference wiring program was omitted")
+	}
+	lanes := *sizing.TrayLanes
+	lanes[1] = lanes[0]
+	if SelectableArchitecture(choice) {
+		t.Fatal("duplicate coordinate concealed a missing plane/rail")
+	}
+}

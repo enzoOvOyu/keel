@@ -34,8 +34,12 @@ import {
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ErrorNotice } from "../admin/common";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
+import { ConvergedPortBudget } from "./ConvergedPortBudget";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
 import { AssemblyWiringTable } from "./AssemblyWiringTable";
+import { architecturePresentation } from "./architecture-presentation";
+import { ArchitectureSources } from "./ArchitectureSources";
+import { platformName } from "./compute-platform";
 import { RubinReferenceParameters } from "./RubinReferenceParameters";
 import {
   deviceCount,
@@ -235,11 +239,7 @@ export function NetworkPlanningInputs({
   const previewInput = {
     device_groups: value.device_groups,
     network_technology: value.network_technology,
-    planning_input: {
-      ...value,
-      display_name: "Network design",
-      resource_source_ids: undefined,
-    },
+    planning_input: value,
   } satisfies PreviewInput;
   const hasInputs = value.resources.length > 0 && value.device_groups.some(
     (group) => group.quantity > 0 && !!group.model_revision_id,
@@ -278,10 +278,8 @@ export function NetworkPlanningInputs({
   const recommendedId = previewCompute?.recommended_architecture_id;
   const activeChoice = choices.find((choice) => choice.architecture_id === pendingReference)
     ?? choices.find((choice) => choice.architecture_id === selectedReference && selectedReference)
-    ?? choices.find((choice) => choice.architecture_id === recommendedId && recommendedId);
+    ?? choices.find((choice) => choice.architecture_id === recommendedId && recommendedId) ?? choices[0];
   const visibleRates = activeChoice?.preview ?? rates.data;
-  const diagnosticChoice =
-    !activeChoice && !recommendedId ? choices[0] : undefined;
   const visibleCompute = visibleRates?.find(
     (link) => link.link === "compute_access",
   );
@@ -330,7 +328,7 @@ export function NetworkPlanningInputs({
     : effectiveCompute || computePattern
       ? w("系统推荐", "Recommended")
       : w("待确认", "Needs review");
-  const dualPlane = computePattern === "ethernet-dual-plane";
+  const dualPlane = (activeChoice?.reference_layout ?? previewCompute?.documented_layout)?.planes === 2 || computePattern === "ethernet-dual-plane";
   const recommendedTechnology =
     activeChoice?.technology ?? effectiveCompute?.technology ??
     (computePattern &&
@@ -409,26 +407,19 @@ export function NetworkPlanningInputs({
       {label}
     </label>
   );
-  const selectable = (choice?: (typeof choices)[number]) =>
-    !!choice &&
-    (choice.feasible ||
-      ((!!choice.reference_sizing || !!choice.reference_layout) &&
-        choice.findings?.length === 1 &&
-        choice.findings[0].code === "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"));
-  const canApply =
-    !disabled &&
-    !rates.isFetching &&
-    selectable(activeChoice) &&
-    activeChoice?.architecture_id !== selectedReference;
+  const projectFabric = previewCompute?.project_fabric;
+  const completeScope = projectFabric?.status !== "outside_reference" && projectFabric?.status !== "insufficient";
+  const canApply = completeScope && !disabled && !rates.isFetching && value === settledInput &&
+    !!activeChoice && activeChoice.architecture_id !== selectedReference;
   const confirmArchitecture = () => {
-    if (!canApply) return;
+    if (!canApply || !activeChoice) return;
     const chosen = activeChoice;
     update("compute", {
-      compute_architecture_id: chosen?.architecture_id,
-      compute_reference: chosen?.reference.reference_id,
-      compute_pattern: chosen?.pattern_id as NetworkRequirement["compute_pattern"],
-      compute_technology: chosen?.technology,
-      access_wiring: chosen?.access_wiring,
+      compute_architecture_id: chosen.architecture_id,
+      compute_reference: chosen.reference.reference_id,
+      compute_pattern: chosen.pattern_id as NetworkRequirement["compute_pattern"],
+      compute_technology: chosen.technology,
+      access_wiring: chosen.access_wiring,
       compact_reference_su: undefined,
     });
     setPendingSelections((previous) => {
@@ -438,7 +429,7 @@ export function NetworkPlanningInputs({
     });
   };
   const displayReference = (ref: NonNullable<typeof reference>) =>
-    ref.scalable_unit_size === 0 ? w("网络 SU 待核对", "Network SU pending") : w(
+    ref.scalable_unit_size === 0 ? "" : w(
       `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "柜" : "台"}／SU`,
       `${ref.scalable_unit_size} ${ref.form_factor === "rack_scale_system" ? "racks" : "servers"} per SU`,
     );
@@ -453,73 +444,23 @@ export function NetworkPlanningInputs({
           const id = choice.architecture_id;
           if (!id) return null;
           const chosen = activeChoice?.architecture_id === id;
-          const wiring = choice.access_wiring === "paired_rails"
-            ? w("同面双 Rail · 32 台接线块", "Paired rails · 32-node wiring blocks")
-            : choice.access_wiring === "basepod_ndr"
-              ? w("双 QM9700 互联", "Dual QM9700 with inter-switch links")
-              : w("参考接线", "Reference wiring");
+          const design = architecturePresentation(choice, w);
           return (
-            <Button
-              key={id}
-              type="button"
-              variant={chosen ? "secondary" : "outline"}
-              aria-pressed={chosen}
-              className="h-auto w-full flex-col items-start gap-1 px-3 py-2 text-left whitespace-normal"
-              onClick={() =>
-                setPendingSelections((previous) => ({
-                  ...previous,
-                  [activeGroup]: id,
-                }))
-              }
-            >
-              <span>
-                {choice.reference_sizing
-                  ? `Spectrum-X · ${choice.reference_sizing.implementation}`
-                  : choice.reference_layout ? w("Spectrum-X · 双平面", "Spectrum-X · Dual plane") : computeReferenceName(choice.reference.reference_id)}
-                {!choice.reference_sizing && !choice.reference_layout ? ` · ${wiring}` : ""}
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  {id === selectedReference ? w("已选定", "Selected")
-                    : !choice.feasible ? selectable(choice)
-                      ? id === recommendedId ? w("推荐 · 光路待核", "Recommended · Optical paths pending") : w("备选 · 光路待核", "Alternative · Optical paths pending")
-                      : w("待补条件", "Needs input")
-                    : id === recommendedId ? w("推荐", "Recommended") : w("备选", "Alternative")}
-                </span>
+            <button key={id} type="button" aria-pressed={chosen}
+              className={`w-full rounded-md border-l-2 px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-ring ${chosen ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted"}`}
+              onClick={() => setPendingSelections(previous => ({...previous, [activeGroup]: id}))}>
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold">{design.title}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{id === selectedReference ? w("已选用", "Selected") : id === recommendedId && completeScope ? w("推荐", "Recommended") : ""}</span>
               </span>
-              <span className="text-xs font-normal text-muted-foreground">
-                {[
-                  (
-                    {
-                      nvl72: "NVL72",
-                      hgx_nvl8: "HGX NVL8",
-                      other: w("其他", "Other"),
-                    } as Record<string, string>
-                  )[choice.reference.hardware_family ?? ""],
-                  (
-                    {
-                      enterprise: "Enterprise RA",
-                      dgx: "DGX RA",
-                      ncp: "NCP RD",
-                      partner: w("伙伴参考", "Partner RA"),
-                    } as Record<string, string>
-                  )[choice.reference.reference_track ?? ""],
-                  choice.reference_sizing
-                    ? [choice.reference_sizing.optical_technology==="pluggable" ? w("可插拔光模块","Pluggable optics") : choice.reference_sizing.optical_technology==="single_asic_cpo" ? w("单 ASIC CPO","Single-ASIC CPO") : choice.reference_sizing.optical_technology==="multi_asic_cpo" ? w("多 ASIC CPO","Multi-ASIC CPO") : choice.reference_sizing.implementation,
-                       choice.reference_sizing.access_shuffle ? w("经 Shuffle 接入","Access via shuffle") : w("直连接入","Direct access"),
-                       `${choice.reference_sizing.leaf_count} Leaf / ${choice.reference_sizing.spine_count} Spine`,
-                       w(`每 ASIC 上联 ${choice.reference_sizing.uplinks_per_leaf} Lane`, `${choice.reference_sizing.uplinks_per_leaf} uplink lanes per ASIC`)].join(" · ")
-                    : choice.reference_layout ? w(`${choice.reference_layout.tiers} 层 · 最多 ${choice.reference_layout.maximum_racks} 柜 · 第 ${choice.reference_layout.page} 页`, `${choice.reference_layout.tiers} tiers · up to ${choice.reference_layout.maximum_racks} racks · p. ${choice.reference_layout.page}`) : displayReference(choice.reference),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </Button>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{design.detail}</span>
+            </button>
           );
         })}
         {selectedReference &&
           !choices.some(
             (choice) =>
-              choice.architecture_id === selectedReference &&
-              selectable(choice),
+              choice.architecture_id === selectedReference,
           ) &&
           !updatingRates && (
             <p role="status" className="text-sm text-muted-foreground">
@@ -529,11 +470,6 @@ export function NetworkPlanningInputs({
               )}
             </p>
           )}
-        {activeChoice?.recommendation && (
-          <p className="text-sm text-foreground">
-            {w(activeChoice.recommendation.reason, activeChoice.recommendation.reason_en)}
-          </p>
-        )}
         {canApply && (
           <Button type="button" onClick={confirmArchitecture}>
             <Check className="size-4" />
@@ -542,13 +478,6 @@ export function NetworkPlanningInputs({
         )}
       </div>
       <div className="space-y-1 text-sm" aria-live="polite">
-        {!activeChoice && !diagnosticChoice && !choices.length && (
-          <p className="font-medium">
-            {reference && effectiveCompute
-              ? computeReferenceName(reference.reference_id)
-              : recommendationState}
-          </p>
-        )}
         <p className="text-muted-foreground">
           {rates.isError
             ? null
@@ -738,7 +667,7 @@ export function NetworkPlanningInputs({
     w("光模块＋光纤", "Transceivers + fiber"),
   ]);
   const media = value.site_constraints?.allowed_cable_media ?? [];
-  const preference = value.site_constraints?.preferred_cabling;
+  const preference = value.site_constraints?.preferred_cabling ?? (media.length === 1 && media[0] === "copper" ? "shortest_compatible" : "optical_transceiver");
   const mediaLabel =
     media.length === 1
       ? media[0] === "fiber"
@@ -748,7 +677,7 @@ export function NetworkPlanningInputs({
   const selectedMethod = value.cabling_method ?? "recommend";
   const cableLabel = [
     mediaLabel,
-    cablingOptions.find(
+    selectedMethod === "recommend" && preference === "shortest_compatible" ? w("按适配距离选型", "Shortest compatible") : cablingOptions.find(
       ([key]) =>
         key ===
         (selectedMethod !== "recommend"
@@ -821,7 +750,7 @@ export function NetworkPlanningInputs({
     group: activeGroup,
     demand: canvasDemand,
     computePattern: computePattern === "ethernet-octal-plane"
-      ? w("八平面参考 · 待核对", "Octal-plane reference pending review")
+      ? w("八平面计算网", "Eight-plane compute fabric")
       : [
           selectedPattern ? w(...selectedPattern) : "",
           activeChoice?.access_wiring === "paired_rails"
@@ -835,7 +764,9 @@ export function NetworkPlanningInputs({
     separateRacks,
     pod: req("compute").compute_pod,
     sizing: activeChoice?.reference_sizing,
-    referenceLayout: activeChoice?.feasible ? undefined : activeChoice?.reference_layout,
+    referenceLayout: activeChoice?.reference_layout ?? previewCompute?.documented_layout,
+    projectFabric: previewCompute?.project_fabric,
+    computeUnavailable: !!previewCompute?.architecture_missing && !activeChoice && !previewCompute.documented_layout,
   } satisfies Omit<
     ComponentProps<typeof NetworkIntentCanvas>,
     "linkRates" | "w"
@@ -954,15 +885,6 @@ export function NetworkPlanningInputs({
                     )}
               </p>
             )}
-          {[
-            ...new Set(
-              accessPreview?.architecture_evidence?.map((item) => item.title),
-            ),
-          ].map((title) => (
-            <p key={title} className="text-xs text-muted-foreground">
-              {title}
-            </p>
-          ))}
           {demand.management.length > 0 &&
             reuse(
               "management",
@@ -1017,17 +939,6 @@ export function NetworkPlanningInputs({
                       )}
                     </p>
                   )}
-                {[
-                  ...new Set(
-                    storagePreview?.architecture_evidence?.map(
-                      (item) => item.title,
-                    ),
-                  ),
-                ].map((title) => (
-                  <p key={title} className="text-xs text-muted-foreground">
-                    {title}
-                  </p>
-                ))}
                 {mode === "dedicated" &&
                   reuse(
                     "storage",
@@ -1134,9 +1045,6 @@ export function NetworkPlanningInputs({
                 )}
               </div>
             )}
-          {[...new Set(oobPreview?.architecture_evidence?.map((item) => item.title))].map((title) => (
-            <p key={title} className="text-xs text-muted-foreground">{title}</p>
-          ))}
           {hasOobHandoffs && (
             <ExternalHandoffs
               value={value}
@@ -1215,7 +1123,7 @@ export function NetworkPlanningInputs({
               label={w("方案偏好", "Cabling preference")}
               value={preference ?? ""}
               options={[
-                ["", w("按端口和距离匹配", "Match ports and distance")],
+                ["shortest_compatible", w("按端口和距离匹配", "Match ports and distance")],
                 ...(mediaLabel && media[0] === "copper"
                   ? []
                   : ([
@@ -1236,7 +1144,6 @@ export function NetworkPlanningInputs({
                     ...value.site_constraints,
                     preferred_cabling: v || undefined,
                   },
-                  cable_choices: undefined,
                 })
               }
             />
@@ -1385,6 +1292,7 @@ export function NetworkPlanningInputs({
                           />
                           {w("计算网架构", "Compute fabric architecture")}
                         </h3>
+                        {activeChoice?.reference.platforms.length ? <p className="text-sm text-muted-foreground">{[...new Set(activeChoice.reference.platforms)].map(platformName).join(" · ")}</p> : null}
                         <div className="space-y-3">{content}</div>
                       </section>
                     ) : !showOverrides ? null : (
@@ -1469,36 +1377,11 @@ export function NetworkPlanningInputs({
                   <h3 className="text-sm font-semibold">
                     {w("网络规划示意", "Network intent preview")}
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {activeChoice?.access_wiring === "paired_rails"
-                      ? w(
-                          "同面双 Rail。单台 Leaf 影响的节点较少，受影响节点损失同面两条 Rail。",
-                          "Paired rails affect fewer nodes per leaf failure. Affected nodes lose two rails on that plane.",
-                        )
-                      : activeChoice?.access_wiring === "basepod_ndr"
-                        ? w(
-                            "节点分接两台互联交换机，互联和 UFM 共用交换机端口预算。",
-                            "Nodes connect to both interconnected switches. UFM and inter-switch links share the port budget.",
-                          )
-                        : w(
-                            "线旁标注兼容线速，具体端口随规划生成。",
-                            "Labels show compatible link rates. Planning assigns individual ports.",
-                          )}
-                  </p>
+                  {activeChoice && <p className="mt-1 max-w-prose text-sm text-muted-foreground">{architecturePresentation(activeChoice, w).explanation}</p>}
                 </div>
+                <ArchitectureSources w={w} recommendation={activeChoice?.recommendation} reference={activeChoice?.reference} sizing={activeChoice?.reference_sizing} layout={activeChoice?.reference_layout ?? previewCompute?.documented_layout}
+                  groups={activeChoice?.device_groups} evidence={[...(activeChoice?.evidence ?? []), ...(visibleRates?.flatMap(link => link.architecture_evidence ?? []) ?? [])]} />
               </div>
-              {(activeChoice ?? diagnosticChoice)?.findings?.length ? (
-                <ul className="space-y-1 border-b bg-muted/30 px-4 py-3 text-sm">
-                  {(activeChoice ?? diagnosticChoice)?.findings?.map(
-                    (finding, index) => {
-                      const [zh, en = zh] = finding.message.split(" / ", 2);
-                      return (
-                        <li key={`${finding.code}-${index}`}>{w(zh, en)}</li>
-                      );
-                    },
-                  )}
-                </ul>
-              ) : null}
               {rates.data ? (
                 <NetworkIntentCanvas
                   {...canvas}
@@ -1511,20 +1394,10 @@ export function NetworkPlanningInputs({
                 </p>
               ) : null}
 
+              {previewCompute?.project_fabric && <ConvergedPortBudget fabric={previewCompute.project_fabric} groups={value.device_groups} w={w} />}
               <AssemblyWiringTable rows={oobPreview?.assembly_wiring} w={w} />
               {activeChoice?.reference_sizing && (
-                <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} evidence={activeChoice.evidence} w={w} />
-              )}
-              {((!activeChoice?.reference_sizing && activeChoice?.evidence?.[0]) ||
-                (storageIntent && storagePreview?.architecture_evidence?.[0])) && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
-                  {!activeChoice?.reference_sizing && activeChoice?.evidence?.[0] && (
-                    <span>{activeChoice.reference_layout ? w(`NVIDIA NCP #${activeChoice.reference_layout.document_id} · 第 ${activeChoice.reference_layout.page} 页`, `NVIDIA NCP #${activeChoice.reference_layout.document_id} · p. ${activeChoice.reference_layout.page}`) : activeChoice.evidence[0].title}</span>
-                  )}
-                  {storageIntent && storagePreview?.architecture_evidence?.[0] && (
-                    <span>{storagePreview.architecture_evidence[0].title}</span>
-                  )}
-                </div>
+                <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} w={w} />
               )}
             </div>
           </div>

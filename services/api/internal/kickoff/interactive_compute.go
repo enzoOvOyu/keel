@@ -3,6 +3,7 @@ package kickoff
 import (
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -14,8 +15,12 @@ func applyPlanningModelProfiles(in *c.KickoffInteractiveInput, models map[uuid.U
 			continue
 		}
 		profile := m.Specification.Infrastructure
-		if profile.ComputePlatform != nil {
-			platform := c.KickoffInteractiveDeviceGroupPlatform(*profile.ComputePlatform)
+		bound := string(deref(profile.ComputePlatform))
+		if bound == "" {
+			bound = skill.MatrixPlatform(m.ModelId)
+		}
+		if bound != "" {
+			platform := c.KickoffInteractiveDeviceGroupPlatform(bound)
 			if g.Platform != nil && *g.Platform != platform {
 				return planningError("PLATFORM_MODEL_CONFLICT", g.GroupKey+": 所选平台与型号配置不一致 / Platform differs from selected model revision")
 			}
@@ -59,7 +64,7 @@ func normalizeComputeGroups(in *c.KickoffInteractiveInput) {
 			continue
 		}
 		platform := string(*g.Platform)
-		if platform == "gb200" || platform == "gb300" {
+		if platform == "gb200" || platform == "gb300" || platform == "vera_rubin" {
 			g.AssetType = "rack_scale_system"
 			g.Purpose = "compute"
 			g.Role = nil

@@ -124,8 +124,24 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int, docu
 // optical paths are still pending. Publication continues to require all paths.
 func selectableRubinReference(choice c.KickoffComputeArchitectureChoice) bool {
 	findings := value(choice.Findings)
-	return (choice.ReferenceSizing != nil || choice.ReferenceLayout != nil) && len(findings) == 1 &&
-		findings[0].Code == "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"
+	s := choice.ReferenceSizing
+	if s == nil || len(findings) != 1 || findings[0].Code != "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED" {
+		return false
+	}
+	// A topology envelope alone cannot drive the wiring compiler. Every planned plane/rail must resolve to a tray lane.
+	if s.Planes <= 0 || s.Rails <= 0 || s.LeafCount <= 0 || s.SpineCount <= 0 || s.AccessLaneGbps <= 0 || len(value(s.TrayLanes)) != s.Planes*s.Rails {
+		return false
+	}
+	coords := make(map[[2]int]bool, len(value(s.TrayLanes)))
+	sockets := make(map[[3]int]bool, len(value(s.TrayLanes)))
+	for _, lane := range value(s.TrayLanes) {
+		k, port := [2]int{lane.Plane, lane.Rail}, [3]int{lane.Cage, lane.Mpo, lane.Lane}
+		if lane.Plane < 1 || lane.Plane > s.Planes || lane.Rail < 1 || lane.Rail > s.Rails || lane.Cage < 1 || lane.Mpo < 1 || lane.Lane < 1 || coords[k] || sockets[port] {
+			return false
+		}
+		coords[k], sockets[port] = true, true
+	}
+	return true
 }
 
 func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningReferenceChoices) {
@@ -166,7 +182,7 @@ func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.
 			continue
 		}
 		qualified := slices.IndexFunc(options, func(choice c.KickoffComputeArchitectureChoice) bool {
-			return value(choice.Feasible)
+			return SelectableArchitecture(choice)
 		})
 		if qualified < 0 {
 			continue
@@ -426,6 +442,11 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 					"本期融合存储与管理网超过 NCP 参考范围 32 SU，需要对应规模的南北向设计 / This converged storage and management fabric exceeds the 32-SU NCP reference and needs its own scale-out design", 1))
 			}
 			var wiringErr error
+			if !hasSchedule && deficit == 0 {
+				if err := rubinReferencePortInputs(in, group, choice, models); err != nil {
+					findings = append(findings, issue("network", "RUBIN_REFERENCE_PORT_PROFILE_REQUIRED", variant.name, err.Error(), 1))
+				}
+			}
 			if !hasSchedule || deficit > 0 {
 				wiringErr = qualifyRubinNCPSchedule(group, sizing, variant, nil, nil, nil)
 			} else {

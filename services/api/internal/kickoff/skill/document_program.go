@@ -15,6 +15,7 @@ import (
 // A program binds a reviewed reference to one exact BOM revision. Individual
 // clauses occupy independent knowledge chunks, so long tables cannot split JSON.
 type DocumentProgram struct {
+	Fabric      *BoundFabricProgram
 	SwitchLanes map[string][]c.KickoffReferenceTrayLane
 	Facts       []PageFact
 	Assembly    *AssemblyWiring
@@ -123,6 +124,7 @@ type PageFact struct {
 	DocumentRule
 }
 type DocumentClause struct {
+	Fabric         *ConvergedRule              `json:"converged_fabric,omitempty"`
 	Implementation string                      `json:"implementation,omitempty"`
 	Lane           *c.KickoffReferenceTrayLane `json:"lane,omitempty"`
 	Fact           *PageFact                   `json:"fact,omitempty"`

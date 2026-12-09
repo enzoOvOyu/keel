@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Background, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import type { components } from "@keel/api-client/schema";
+import { ArchitectureSources } from "./ArchitectureSources";
 import { RubinReferenceParameters } from "./RubinReferenceParameters";
 
 type Sizing = components["schemas"]["KickoffComputeReferenceSizing"];
@@ -79,7 +80,8 @@ export function RubinArchitectureCanvas({
           <Background />
         </ReactFlow>
       </div>
-      <RubinReferenceParameters sizing={sizing} evidence={evidence} w={w} />
+      <div className="flex justify-end px-4 pt-2"><ArchitectureSources sizing={sizing} evidence={evidence} w={w} /></div>
+      <RubinReferenceParameters sizing={sizing} w={w} />
     </figure>
   );
 }

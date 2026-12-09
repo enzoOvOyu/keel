@@ -11379,7 +11379,7 @@ export interface components {
              * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
              * @enum {string}
              */
-            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
+            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300" | "vera_rubin";
             group_key: string;
             asset_type: string;
             model_description: string;
@@ -11538,11 +11538,60 @@ export interface components {
             tiers: number;
             maximum_racks: number;
         };
+        KickoffFabricPortDemand: {
+            group_key: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            partition: string;
+            port_path: string;
+            service: string;
+            /** Format: uuid */
+            evidence_id?: string;
+            count: number;
+            /** Format: int64 */
+            speed_bps: number;
+        };
+        KickoffFabricPortPool: {
+            group_key: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            partition: string;
+            tier: string;
+            switches: number;
+            access_ports: number;
+            uplinks: number;
+            /** @description Required chassis beyond the actual project BOM. */
+            additional_switches: number;
+            /** @description Independent upstream group for this pool. */
+            core_group?: number;
+            /** Format: int64 */
+            downlink_bps: number;
+            /** Format: int64 */
+            uplink_bps: number;
+        };
+        /** @description Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly. */
+        KickoffProjectFabric: {
+            reference_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            page: number;
+            units: number;
+            tier_count: number;
+            partitions: string[];
+            top_groups: number;
+            shared_tier: string;
+            /** @enum {string} */
+            status: "ready" | "additional_equipment" | "insufficient" | "outside_reference";
+            demands: components["schemas"]["KickoffFabricPortDemand"][];
+            pools: components["schemas"]["KickoffFabricPortPool"][];
+            gaps: string[];
+        };
         KickoffComputeArchitectureChoice: {
             recommendation?: components["schemas"]["KickoffArchitectureRecommendation"];
             architecture_id?: string;
             reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
             reference_layout?: components["schemas"]["KickoffComputeReferenceLayout"];
+            /** @description Physical wiring qualification for this input. */
             feasible?: boolean;
             findings?: components["schemas"]["KickoffPlanningIssue"][];
             /** @description Sized groups for this candidate's selected network group. */
@@ -11639,6 +11688,9 @@ export interface components {
             section?: string;
         };
         KickoffNetworkLinkPreview: {
+            /** @description Source-qualified compute topology envelope when no project wiring program can be selected. */
+            documented_layout?: components["schemas"]["KickoffComputeReferenceLayout"];
+            project_fabric?: components["schemas"]["KickoffProjectFabric"];
             /** @description Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records. */
             assembly_wiring?: components["schemas"]["KickoffAssemblyWiringLine"][];
             /** @enum {string} */
@@ -12206,7 +12258,7 @@ export interface components {
             purpose?: string;
             role?: string;
             /** @enum {string} */
-            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
+            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300" | "vera_rubin";
         };
         KickoffPlanningBOMItem: {
             sheet: string;
@@ -12486,6 +12538,10 @@ export interface components {
             required_capabilities: string[];
         };
         KickoffEngineeringCatalog: {
+            /** @description Exact compute model identities bound by the hardware reference matrix for platform selection alongside CMDB infrastructure profiles. */
+            platform_model_ids?: {
+                [key: string]: string[];
+            };
             /** @description Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here. */
             model_capabilities?: components["schemas"]["CmdbModelRevision"][];
             version: string;
@@ -12537,10 +12593,10 @@ export interface components {
             /** @description Allowed media for compute and dedicated storage. Omitted permits any compatible catalog medium. */
             allowed_cable_media?: ("fiber" | "copper")[];
             /**
-             * @description Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+             * @description Ranking for compatible compute and dedicated storage links. With no explicit setting, prefer separate transceivers and passive fiber where supported. shortest_compatible explicitly ranks by reach.
              * @enum {string}
              */
-            preferred_cabling?: "aoc" | "dac" | "optical_transceiver";
+            preferred_cabling?: "aoc" | "dac" | "optical_transceiver" | "shortest_compatible";
             external_links?: components["schemas"]["KickoffSiteExternalLink"][];
             storage_groups?: components["schemas"]["KickoffSiteStorageGroup"][];
             expansion_groups?: components["schemas"]["KickoffSiteExpansionGroup"][];
@@ -12572,7 +12628,7 @@ export interface components {
         KickoffInteractiveInput: {
             site_constraints?: components["schemas"]["KickoffSitePlanningConstraints"];
             display_name: string;
-            equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
+            equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300" | "vera_rubin")[];
             /** @description Project cable and optic demand by exact published SKU Revision. Positive demand less selected solution usage becomes planned spare inventory. */
             material_demands?: components["schemas"]["KickoffPlanningMaterialDemand"][];
             device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
@@ -14148,7 +14204,7 @@ export interface components {
             failure: components["schemas"]["KickoffFailure"] | null;
         };
         /** @description Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several. */
-        KickoffEquipmentProfiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
+        KickoffEquipmentProfiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300" | "vera_rubin")[];
         /** @enum {string} */
         KickoffImportMode: "initial" | "incremental" | "reconcile" | "correction";
         /** @enum {string} */

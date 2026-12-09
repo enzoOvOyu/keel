@@ -317,11 +317,11 @@ export function EngineeringConstraints({
     m === "fiber" ? w("光纤", "Fiber") : w("铜缆", "Copper"),
   );
   const method = value.cabling_method;
-  const preference = site?.preferred_cabling;
+  const preference = site?.preferred_cabling ?? (site?.allowed_cable_media?.length === 1 && site.allowed_cable_media[0] === "copper" ? "shortest_compatible" : "optical_transceiver");
   const materials =
     method && method !== "recommend"
       ? w("指定方案 ", "Required method ") + cablingLabels[method]
-      : preference
+      : preference !== "shortest_compatible"
         ? w("优先方案 ", "Preferred method ") + cablingLabels[preference]
         : w("按端口和距离选型", "Match ports and distance");
   const reuse = visibleRequirements

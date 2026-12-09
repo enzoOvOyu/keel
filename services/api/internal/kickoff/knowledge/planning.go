@@ -54,6 +54,7 @@ type PlanningQuery struct {
 	Source      uuid.UUID `json:"source"`
 	Query       string    `json:"query"`
 	Topic       string    `json:"topic"`
+	Synopsis    string    `json:"synopsis,omitempty"`
 	OriginalSHA string    `json:"original_sha,omitempty"`
 	Page        int       `json:"page,omitempty"`
 	Section     string    `json:"section,omitempty"`
@@ -69,13 +70,13 @@ type PlanningChunk struct {
 // Query all exact sources/topics in one round trip, using the existing indexes.
 // A shared GPU word in an unrelated manual cannot expand the source allowlist.
 func (s *Service) PlanningSearch(ctx context.Context, pack uuid.UUID, queries []PlanningQuery) ([]PlanningChunk, error) {
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT c.chunk_id,c.source_revision_id,c.text,COALESCE(q.page,c.page),c.section,c.content_hash,s.title,s.publisher,s.canonical_url,s.document_version,q.topic,original.chunk_id,original.source_revision_id
- FROM jsonb_to_recordset($2::jsonb) AS q(source uuid,query text,topic text,original_sha text,page integer,section text,anchor text)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT COALESCE(c.chunk_id,original.chunk_id),s.source_revision_id,COALESCE(c.text,q.section || chr(10) || q.synopsis),COALESCE(q.page,c.page),COALESCE(c.section,q.section),COALESCE(c.content_hash,s.checksum),s.title,s.publisher,s.canonical_url,s.document_version,q.topic,original.chunk_id,original.source_revision_id
+ FROM jsonb_to_recordset($2::jsonb) AS q(source uuid,query text,topic text,original_sha text,page integer,section text,anchor text,synopsis text)
  JOIN platform.knowledge_source s ON s.source_revision_id=q.source
  JOIN platform.knowledge_pack p ON p.revision_id=$1 AND s.source_revision_id=ANY(p.source_revision_ids)
- CROSS JOIN LATERAL (SELECT c.* FROM platform.knowledge_chunk c
+ LEFT JOIN LATERAL (SELECT c.* FROM platform.knowledge_chunk c
  WHERE c.source_revision_id=q.source AND ((q.page IS NULL AND c.search_vector @@ websearch_to_tsquery('english',q.query)) OR (q.page IS NOT NULL AND c.section=q.section))
- ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query)) DESC,c.ordinal LIMIT 2) c
+ ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query)) DESC,c.ordinal LIMIT 2) c ON true
  LEFT JOIN LATERAL (
    SELECT oc.chunk_id,oc.source_revision_id FROM platform.knowledge_source os
    JOIN platform.knowledge_chunk oc ON oc.source_revision_id=os.source_revision_id
@@ -84,7 +85,7 @@ func (s *Service) PlanningSearch(ctx context.Context, pack uuid.UUID, queries []
     AND strpos(lower(oc.text),lower(q.anchor))>0
    ORDER BY os.source_revision_id,oc.ordinal LIMIT 1
  ) original ON true
- WHERE (q.page IS NULL OR original.chunk_id IS NOT NULL) AND p.state='passed' AND s.state IN ('approved','superseded')
+ WHERE (c.chunk_id IS NOT NULL OR (q.synopsis IS NOT NULL AND original.chunk_id IS NOT NULL)) AND (q.page IS NULL OR original.chunk_id IS NOT NULL) AND p.state='passed' AND s.state IN ('approved','superseded')
    AND (s.publisher='NVIDIA' OR (s.publisher='DDN' AND q.topic='dedicated_storage') OR (`+vastEngineeringSource+` AND q.topic='dedicated_storage') OR
      (s.publisher='Cisco' AND s.canonical_url='https://www.cisco.com/c/en/us/products/collateral/data-center-networking/vr-nvl72-cra.html')
      OR `+reviewedEngineeringIndex+`)

@@ -650,7 +650,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
 	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
-	if err := planning.ValidateArchitectureSelections(input, models); err != nil {
+	if err := planning.ValidateArchitectureSelections(input, models, referenceChoices...); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 	}
 	confirmedNetworks := selectedComputeNetworks(input)

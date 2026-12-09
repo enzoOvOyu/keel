@@ -19,7 +19,7 @@ type NetworkDesignChoice struct {
 }
 
 func networkDesignInput(d c.KickoffComputeArchitectureChoice) map[string]any {
-	item := map[string]any{"id": d.ArchitectureId, "reference_id": d.Reference.ReferenceId, "technology": d.Technology, "pattern": d.PatternId, "access_wiring": d.AccessWiring, "feasible": d.Feasible, "findings": d.Findings}
+	item := map[string]any{"id": d.ArchitectureId, "reference_id": d.Reference.ReferenceId, "technology": d.Technology, "pattern": d.PatternId, "access_wiring": d.AccessWiring, "eligible_for_architecture_selection": true, "physical_wiring_qualified": d.Feasible}
 	if d.DeviceGroups != nil {
 		var groups []map[string]any
 		for _, g := range *d.DeviceGroups {

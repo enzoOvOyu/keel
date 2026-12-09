@@ -391,7 +391,7 @@ func materialRequirementIssue(in c.KickoffInteractiveInput, records []c.KickoffP
 		return nil
 	}
 	msg := fmt.Sprintf("计算与独立存储端接：%d/%d 条已匹配符合允许介质的线缆 / Compute and dedicated storage: %d/%d links matched an allowed cable medium", matched, links, matched, links)
-	if site.PreferredCabling != nil && (in.CablingMethod == nil || *in.CablingMethod == "recommend") {
+	if site.PreferredCabling != nil && *site.PreferredCabling != "shortest_compatible" && (in.CablingMethod == nil || *in.CablingMethod == "recommend") {
 		msg = fmt.Sprintf("计算与独立存储端接：%d/%d 条已匹配，其中 %d 条符合方案偏好 / Compute and dedicated storage: %d/%d links matched, %d use the preferred method", matched, links, preferred, matched, links, preferred)
 	}
 	item := issue("cable", "SITE_REQUIREMENT_CABLE_MATERIALS", "", msg, 1)

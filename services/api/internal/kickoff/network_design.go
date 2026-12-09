@@ -61,7 +61,7 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 		add(choice)
 	}
 	// Model ranking can vary. Preserve materially different, independently
-	// supported implementations and scope-only layouts present in this BOM.
+	// supported implementations present in this BOM.
 	for _, choice := range all {
 		published := len(deref(choice.Evidence)) > 0
 		if layout := choice.ReferenceLayout; layout != nil {
@@ -69,7 +69,7 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 				return e.OriginalChunkId != nil && deref(e.Page) == fmt.Sprint(layout.Page)
 			})
 		}
-		if !result.Reviewed || (published && (deref(choice.Feasible) || choice.ReferenceSizing != nil || choice.ReferenceLayout != nil)) {
+		if published && (deref(choice.Feasible) || choice.ReferenceSizing != nil || choice.ReferenceLayout != nil) {
 			add(choice)
 		}
 	}
@@ -82,10 +82,24 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 		}
 		return 1
 	})
+	// Keep the recommended reference and qualification level. Within it, the preferred optics may change the implementation.
+	if len(display) > 1 && planning.PreferSeparateOptics(input) && display[0].ReferenceSizing != nil {
+		first := display[0]
+		i := slices.IndexFunc(display, func(c c.KickoffComputeArchitectureChoice) bool {
+			return c.Reference.ReferenceId == first.Reference.ReferenceId && c.PatternId == first.PatternId && deref(c.Feasible) == deref(first.Feasible) &&
+				c.ReferenceSizing != nil && deref(c.ReferenceSizing.OpticalTechnology) == "pluggable"
+		})
+		if i > 0 {
+			preferred := display[i]
+			copy(display[1:i+1], display[:i])
+			display[0] = preferred
+		}
+	}
 	head.RecommendedArchitectureId = nil
 	head.EffectiveCompute = nil
 	head.EffectiveComputeRequirement = nil
 	if len(display) > 0 {
+		head.ArchitectureMissing = nil
 		head.RecommendedArchitectureId = display[0].ArchitectureId
 		for _, l := range deref(display[0].Preview) {
 			if l.Link == "compute_access" {
@@ -104,6 +118,17 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 		}
 	}
 	head.ComputeArchitectures = &display
+	if len(display) == 0 {
+		for _, candidate := range all {
+			if l := candidate.ReferenceLayout; l != nil && slices.ContainsFunc(deref(candidate.Evidence), func(e c.KickoffArchitectureEvidence) bool {
+				return e.OriginalChunkId != nil && deref(e.Page) == fmt.Sprint(l.Page)
+			}) {
+				head.DocumentedLayout = l
+				head.ArchitectureEvidence = candidate.Evidence
+				break
+			}
+		}
+	}
 	if len(display) == 0 && head.ArchitectureMissing == nil {
 		for _, c := range all {
 			if findings := deref(c.Findings); len(findings) > 0 {

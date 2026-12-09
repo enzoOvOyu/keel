@@ -762,6 +762,7 @@ function InteractiveProject() {
             }
             value={input}
             references={catalog.data?.references}
+            platformModels={catalog.data?.platform_model_ids}
             computeModels={catalog.data?.model_capabilities}
             effectiveSolution={
               !draft && run.data?.input_version === selected?.input_version

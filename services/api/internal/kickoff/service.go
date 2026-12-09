@@ -497,7 +497,7 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 		for _, value := range *in.EquipmentProfiles {
 			name := string(value)
 			switch name {
-			case "h100", "h200", "b200", "b300", "gb200", "gb300":
+			case "h100", "h200", "b200", "b300", "gb200", "gb300", "vera_rubin":
 			default:
 				return iam.Invalid
 			}

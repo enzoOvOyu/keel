@@ -190,16 +190,21 @@ func TestSmallRubinArchitectureKeepsPlaneIntentWithoutBorrowingOctalWiring(t *te
 	models[id] = model
 	head := ArchitecturePreview(in, "train", models, []string{rubinDualReference})[0]
 	choices := value(head.ComputeArchitectures)
-	if len(choices) != 1 || choices[0].ReferenceLayout == nil || choices[0].ReferenceLayout.Planes != 2 || head.RecommendedArchitectureId == nil || value(choices[0].Feasible) {
+	if len(choices) != 1 || choices[0].ReferenceLayout == nil || choices[0].ReferenceLayout.Planes != 2 || head.RecommendedArchitectureId != nil || value(choices[0].Feasible) {
 		t.Fatalf("small configuration: %+v", choices)
 	}
 	in = setRubinDesignGroup(in, "train", choices[0])
-	if err := ValidateArchitectureSelections(in, models); err != nil {
-		t.Fatal(err)
+	if err := ValidateArchitectureSelections(in, models); err == nil {
+		t.Fatal("a scope-only reference must not be confirmed")
 	}
 	configured, choicesByGroup := ResolveRubinReferenceChoices(in, models)
 	if len(choicesByGroup) != 1 || len(choicesByGroup[0].Choices) != 1 {
 		t.Fatal(choicesByGroup)
+	}
+	withoutSelection := configured
+	withoutSelection.SiteConstraints = nil
+	if err := ValidateArchitectureSelections(withoutSelection, models, choicesByGroup...); err == nil {
+		t.Fatal("generation must not silently advance an empty compute design")
 	}
 	_, nets := ApplyReferenceRequirements(configured, c.KickoffEngineeringProposal{}, models)
 	if len(nets) != 1 || nets[0].PatternId != "ethernet-dual-plane" || nets[0].ReferenceId != rubinDualReference {

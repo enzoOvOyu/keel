@@ -19,6 +19,8 @@ type referenceDocument struct {
 }
 
 type referencePage struct {
+	Shared   bool   `json:"shared,omitempty"`
+	Synopsis string `json:"synopsis"`
 	Page     int    `json:"page"`
 	Section  string `json:"section"`
 	Anchor   string `json:"anchor"`
@@ -27,8 +29,21 @@ type referencePage struct {
 
 func referenceGuide(id string) *referenceDocument {
 	for _, row := range hardwareReferences {
-		if row.ID == id {
-			return row.Document
+		if row.ID == id && row.Document != nil {
+			doc := *row.Document
+			if row.Fabric == nil {
+				for _, other := range hardwareReferences {
+					if other.Fabric != nil && other.Document != nil && other.Document.SHA256 == doc.SHA256 {
+						doc.Pages = slices.Clone(doc.Pages)
+						for _, p := range other.Document.Pages {
+							if p.Shared {
+								doc.Pages = append(doc.Pages, p)
+							}
+						}
+					}
+				}
+			}
+			return &doc
 		}
 	}
 	return nil
@@ -44,6 +59,8 @@ func layoutForReference(id string) *c.KickoffComputeReferenceLayout {
 }
 
 type hardwareReference struct {
+	Fabric           *ConvergedRule                               `json:"converged_fabric"`
+	Platform         string                                       `json:"platform"`
 	Layout           *c.KickoffComputeReferenceLayout             `json:"reference_layout"`
 	Document         *referenceDocument                           `json:"document_evidence"`
 	ID               string                                       `json:"id"`
@@ -72,6 +89,31 @@ var hardwareReferences = func() []hardwareReference {
 	return rows
 }()
 
+// Matrix-bound products retain their identity on revisions published before the CMDB platform field.
+func MatrixPlatform(model uuid.UUID) string {
+	for _, row := range hardwareReferences {
+		if row.Platform != "" && slices.Contains(row.ModelIDs, model) {
+			return row.Platform
+		}
+	}
+	return ""
+}
+
+func PlatformModels() map[string][]uuid.UUID {
+	out := map[string][]uuid.UUID{}
+	for _, row := range hardwareReferences {
+		if row.Platform == "" {
+			continue
+		}
+		for _, id := range row.ModelIDs {
+			if !slices.Contains(out[row.Platform], id) {
+				out[row.Platform] = append(out[row.Platform], id)
+			}
+		}
+	}
+	return out
+}
+
 func matrixReference(ref *c.KickoffEngineeringReference) {
 	for _, row := range hardwareReferences {
 		if row.ID == ref.ReferenceId {
@@ -95,7 +137,7 @@ func (r hardwareReference) documents() c.KickoffEngineeringReference {
 	}
 	return c.KickoffEngineeringReference{
 		ReferenceId: r.ID, HardwareFamily: &r.Family, ReferenceTrack: &r.Track,
-		FormFactor: r.FormFactor, Version: "2026-12", Platforms: []string{},
+		FormFactor: r.FormFactor, Version: "2026-12", Platforms: slices.DeleteFunc([]string{r.Platform}, func(p string) bool { return p == "" }),
 		PatternIds: []string{r.Pattern}, ScalableUnitKind: unit, ScalableUnitSize: r.ScalableUnitSize,
 		SourceUrls: append([]string{}, r.Sources...),
 	}

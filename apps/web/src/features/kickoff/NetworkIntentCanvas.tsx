@@ -37,7 +37,7 @@ type FlowNode = Node<
   "intent"
 >;
 type LinkPreview = components["schemas"]["KickoffNetworkLinkPreview"];
-type RateBand = "management" | "data" | "high" | "mixed" | "pending";
+type RateBand = "management" | "data" | "high" | "mixed" | "planned" | "pending";
 type RateEdge = Edge<
   {
     label: string;
@@ -52,6 +52,7 @@ const bands = {
   data: { color: "var(--chart-3)", dash: "5 3" },
   high: { color: "var(--chart-1)", dash: "8 3" },
   mixed: { color: "var(--chart-4)", dash: "8 3 2 3" },
+  planned: { color: "var(--primary)", dash: "none" },
   pending: { color: "var(--muted-foreground)", dash: "2 4" },
 };
 const rateBand = (rate: number): RateBand =>
@@ -157,8 +158,12 @@ export function NetworkIntentCanvas({
   w,
   sizing,
   referenceLayout,
+  projectFabric,
+  computeUnavailable,
 }: {
   input: Input;
+  projectFabric?: components["schemas"]["KickoffProjectFabric"];
+  computeUnavailable?: boolean;
   group: string;
   demand: NetworkDemand;
   computePattern: string;
@@ -216,11 +221,13 @@ export function NetworkIntentCanvas({
       source: string,
       target: string,
       link: LinkPreview["link"],
+      laneGbps?: number,
+      allocation?: { label: string; rates?: number[] },
     ) => {
       const profile = byLink.get(link);
-      const rates = profile?.speeds_bps ?? [];
-      const logicalCompute = referenceLayout && (link === "compute_access" || link === "compute_uplink");
-      const label = logicalCompute ? w("参考路径", "Reference path") : rates.length > 2
+      const rates = laneGbps ? [laneGbps * 1e9] : profile?.speeds_bps ?? [];
+      const logicalCompute = referenceLayout && profile?.state !== "compatible" && (link === "compute_access" || link === "compute_uplink");
+      const label = allocation?.label ?? (laneGbps ? `${laneGbps}G/Lane` : logicalCompute ? w("参考路径", "Reference path") : rates.length > 2
         ? w(`最高 ${rateText(rates[rates.length - 1])}`, `Up to ${rateText(rates[rates.length - 1])}`)
         : rates.length
         ? rates.map(rateText).join(" / ")
@@ -230,13 +237,13 @@ export function NetworkIntentCanvas({
             ? w("待选端点", "Endpoint pending")
             : profile?.state === "rate_unknown"
               ? w("缺型号线速", "Rate missing")
-              : w("线速待定", "Rate pending");
-      const description = !logicalCompute && rates.length
+              : w("线速待定", "Rate pending"));
+      const description = allocation?.label ?? (laneGbps ? w(`规划每条 Lane 单向 ${laneGbps} Gb/s`, `Planned one-way rate per lane: ${laneGbps} Gb/s`) : !logicalCompute && rates.length
         ? w(
             `两端可用线速：${rates.map(rateText).join(" / ")}`,
             `Compatible link rates: ${rates.map(rateText).join(" / ")}`,
           )
-        : label;
+        : label);
       edges.push({
         id: `${source}-${target}`,
         source,
@@ -249,7 +256,7 @@ export function NetworkIntentCanvas({
         data: {
           label,
           description,
-          band: bandOf(logicalCompute ? [] : rates),
+          band: allocation ? (allocation.rates ? bandOf(allocation.rates) : "planned") : bandOf(logicalCompute ? [] : rates),
           muted: false,
         },
       });
@@ -299,7 +306,7 @@ export function NetworkIntentCanvas({
       .filter(Boolean)
       .join(" · ");
 
-    if (gpu || leaves || spines || unassigned) {
+    if (!computeUnavailable && (gpu || leaves || spines || unassigned)) {
       heading(
         "compute",
         0,
@@ -313,29 +320,28 @@ export function NetworkIntentCanvas({
           0,
           34,
           w("NVL72 计算托盘", "NVL72 compute trays"),
-          w(
-            `${sizing.racks} 柜 · ${sizing.unit_count} SU`,
-            `${sizing.racks} racks · ${sizing.unit_count} SU`,
-          ),
+          sizing.nvlink_domain
+            ? w(
+                `${sizing.racks * sizing.nvlink_domain.compute_trays} 托盘 · ${sizing.racks * sizing.nvlink_domain.gpu_packages} GPU`,
+                `${sizing.racks * sizing.nvlink_domain.compute_trays} trays · ${sizing.racks * sizing.nvlink_domain.gpu_packages} GPUs`,
+              )
+            : w(`${sizing.racks} 柜 · ${sizing.unit_count} SU`, `${sizing.racks} racks · ${sizing.unit_count} SU`),
         );
-        target(
-          "rubin-leaf",
-          "compute",
-          columnPitch,
-          34,
-          sizing.implementation,
-          `${total(sizing.leaf_count)} · ${w(`${sizing.planes} 平面`, `${sizing.planes} planes`)} · ${sizing.rails} Rail`,
-        );
-        target(
-          "rubin-spine",
-          "compute",
-          columnPitch * 2,
-          34,
-          "Spine",
-          total(sizing.spine_count),
-        );
-        relation("rubin-trays", "rubin-leaf", "compute_access");
-        relation("rubin-leaf", "rubin-spine", "compute_uplink");
+        let previous = "rubin-trays";
+        let x = 0;
+        const tier = (id: string, title: string, detail: string, link: LinkPreview["link"]) => {
+          x += columnPitch;
+          target(id, "compute", x, 34, title, detail);
+          relation(previous, id, link, sizing.access_lane_gbps);
+          previous = id;
+        };
+        if (sizing.access_shuffle)
+          tier("access-shuffle", w("接入 Shuffle", "Access shuffle"), w("托盘至 Leaf 分纤", "Tray-to-leaf fiber mapping"), "compute_access");
+        tier("rubin-leaf", `Leaf · ${sizing.implementation}`,
+          `${total(sizing.leaf_count)} · ${w(`${sizing.planes} 平面`, `${sizing.planes} planes`)} · ${sizing.rails} Rail`, "compute_access");
+        if (sizing.uplink_shuffle)
+          tier("uplink-shuffle", w("上联 Shuffle", "Uplink shuffle"), w("Leaf 至 Spine 分纤", "Leaf-to-spine fiber mapping"), "compute_uplink");
+        tier("rubin-spine", "Spine", total(sizing.spine_count), "compute_uplink");
       } else if (dualPlane) {
         target(
           "gpu",
@@ -455,7 +461,7 @@ export function NetworkIntentCanvas({
     }
     const computeOffset =
       gpu || leaves || spines || unassigned ? (dualPlane ? 86 : 0) : -120;
-    const hasManagement = demand.access.length > 0 || managed > 0;
+    const hasManagement = !projectFabric && (demand.access.length > 0 || managed > 0);
     if (hasManagement) {
       heading(
         "access",
@@ -492,7 +498,7 @@ export function NetworkIntentCanvas({
     }
     const accessOffset = computeOffset - (hasManagement ? 0 : 110);
     const storageRow = 265 + accessOffset;
-    if (mode !== "none") {
+    if (mode !== "none" && !projectFabric) {
       const dedicated = mode === "dedicated";
       heading(
         "storage",
@@ -559,7 +565,51 @@ export function NetworkIntentCanvas({
       }
     }
 
-    const oobOffset = accessOffset + (mode === "none" ? 0 : 110);
+    if (projectFabric && projectFabric.tier_count > 0) {
+      const f = projectFabric;
+      heading("access", 120 + computeOffset, w("融合网 · 业务分区", "Converged fabric · partitions"));
+      const names: Record<string, string> = {
+        compute_inband: w("计算带内", "Compute in-band"),
+        hps: w("高性能存储", "High-performance storage"),
+        control: w("控制面", "Control plane"),
+      };
+      const shared = f.pools.filter((p) => p.partition === "shared");
+      const sharedId = "converged-shared";
+      const y = 158 + computeOffset;
+      target(sharedId, "access", columnPitch * (f.tier_count === 3 ? 3 : 2), y + 76,
+        f.tier_count === 3 ? w("共享 Core", "Shared core") : w("共享 Spine", "Shared spine"),
+        w(`${f.top_groups} 组 · ${shared.reduce((n,p)=>n+p.switches,0)} 台规划`, `${f.top_groups} groups · ${shared.reduce((n,p)=>n+p.switches,0)} planned`), !shared.length);
+      const width = columnPitch * (f.tier_count === 3 ? 3 : 2) + nodeWidth;
+      f.partitions.forEach((partition, index) => {
+        const row = y + index * 76;
+        const ports = f.demands.filter((d) => d.partition === partition);
+        const count = ports.reduce((n, d) => n + d.count, 0);
+        const members = f.pools.filter((p) => p.partition === partition);
+        const leaves = members.filter((p) => p.tier === "leaf");
+        const link = partition === "hps" ? "storage_access" : "management_access";
+        const source = `converged-${partition}`;
+        const sink = source + "-leaf";
+        target(source, partition === "hps" ? "storage" : "access", 0, row, names[partition] ?? partition,
+          w(`${count} 个主机端口`, `${count} endpoint ports`));
+        target(sink, "access", columnPitch, row, w("分区 Leaf", "Partition leaf"),
+          w(`${leaves.reduce((n,p)=>n+p.switches,0)} 台 · 已接 ${leaves.reduce((n,p)=>n+p.access_ports,0)} 口`,
+            `${leaves.reduce((n,p)=>n+p.switches,0)} switches · ${leaves.reduce((n,p)=>n+p.access_ports,0)} ports`), !leaves.length && count>0);
+        if (leaves.length) {
+          const rates = [...new Set(ports.map(p => p.speed_bps))].sort((a,b) => b-a);
+          relation(source, sink, link, undefined, {label: rates.map(rateText).join(" / "), rates});
+          const upstream = f.tier_count===3 ? source+"-spine" : sharedId;
+          if(f.tier_count===3){
+            const spines=members.filter(p=>p.tier==="spine");
+            target(upstream,"access",columnPitch*2,row,"Spine",w(`${spines.reduce((n,p)=>n+p.switches,0)} 台`,`${spines.reduce((n,p)=>n+p.switches,0)} switches`));
+            if(spines.length)relation(upstream,sharedId,link,undefined,{label: w("核心上联","Core uplinks")});
+          }
+          const uplinks = leaves.reduce((n,p) => n + p.uplinks, 0);
+          relation(sink, upstream, link, undefined, {label: w(`${uplinks} 条上联`, `${uplinks} uplinks`)});
+        }
+        rowWidths.set(row,width);
+      });
+    }
+    const oobOffset = projectFabric ? computeOffset + (projectFabric.tier_count ? 168 : -110) : accessOffset + (mode === "none" ? 0 : 110);
     const includeOob =
       input.include_oob !== false &&
       (byLink.has("oob_access") || input.include_oob === true);
@@ -630,6 +680,8 @@ export function NetworkIntentCanvas({
     linkRates,
     sizing,
     referenceLayout,
+    projectFabric,
+    computeUnavailable,
     w,
   ]);
   const legend: Record<RateBand, string> = {
@@ -637,6 +689,7 @@ export function NetworkIntentCanvas({
     data: w("50G 至低于 400G", "50G to below 400G"),
     high: w("400G 及以上", "400G and above"),
     mixed: w("多档可用线速", "Multiple rates"),
+    planned: w("规划上联", "Planned uplinks"),
     pending: w("待确定／不兼容", "Pending or incompatible"),
   };
   const visibleBands = [

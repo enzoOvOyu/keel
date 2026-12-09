@@ -65,10 +65,8 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 				switch {
 				case value(choice.Feasible):
 					return 0
-				case selectableRubinReference(choice) && choice.ReferenceSizing != nil:
-					return 1
 				case selectableRubinReference(choice):
-					return 2
+					return 1
 				default:
 					return 3
 				}

@@ -245,6 +245,16 @@ func allowsCableMedium(medium string, in c.KickoffInteractiveInput) bool {
 	return false
 }
 
+// Cabling preferences apply after hardware, rate, media and route qualification.
+func PreferSeparateOptics(in c.KickoffInteractiveInput) bool {
+	method := value(in.CablingMethod)
+	if method != "" && method != "recommend" {
+		return method == "optical_transceiver" || method == "apc"
+	}
+	preferred := value(value(in.SiteConstraints).PreferredCabling)
+	return (preferred == "" || preferred == "optical_transceiver") && allowsCableMedium("fiber", in)
+}
+
 func preferredCable(model cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
 	if in.SiteConstraints == nil {
 		return false

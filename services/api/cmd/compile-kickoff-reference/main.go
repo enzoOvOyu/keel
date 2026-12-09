@@ -271,6 +271,15 @@ func compile(pdf, project, actor, out, model, index, table string) error {
 				}
 			}
 		}
+		fabric, err := runner.CompileConvergedProgram(ctx, req, result, sum)
+		if err != nil {
+			return err
+		}
+		if fabric != nil {
+			if err = writeClause(skill.DocumentClause{Page: fabric.Page, Fabric: fabric}); err != nil {
+				return err
+			}
+		}
 		var switches []skill.DocumentSwitch
 		if table != "" {
 			switches, err = readSwitchTable(table, sum)

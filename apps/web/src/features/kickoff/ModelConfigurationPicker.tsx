@@ -23,6 +23,7 @@ import { publicationLabel, revisionChoiceOrder } from "../cmdb/catalog-version";
 export function ModelConfigurationPicker({
   modelType,
   computePlatform,
+  platformModels,
   outOfBand = false,
   initialSearch = "",
   value,
@@ -33,7 +34,8 @@ export function ModelConfigurationPicker({
   storagePorts,
 }: {
   modelType: string;
-  computePlatform?: components["schemas"]["CmdbInfrastructureProfile"]["compute_platform"];
+  computePlatform?: components["schemas"]["KickoffInteractiveDeviceGroup"]["platform"];
+  platformModels?: components["schemas"]["KickoffEngineeringCatalog"]["platform_model_ids"];
   outOfBand?: boolean;
   compact?: boolean;
   planningCheck?: boolean;
@@ -67,16 +69,27 @@ export function ModelConfigurationPicker({
     context.data?.tenant_id,
     context.data?.project_id,
   ];
+  const boundModels = computePlatform && platformModels?.[computePlatform];
   const models = useInfiniteQuery({
-    queryKey: [...key, modelType, computePlatform, keyword],
+    queryKey: [...key, modelType, computePlatform, boundModels, keyword],
+    enabled: computePlatform !== "vera_rubin" || !!boundModels?.length,
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
+    queryFn: async ({ pageParam }) => {
+      if (boundModels?.length) {
+        const records = await Promise.all(boundModels.map(modelId =>
+          api.GET("/cmdb/models/{modelId}", { params: { path: { modelId } } }).then(unwrap)));
+        return {
+          items: records.map(record => record.data).filter(model => model.model_type === modelType &&
+            model.model_name.toLowerCase().includes(keyword.toLowerCase())),
+          next_cursor: null,
+        };
+      }
+      return unwrap(
         await api.GET("/cmdb/models", {
           params: {
             query: {
               q: keyword || undefined,
-              compute_platform: computePlatform,
+              compute_platform: computePlatform === "vera_rubin" ? undefined : computePlatform,
               model_type: modelType as components["schemas"]["CmdbModelType"],
               published_only: true,
               limit: 50,
@@ -84,7 +97,8 @@ export function ModelConfigurationPicker({
             },
           },
         }),
-      ),
+      );
+    },
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
   const revisions = useInfiniteQuery({
@@ -126,7 +140,7 @@ export function ModelConfigurationPicker({
   const eligibleRevisions = publishedRevisions
     .filter(
       (r) =>
-        !computePlatform ||
+        !computePlatform || boundModels?.includes(r.model_id) ||
         r.specification.infrastructure?.compute_platform === computePlatform,
     )
     .sort(revisionChoiceOrder);

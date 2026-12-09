@@ -1,5 +1,6 @@
 import { AssemblyWiringTable } from "./AssemblyWiringTable";
 import { useEffect, useState, type ReactNode } from "react";
+import { ArchitectureSources } from "./ArchitectureSources";
 import { RubinArchitectureCanvas } from "./RubinArchitectureCanvas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -664,7 +665,8 @@ export function PlanningReview({
             const layout = choice.reference_layout;
             return <section key={network_group} className="border-t px-5 py-3 text-sm">
               <h3 className="font-semibold">{w("Spectrum-X 双平面计算网", "Spectrum-X dual-plane compute fabric")}</h3>
-              <p className="mt-1">{w(`${layout.tiers} 层 · ${layout.planes} 平面 · 最多 ${layout.maximum_racks} 柜`, `${layout.tiers} tiers · ${layout.planes} planes · up to ${layout.maximum_racks} racks`)} · NVIDIA NCP #{layout.document_id}, p. {layout.page}</p>
+              <p className="mt-1">{w(`${layout.tiers} 层 · ${layout.planes} 平面 · 最多 ${layout.maximum_racks} 柜`, `${layout.tiers} tiers · ${layout.planes} planes · up to ${layout.maximum_racks} racks`)}</p>
+              <ArchitectureSources reference={choice.reference} groups={choice.device_groups} evidence={choice.evidence} layout={layout} w={w} />
               {choice.findings?.map(finding => <p key={finding.code} className="mt-1 text-muted-foreground">{w(finding.message.split(" / ")[0], finding.message.split(" / ")[1] ?? finding.message)}</p>)}
             </section>;
           }

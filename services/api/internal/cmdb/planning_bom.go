@@ -8,7 +8,7 @@ import (
 )
 
 type PlanningBOMModel struct {
-	Revision                   uuid.UUID
+	Revision, Model            uuid.UUID
 	Type, Label, Platform, Key string
 }
 
@@ -19,7 +19,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
 		return nil, err
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `WITH published AS (
- SELECT DISTINCT ON (r.variant_id) r.model_revision_id,m.model_type,m.model_name,v.name AS variant_name,
+ SELECT DISTINCT ON (r.variant_id) r.model_revision_id,r.model_id,m.model_type,m.model_name,v.name AS variant_name,
  r.extensions,coalesce(i.compute_platform,'') AS platform,r.revision_label
  , CASE WHEN starts_with(lower(m.model_name),lower(maker.name)||' ')
     THEN substr(m.model_name,char_length(maker.name)+2) ELSE m.model_name END AS short_name
@@ -28,7 +28,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
  WHERE r.state='published' AND (r.tenant_id IS NULL OR (r.tenant_id=$1 AND $2))
  ORDER BY r.variant_id,r.published_at DESC,r.model_revision_id DESC
  )
- SELECT DISTINCT p.model_revision_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,keys.key
+ SELECT DISTINCT p.model_revision_id,p.model_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,keys.key
  FROM published p
  CROSS JOIN LATERAL (SELECT lower(btrim(x)) AS key FROM unnest(ARRAY[p.model_revision_id::text,p.model_name,
  p.short_name,regexp_replace(p.short_name,' system$','','i'),p.variant_name,p.revision_label,
@@ -41,7 +41,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
 	out := []PlanningBOMModel{}
 	for rows.Next() {
 		var model PlanningBOMModel
-		if err := rows.Scan(&model.Revision, &model.Type, &model.Label, &model.Platform, &model.Key); err != nil {
+		if err := rows.Scan(&model.Revision, &model.Model, &model.Type, &model.Label, &model.Platform, &model.Key); err != nil {
 			return nil, err
 		}
 		out = append(out, model)

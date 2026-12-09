@@ -92,7 +92,7 @@ func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoi
 		for _, group := range choices {
 			selected := value(networkRequirements(source.Input.SiteConstraints)[networkRequirementKey{group.NetworkGroup, "compute"}].ComputeArchitectureId)
 			group.Choices = slices.DeleteFunc(slices.Clone(group.Choices), func(choice c.KickoffComputeArchitectureChoice) bool {
-				if selected != "" && value(choice.ArchitectureId) != selected || scheduled[group.NetworkGroup] && !value(choice.Feasible) {
+				if !SelectableArchitecture(choice) || selected != "" && value(choice.ArchitectureId) != selected || scheduled[group.NetworkGroup] && !value(choice.Feasible) {
 					return true
 				}
 				var leaves, spines int
@@ -251,6 +251,74 @@ func referencePlaneSharing(s c.KickoffComputeReferenceSizing) int {
 	return max(1, (s.Planes*s.UnitCount*s.Rails)/max(s.LeafCount, 1))
 }
 
+// Preview and generation must resolve the same card lanes on the same published revisions.
+func rubinSwitchLaneSlots(model cm.CmdbModelRevision, sharing, radix, rate int) []cm.CmdbPortTemplate {
+	var slots []cm.CmdbPortTemplate
+	if sharing == 4 {
+		byPath := map[string]cm.CmdbPortTemplate{}
+		for _, port := range value(model.PortTemplates) {
+			byPath[port.TemplatePath] = port
+		}
+		for cage := 1; cage <= radix; cage++ {
+			p := byPath["cpo/connectors/"+strconv.Itoa(cage)]
+			if p.TemplatePath == "" || !strings.EqualFold(value(p.Connector), "MMC-16") {
+				break
+			}
+			slots = append(slots, p)
+		}
+	} else {
+		for _, p := range switchSlots(model, "compute") {
+			if p.PortKind == "ethernet" && slices.Contains(p.SupportedSpeedBps, rate) {
+				slots = append(slots, p)
+			}
+		}
+	}
+	return slots
+}
+
+func rubinReferencePortInputs(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice, models map[uuid.UUID]cm.CmdbModelRevision) error {
+	sizing := choice.ReferenceSizing
+	rate := sizing.AccessLaneGbps * bitsPerGb
+	in.DeviceGroups = value(choice.DeviceGroups)
+	in = applyRubinSwitchModes(in, models, map[string]bool{group: true})
+	for _, g := range in.DeviceGroups {
+		model := models[value(g.ModelRevisionId)]
+		switch {
+		case computeSwitchGroup(g):
+			m, _ := planningModel(g, model)
+			radix := value(sizing.LaneRadixPerPlane)
+			if len(rubinSwitchLaneSlots(m, referencePlaneSharing(*sizing), radix, rate)) < radix {
+				return fmt.Errorf("%s 缺少本方案所需的 %d 个 %dG 通道位置 / %s does not expose the required %d lane positions at %dG", g.GroupKey, radix, sizing.AccessLaneGbps, g.GroupKey, radix, sizing.AccessLaneGbps)
+			}
+		case g.AssetType == "rack_scale_system":
+			var trays int
+			for _, member := range value(model.AssemblyTemplates) {
+				if member.AssetType != "compute_tray" || !templateAllowsPurpose(member, "compute") {
+					continue
+				}
+				trays += member.Quantity
+				tray := applyRubinTrayMode(assemblyMemberModel(model, member, models))
+				ports := map[string]bool{}
+				for _, p := range value(tray.PortTemplates) {
+					if slices.Contains(p.SupportedSpeedBps, rate) {
+						ports[p.TemplatePath] = true
+					}
+				}
+				for _, lane := range value(sizing.TrayLanes) {
+					path := (rubinTrayLane{cage: lane.Cage, lane: lane.Lane}).templatePath()
+					if !ports[path] {
+						return fmt.Errorf("%s 的计算托盘缺少 %s 的 %dG 配置 / %s compute tray lacks %s at %dG", g.GroupKey, path, sizing.AccessLaneGbps, g.GroupKey, path, sizing.AccessLaneGbps)
+					}
+				}
+			}
+			if sizing.NvlinkDomain == nil || trays != sizing.NvlinkDomain.ComputeTrays {
+				return fmt.Errorf("%s 的已发布计算托盘数量与所选架构不符 / %s published compute tray count differs from the design", g.GroupKey, g.GroupKey)
+			}
+		}
+	}
+	return nil
+}
+
 func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeReferenceSizing) ([]pair, error) {
 	var racks, leaves, spines []device
 	trays := map[string][]device{}
@@ -297,26 +365,7 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 		if slots, ok := leafSlots[cacheKey]; ok {
 			return slots
 		}
-		var slots []cm.CmdbPortTemplate
-		if sharing == 4 {
-			byPath := map[string]cm.CmdbPortTemplate{}
-			for _, port := range value(cacheKey) {
-				byPath[port.TemplatePath] = port
-			}
-			for cage := 1; cage <= radix; cage++ {
-				p := byPath["cpo/connectors/"+strconv.Itoa(cage)]
-				if p.TemplatePath == "" || !strings.EqualFold(value(p.Connector), "MMC-16") {
-					break
-				}
-				slots = append(slots, p)
-			}
-		} else {
-			for _, p := range switchSlots(d.model, "compute") {
-				if p.PortKind == "ethernet" && slices.Contains(p.SupportedSpeedBps, rate) {
-					slots = append(slots, p)
-				}
-			}
-		}
+		slots := rubinSwitchLaneSlots(d.model, sharing, radix, rate)
 		leafSlots[cacheKey] = slots
 		return slots
 	}

@@ -168,6 +168,7 @@ export function PlanningInputs({
   focus,
   references,
   computeModels,
+  platformModels,
   effectiveSolution,
   demandCheck,
   onReviewFocus,
@@ -180,6 +181,7 @@ export function PlanningInputs({
   focus?: PlanningInputTarget;
   references?: S["KickoffEngineeringReference"][];
   computeModels?: S["CmdbModelRevision"][];
+  platformModels?: S["KickoffEngineeringCatalog"]["platform_model_ids"];
   effectiveSolution?: S["KickoffPlanningSolution"];
   demandCheck: UseMutationResult<
     S["KickoffDeviceDemandCheck"],
@@ -219,6 +221,11 @@ export function PlanningInputs({
     useState<ReturnType<typeof roomDraft>>();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const boundPlatform = (revision?: S["CmdbModelRevision"]) =>
+    revision?.specification.infrastructure?.compute_platform ??
+    (revision && computePlatforms.find(p => platformModels?.[p]?.includes(revision.model_id)));
+  const groupPlatform = (g: PlanningInput["device_groups"][number]) =>
+    boundPlatform(computeModels?.find(m => m.model_revision_id === g.model_revision_id)) ?? g.platform;
   const currentDemandCheck = demandCheck.variables === value;
   const review =
     currentDemandCheck && demandCheck.isSuccess ? demandCheck.data : undefined;
@@ -819,7 +826,7 @@ export function PlanningInputs({
               {[
                 ...new Set(
                   value.device_groups.flatMap((g) =>
-                    g.platform ? [g.platform] : [],
+                    groupPlatform(g) ? [groupPlatform(g)!] : [],
                   ),
                 ),
               ].map((p) => (
@@ -831,14 +838,14 @@ export function PlanningInputs({
                 </span>
               ))}
               {value.device_groups
-                .filter((g) => g.asset_type === "rack_scale_system" && !g.platform && g.model_revision_id)
+                .filter((g) => g.asset_type === "rack_scale_system" && !groupPlatform(g) && g.model_revision_id)
                 .map((g) => (
                   <span key={g.group_key}
                     className="rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
                     {g.model_description || w("已选整柜配置", "Rack-scale configuration selected")}
                   </span>
                 ))}
-              {!value.device_groups.some((g) => g.platform ||
+              {!value.device_groups.some((g) => groupPlatform(g) ||
                 (g.asset_type === "rack_scale_system" && g.model_revision_id)) && (
                 <span className="text-sm text-muted-foreground">
                   {w(
@@ -1487,7 +1494,7 @@ export function PlanningInputs({
                             <div className="mb-2">
                               <Choice
                                 label={w("计算平台", "Compute platform")}
-                                value={g.platform || "unselected"}
+                                value={groupPlatform(g) || "unselected"}
                                 options={[
                                   [
                                     "unselected",
@@ -1904,12 +1911,13 @@ export function PlanningInputs({
                         ? value.device_groups[edit.index].platform || ""
                         : "")
                     }
+                    platformModels={platformModels}
                     computePlatform={
                       edit.kind === "group" &&
                       ["server", "rack_scale_system"].includes(
                         value.device_groups[edit.index].asset_type,
                       )
-                        ? value.device_groups[edit.index].platform
+                        ? groupPlatform(value.device_groups[edit.index])
                         : undefined
                     }
                     outOfBand={
@@ -1942,8 +1950,7 @@ export function PlanningInputs({
                           model_revision_id: id,
                           model_description: label,
                           platform:
-                            revision?.specification.infrastructure
-                              ?.compute_platform ||
+                            boundPlatform(revision) ||
                             value.device_groups[edit.index].platform,
                         });
                     }}

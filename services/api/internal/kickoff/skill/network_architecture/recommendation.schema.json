@@ -1,9 +1,98 @@
 {
-  "type": "object", "required": ["designs", "access_evidence_ids"], "additionalProperties": false,
+  "type": "object",
+  "required": [
+    "designs",
+    "access_evidence_ids",
+    "partition_bindings"
+  ],
+  "additionalProperties": false,
   "properties": {
-    "designs": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["architecture_id","evidence_id","reason","reason_en"],"properties":{
-      "architecture_id":{"type":"string"},"evidence_id":{"type":"string","format":"uuid"},"reason":{"type":"string","minLength":1,"maxLength":180},"reason_en":{"type":"string","minLength":1,"maxLength":300}
-    }}},
-    "access_evidence_ids":{"type":"array","items":{"type":"string","format":"uuid"}}
+    "designs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "architecture_id",
+          "evidence_id",
+          "reason",
+          "reason_en"
+        ],
+        "properties": {
+          "architecture_id": {
+            "type": "string"
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360
+          },
+          "reason_en": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 650
+          }
+        }
+      }
+    },
+    "access_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "partition_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_key",
+          "purpose",
+          "partition",
+          "evidence_id",
+          "service"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "management",
+              "storage"
+            ]
+          },
+          "partition": {
+            "type": "string",
+            "enum": [
+              "compute_inband",
+              "hps",
+              "control"
+            ]
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "compute_inband",
+              "hps",
+              "control",
+              "cmx",
+              "data_lake"
+            ]
+          }
+        }
+      }
+    }
   }
 }

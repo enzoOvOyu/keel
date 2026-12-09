@@ -58182,7 +58182,8 @@
               "b200",
               "b300",
               "gb200",
-              "gb300"
+              "gb300",
+              "vera_rubin"
             ],
             "description": "One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand."
           },
@@ -58805,6 +58806,180 @@
           }
         }
       },
+      "KickoffFabricPortDemand": {
+        "type": "object",
+        "required": [
+          "group_key",
+          "model_revision_id",
+          "partition",
+          "port_path",
+          "count",
+          "speed_bps",
+          "service"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partition": {
+            "type": "string"
+          },
+          "port_path": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "speed_bps": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KickoffFabricPortPool": {
+        "type": "object",
+        "required": [
+          "group_key",
+          "model_revision_id",
+          "partition",
+          "tier",
+          "switches",
+          "access_ports",
+          "uplinks",
+          "downlink_bps",
+          "uplink_bps",
+          "additional_switches"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partition": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "switches": {
+            "type": "integer"
+          },
+          "access_ports": {
+            "type": "integer"
+          },
+          "uplinks": {
+            "type": "integer"
+          },
+          "additional_switches": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Required chassis beyond the actual project BOM."
+          },
+          "core_group": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Independent upstream group for this pool."
+          },
+          "downlink_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uplink_bps": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KickoffProjectFabric": {
+        "description": "Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference_id",
+          "source_revision_id",
+          "page",
+          "units",
+          "tier_count",
+          "partitions",
+          "top_groups",
+          "shared_tier",
+          "status",
+          "demands",
+          "pools",
+          "gaps"
+        ],
+        "properties": {
+          "reference_id": {
+            "type": "string"
+          },
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "units": {
+            "type": "integer"
+          },
+          "tier_count": {
+            "type": "integer"
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "top_groups": {
+            "type": "integer"
+          },
+          "shared_tier": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "additional_equipment",
+              "insufficient",
+              "outside_reference"
+            ]
+          },
+          "demands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricPortDemand"
+            }
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricPortPool"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "KickoffComputeArchitectureChoice": {
         "type": "object",
         "additionalProperties": false,
@@ -58827,7 +59002,8 @@
             "$ref": "#/components/schemas/KickoffComputeReferenceLayout"
           },
           "feasible": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Physical wiring qualification for this input."
           },
           "findings": {
             "type": "array",
@@ -59112,6 +59288,13 @@
           "speeds_bps"
         ],
         "properties": {
+          "documented_layout": {
+            "description": "Source-qualified compute topology envelope when no project wiring program can be selected.",
+            "$ref": "#/components/schemas/KickoffComputeReferenceLayout"
+          },
+          "project_fabric": {
+            "$ref": "#/components/schemas/KickoffProjectFabric"
+          },
           "assembly_wiring": {
             "type": "array",
             "description": "Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.",
@@ -61265,7 +61448,8 @@
               "b200",
               "b300",
               "gb200",
-              "gb300"
+              "gb300",
+              "vera_rubin"
             ]
           }
         }
@@ -62585,6 +62769,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "platform_model_ids": {
+            "type": "object",
+            "description": "Exact compute model identities bound by the hardware reference matrix for platform selection alongside CMDB infrastructure profiles.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
           "model_capabilities": {
             "description": "Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.",
             "type": "array",
@@ -62810,12 +63005,13 @@
             }
           },
           "preferred_cabling": {
-            "description": "Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.",
+            "description": "Ranking for compatible compute and dedicated storage links. With no explicit setting, prefer separate transceivers and passive fiber where supported. shortest_compatible explicitly ranks by reach.",
             "type": "string",
             "enum": [
               "aoc",
               "dac",
-              "optical_transceiver"
+              "optical_transceiver",
+              "shortest_compatible"
             ],
             "x-enum-varnames": [
               "KickoffPreferAOC",
@@ -62933,7 +63129,7 @@
           "equipment_profiles": {
             "type": "array",
             "minItems": 0,
-            "maxItems": 6,
+            "maxItems": 7,
             "uniqueItems": true,
             "items": {
               "type": "string",
@@ -62943,7 +63139,8 @@
                 "b200",
                 "b300",
                 "gb200",
-                "gb300"
+                "gb300",
+                "vera_rubin"
               ]
             }
           },
@@ -69430,7 +69627,7 @@
       "KickoffEquipmentProfiles": {
         "description": "Optional GPU family hints for scoped knowledge retrieval. Not a hardware fact or a replacement for explicit source/model evidence; mixed projects may select several.",
         "type": "array",
-        "maxItems": 6,
+        "maxItems": 7,
         "uniqueItems": true,
         "items": {
           "type": "string",
@@ -69440,7 +69637,8 @@
             "b200",
             "b300",
             "gb200",
-            "gb300"
+            "gb300",
+            "vera_rubin"
           ]
         }
       },

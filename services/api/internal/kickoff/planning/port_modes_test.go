@@ -156,13 +156,13 @@ func TestOpticModesAndPhysicalAssemblyCounts(t *testing.T) {
 	}
 	route := func(pair, string) (float32, float32, string) { return 4, 5, "measured" }
 	partial := []c.KickoffPlanningRecord{record(0)}
-	if bom, count, _, _ := selectChannelAssemblies(pairs[:1], partial, index, c.KickoffInteractiveInput{}, nil, route); count != 1 || len(bom) != 1 ||
+	if bom, count, _, _ := selectChannelAssemblies(pairs[:1], partial, index, c.KickoffInteractiveInput{}, nil, route, nil); count != 1 || len(bom) != 1 ||
 		value(bom[0].Quantity) != 1 || partial[0].Status != "assembly_sku" {
 		t.Fatalf("an unused branch must not make a compatible single assembly unselectable: %+v", partial)
 	}
 	occupied := []c.KickoffPlanningRecord{record(0), record(1)}
 	occupied[1].Status = "catalog_sku"
-	if _, count, _, _ := selectChannelAssemblies(pairs, occupied, index, c.KickoffInteractiveInput{}, nil, route); count != 0 {
+	if _, count, _, _ := selectChannelAssemblies(pairs, occupied, index, c.KickoffInteractiveInput{}, nil, route, nil); count != 0 {
 		t.Fatal("a splitter would share its cage with a separately selected assembly")
 	}
 }

@@ -56,6 +56,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	for _, material := range deref(input.MaterialDemands) {
 		add(&material.ModelRevisionId)
 	}
+	for _, choice := range deref(input.CableChoices) {
+		add(&choice.ModelRevisionId)
+	}
 	for _, choice := range deref(input.OpticChoices) {
 		add(&choice)
 	}
@@ -98,28 +101,14 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		return nil
 	}
 	input = planning.ResolveAccessArchitecture(input, models)
-	fullInput := input
-	input.DeviceGroups = slices.DeleteFunc(slices.Clone(input.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool {
-		return deref(g.NetworkGroup) != group
-	})
-	if input.SiteConstraints != nil {
-		site := *input.SiteConstraints
-		storage := slices.DeleteFunc(slices.Clone(deref(site.StorageGroups)), func(plan c.KickoffSiteStorageGroup) bool {
-			return plan.NetworkGroup != group || plan.Mode == "none"
-		})
-		site.StorageGroups = nil
-		if len(storage) > 0 {
-			site.StorageGroups = &storage
-		}
-		input.SiteConstraints = &site
-	}
-	refs := planning.ArchitectureReferenceTargets(fullInput, group, models)
+	refs := planning.ArchitectureReferenceTargets(input, group, models)
 	var selection skill.NetworkArchitecture
 	var links []c.KickoffNetworkLinkPreview
 	if s.SkillEnabled && s.Skill != nil {
-		solve := func(sources []string) []c.KickoffComputeArchitectureChoice {
-			links = planning.ArchitecturePreview(fullInput, group, models, sources)
-			return slices.DeleteFunc(slices.Clone(deref(links[0].ComputeArchitectures)), func(c c.KickoffComputeArchitectureChoice) bool { return !planning.SelectableArchitecture(c) })
+		solve := func(sources []string, doc *skill.FabricInterpretation) ([]c.KickoffComputeArchitectureChoice, *c.KickoffProjectFabric) {
+			links = planning.ArchitecturePreview(input, group, models, sources)
+			links[0].ProjectFabric = planning.ProjectFabric(input, group, models, doc, nil)
+			return slices.DeleteFunc(slices.Clone(deref(links[0].ComputeArchitectures)), func(c c.KickoffComputeArchitectureChoice) bool { return !planning.SelectableArchitecture(c) }), links[0].ProjectFabric
 		}
 		selection, err = s.selectNetworkArchitecture(r, project, pack, input, models, refs, solve)
 		if err != nil {
@@ -127,8 +116,14 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		}
 		applyNetworkArchitectureEvidence(links, selection.Evidence, len(refs) > 0 && len(selection.References) == 0)
 		applyProjectDesigns(&links[0], selection, input, group)
+		if len(selection.Bindings) > 0 {
+			links[0].ProjectFabric = planning.ProjectFabric(input, group, models, selection.Fabric, selection.Bindings)
+		}
+		if f := links[0].ProjectFabric; f != nil && (f.Status == "outside_reference" || f.Status == "insufficient") {
+			links[0].RecommendedArchitectureId = nil
+		}
 	} else {
-		links = planning.ArchitecturePreview(fullInput, group, models, []string{})
+		links = planning.ArchitecturePreview(input, group, models, []string{})
 	}
 	iam.JSON(w, http.StatusOK, links)
 	return nil
@@ -157,20 +152,11 @@ func (s *Service) networkKnowledgePack(r *http.Request, project uuid.UUID) (*uui
 	return pack, nil
 }
 
-func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, pack *uuid.UUID, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, targets []c.KickoffEffectiveComputeNetwork, solve func([]string) []c.KickoffComputeArchitectureChoice) (skill.NetworkArchitecture, error) {
+func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, pack *uuid.UUID, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, targets []c.KickoffEffectiveComputeNetwork, solve func([]string, *skill.FabricInterpretation) ([]c.KickoffComputeArchitectureChoice, *c.KickoffProjectFabric)) (skill.NetworkArchitecture, error) {
 	actor := iam.Current(r)
-	modelContext := make(map[string]any)
-	for _, group := range input.DeviceGroups {
-		model, ok := models[deref(group.ModelRevisionId)]
-		if !ok || group.Quantity < 1 {
-			continue
-		}
-		modelContext[model.ModelRevisionId.String()] = model
-		for _, member := range deref(model.AssemblyTemplates) {
-			if part, ok := models[deref(member.ModelRevisionId)]; ok {
-				modelContext[part.ModelRevisionId.String()] = part
-			}
-		}
+	modelContext := make(map[string]any, len(models))
+	for id, model := range models {
+		modelContext[id.String()] = model
 	}
 	profiles := make([]string, len(input.EquipmentProfiles))
 	for i, profile := range input.EquipmentProfiles {
@@ -178,7 +164,7 @@ func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, 
 	}
 	selection := s.Skill.SelectNetworkArchitecture(r.Context(), skill.Input{
 		TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project,
-		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, targets...), EquipmentProfiles: profiles,
+		PackRevision: pack, Context: skill.NetworkProjectContext(input, modelContext, targets...), EquipmentProfiles: profiles,
 	}, targets, solve)
 	var vector, published int
 	var storageVector int
@@ -215,7 +201,7 @@ func applyNetworkArchitectureEvidence(links []c.KickoffNetworkLinkPreview, evide
 // them, then attach a bounded set of general references for context.
 func applyComputeEvidence(choice *c.KickoffComputeArchitectureChoice, evidence []skill.Evidence) {
 	for _, item := range evidence {
-		if item.Locator["original_chunk_id"] != nil && skill.EvidenceMatchesReference(choice.Reference, item) {
+		if (item.Locator["original_chunk_id"] != nil || item.Locator["topic"] == "converged_fabric") && skill.EvidenceMatchesReference(choice.Reference, item) {
 			addArchitectureEvidence(&choice.Evidence, item)
 		}
 	}

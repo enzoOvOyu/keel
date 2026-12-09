@@ -4,13 +4,15 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"maps"
+	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/aigateway"
 )
 
 //go:embed network_architecture/SKILL.md
@@ -20,10 +22,12 @@ type NetworkArchitecture struct {
 	References []string
 	Evidence   []Evidence
 	Reviewed   bool
+	Fabric     *FabricInterpretation
+	Bindings   []PartitionBinding
 	Designs    []NetworkDesignChoice
 }
 
-func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork, solve func([]string) []c.KickoffComputeArchitectureChoice) NetworkArchitecture {
+func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork, solve func([]string, *FabricInterpretation) ([]c.KickoffComputeArchitectureChoice, *c.KickoffProjectFabric)) NetworkArchitecture {
 	if in.Context == nil {
 		in.Context = map[string]any{}
 	}
@@ -99,6 +103,29 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 			result.References = append(result.References, id)
 		}
 	}
+	result.Fabric = InterpretedFabric(result.References, evidence)
+	programs, _ := in.Context["bound_fabric_programs"].([]BoundFabricProgram)
+	for _, p := range programs {
+		if !p.Rule.valid() {
+			continue
+		}
+		for _, ref := range catalog {
+			if slices.Contains(result.References, ref.ReferenceId) && slices.Contains(ref.SourceUrls, p.URL) {
+				result.Fabric = &FabricInterpretation{Model: p.Model, Reference: ref.ReferenceId, Rule: &p.Rule, Source: p.Source, Evidence: p.Clause}
+				if !slices.ContainsFunc(result.Evidence, func(e Evidence) bool { return e.ID == p.Clause }) {
+					section := "Converged network fabric"
+					result.Evidence = append(result.Evidence, Evidence{
+						ID: p.Clause, Approved: true, Text: p.Rule.Anchor, Kind: "knowledge_pack",
+						Locator: map[string]any{"canonical_url": p.URL, "source_revision_id": p.Source, "origin": "published_pack", "section": &section, "page": &p.Rule.Page, "topic": "converged_fabric"},
+					})
+				}
+				break
+			}
+		}
+		if result.Fabric != nil && result.Fabric.Model == p.Model {
+			break
+		}
+	}
 	var access []map[string]any
 	for _, topic := range []string{HostAccessTopic, StorageAccessTopic, OutOfBandTopic, "dedicated_storage"} {
 		count := 0
@@ -117,7 +144,7 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 	}
 	// Retrieval decides which design families have evidence. Compute each one's actual
 	// implementation using the current BOM and room before the model compares alternatives.
-	candidates := solve(result.References)
+	candidates, portBudget := solve(result.References, result.Fabric)
 	designs := make([]map[string]any, 0, len(candidates))
 	for _, d := range candidates {
 		designs = append(designs, networkDesignInput(d))
@@ -128,20 +155,32 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 	input, _ := in.Context["input"].(map[string]any)
 	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	reply, err := r.Gateway.GenerateStructured(ctx, Request{
+	request := Request{
 		TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, PackRevision: in.PackRevision,
 		OperationID: uuid.New(), Task: "kickoff.network_architecture", Prompt: networkArchitecturePrompt,
-		PromptVersion: "network-architecture-v3", SkillVersion: "network-architecture-v3", SchemaVersion: "3.0.0",
+		PromptVersion: "network-architecture-v5", SkillVersion: "network-architecture-v5", SchemaVersion: "4.0.0",
 		Schema:  networkRecommendationSchema,
-		Context: marshal(map[string]any{"project": input, "models": architectureModelScope(in.Context), "document_programs": in.Context["document_programs"], "references": choices, "computed_designs": designs, "access_evidence": access}),
-	})
-	var decision struct {
-		Designs []NetworkDesignChoice `json:"designs"`
-		Access  []string              `json:"access_evidence_ids"`
+		Context: marshal(map[string]any{"project": input, "models": in.Context["architecture_models"], "converged_fabric": result.Fabric, "project_port_budget": portBudget, "references": choices, "computed_designs": designs, "access_evidence": access}),
 	}
-	if err != nil || json.Unmarshal(reply.JSON, &decision) != nil {
+	reply, err := r.Gateway.GenerateStructured(ctx, request)
+	if errors.Is(err, aigateway.ErrInvalidOutput) && ctx.Err() == nil {
+		request.Repair = true
+		request.Prompt += "\nReturn all three required arrays. Copy exact IDs from the supplied lists. Use one concise sentence per language for each design. Preserve all supported options and port bindings."
+		reply, err = r.Gateway.GenerateStructured(ctx, request)
+	}
+	var decision struct {
+		Designs  []NetworkDesignChoice `json:"designs"`
+		Bindings []PartitionBinding    `json:"partition_bindings"`
+		Access   []string              `json:"access_evidence_ids"`
+	}
+	if err == nil {
+		err = json.Unmarshal(reply.JSON, &decision)
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "network recommendation interpretation", "project", in.ProjectID, "error", err)
 		return result
 	}
+	result.Bindings = projectBindings(decision.Bindings, input, result.Fabric)
 	seenDesign := map[string]bool{}
 	for _, d := range decision.Designs {
 		idx := slices.IndexFunc(candidates, func(c c.KickoffComputeArchitectureChoice) bool {
@@ -159,6 +198,7 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 		seenDesign[d.ID] = true
 		result.Designs = append(result.Designs, d)
 	}
+	slog.InfoContext(ctx, "network architecture interpretation", "candidates", len(candidates), "proposed_designs", len(decision.Designs), "accepted_designs", len(result.Designs), "bound_ports", len(result.Bindings))
 	result.Reviewed = len(result.Designs) > 0 || len(decision.Designs) == 0
 	slices.SortStableFunc(result.Evidence, func(a, b Evidence) int {
 		rank := func(e Evidence) int {
@@ -178,26 +218,6 @@ func orderNetworkReferences(supported, ranked []string) []string {
 		if slices.Contains(supported, id) && !slices.Contains(result, id) {
 			result = append(result, id)
 		}
-	}
-	return result
-}
-
-// The model compares BOM identities and port capabilities; the solver owns individual lanes.
-func architectureModelScope(ctx map[string]any) map[string]any {
-	models, _ := ctx["matched_model_revisions"].(map[string]any)
-	result := make(map[string]any)
-	for id, entry := range models {
-		m, ok := entry.(map[string]any)
-		if !ok {
-			continue
-		}
-		ports, _ := m["ports_by_capability"].(map[string]map[string]any)
-		var capability []map[string]any
-		for _, key := range slices.Sorted(maps.Keys(ports)) {
-			p := ports[key]
-			capability = append(capability, map[string]any{"purpose": p["purpose"], "connector": p["connector"], "speeds_bps": p["supported_speed_bps"], "count": p["count"]})
-		}
-		result[id] = map[string]any{"label": m["label"], "category": m["category"], "compute_platform": m["compute_platform"], "ports": capability}
 	}
 	return result
 }

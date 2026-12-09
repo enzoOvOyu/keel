@@ -332,21 +332,37 @@ func deviceGroupReference(p c.KickoffEngineeringProposal, group string, in c.Kic
 	return matchComputeRecipes(p, in.DeviceGroups, models, in.SiteConstraints)[group].reference
 }
 
-func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) error {
+func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, evaluated ...c.KickoffPlanningReferenceChoices) error {
+	byGroup := make(map[string][]c.KickoffComputeArchitectureChoice, len(evaluated))
+	for _, item := range evaluated {
+		byGroup[item.NetworkGroup] = item.Choices
+		if !slices.ContainsFunc(item.Choices, SelectableArchitecture) {
+			for _, choice := range item.Choices {
+				if findings := value(choice.Findings); len(findings) > 0 {
+					return fmt.Errorf("%s: %s", item.NetworkGroup, findings[0].Message)
+				}
+			}
+			return fmt.Errorf("%s: 目前没有可展开的计算网接线方案 / No executable compute wiring design", item.NetworkGroup)
+		}
+	}
+
 	for _, req := range value(value(in.SiteConstraints).NetworkRequirements) {
 		if req.ComputeArchitectureId == nil {
 			continue
 		}
 		expected := architectureID(req.NetworkGroup, value(req.ComputeReference), string(value(req.ComputePattern)), string(value(req.ComputeTechnology)), string(value(req.AccessWiring)))
 		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference {
-			options := architectureOptions(in, req.NetworkGroup, models, false)
+			options := byGroup[req.NetworkGroup]
+			if options == nil {
+				options = architectureOptions(in, req.NetworkGroup, models, false)
+			}
 			i := slices.IndexFunc(options, func(option c.KickoffComputeArchitectureChoice) bool {
 				return value(option.ArchitectureId) == *req.ComputeArchitectureId &&
 					option.Reference.ReferenceId == value(req.ComputeReference) && option.PatternId == string(value(req.ComputePattern)) &&
 					string(option.Technology) == string(value(req.ComputeTechnology))
 			})
 			if i >= 0 {
-				if value(options[i].Feasible) || selectableRubinReference(options[i]) {
+				if SelectableArchitecture(options[i]) {
 					continue
 				}
 				if findings := value(options[i].Findings); len(findings) > 0 {

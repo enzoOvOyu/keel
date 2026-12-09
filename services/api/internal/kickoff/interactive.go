@@ -85,6 +85,8 @@ func (s *Service) patterns(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	cat := skill.EngineeringCatalog()
+	platformModels := skill.PlatformModels()
+	cat.PlatformModelIds = &platformModels
 	ids := []uuid.UUID{}
 	seen := map[uuid.UUID]bool{}
 	for _, raw := range r.URL.Query()["model_revision_id"] {
@@ -186,7 +188,7 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	if err := validatePlanningInput(in); err != nil {
 		return err
 	}
-	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) == 0 || len(in.DeviceGroups) > 200 || len(in.EquipmentProfiles) > 6 || !in.NetworkTechnology.Valid() {
+	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) == 0 || len(in.DeviceGroups) > 200 || len(in.EquipmentProfiles) > 7 || !in.NetworkTechnology.Valid() {
 		return iam.Invalid
 	}
 	seen := map[string]bool{}
@@ -197,7 +199,7 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 		seen[g.GroupKey] = true
 	}
 	for _, family := range in.EquipmentProfiles {
-		if !strings.Contains("|h100|h200|b200|b300|gb200|gb300|", "|"+string(family)+"|") {
+		if !family.Valid() {
 			return iam.Invalid
 		}
 	}

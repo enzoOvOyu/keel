@@ -8001,12 +8001,13 @@ func (e KickoffInteractiveDeviceGroupMountingFace) Valid() bool {
 
 // Defines values for KickoffInteractiveDeviceGroupPlatform.
 const (
-	KickoffInteractiveDeviceGroupPlatformB200  KickoffInteractiveDeviceGroupPlatform = "b200"
-	KickoffInteractiveDeviceGroupPlatformB300  KickoffInteractiveDeviceGroupPlatform = "b300"
-	KickoffInteractiveDeviceGroupPlatformGb200 KickoffInteractiveDeviceGroupPlatform = "gb200"
-	KickoffInteractiveDeviceGroupPlatformGb300 KickoffInteractiveDeviceGroupPlatform = "gb300"
-	KickoffInteractiveDeviceGroupPlatformH100  KickoffInteractiveDeviceGroupPlatform = "h100"
-	KickoffInteractiveDeviceGroupPlatformH200  KickoffInteractiveDeviceGroupPlatform = "h200"
+	KickoffInteractiveDeviceGroupPlatformB200      KickoffInteractiveDeviceGroupPlatform = "b200"
+	KickoffInteractiveDeviceGroupPlatformB300      KickoffInteractiveDeviceGroupPlatform = "b300"
+	KickoffInteractiveDeviceGroupPlatformGb200     KickoffInteractiveDeviceGroupPlatform = "gb200"
+	KickoffInteractiveDeviceGroupPlatformGb300     KickoffInteractiveDeviceGroupPlatform = "gb300"
+	KickoffInteractiveDeviceGroupPlatformH100      KickoffInteractiveDeviceGroupPlatform = "h100"
+	KickoffInteractiveDeviceGroupPlatformH200      KickoffInteractiveDeviceGroupPlatform = "h200"
+	KickoffInteractiveDeviceGroupPlatformVeraRubin KickoffInteractiveDeviceGroupPlatform = "vera_rubin"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupPlatform enum.
@@ -8023,6 +8024,8 @@ func (e KickoffInteractiveDeviceGroupPlatform) Valid() bool {
 	case KickoffInteractiveDeviceGroupPlatformH100:
 		return true
 	case KickoffInteractiveDeviceGroupPlatformH200:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformVeraRubin:
 		return true
 	default:
 		return false
@@ -8097,12 +8100,13 @@ func (e KickoffInteractiveInputComputePattern) Valid() bool {
 
 // Defines values for KickoffInteractiveInputEquipmentProfiles.
 const (
-	KickoffInteractiveInputEquipmentProfilesB200  KickoffInteractiveInputEquipmentProfiles = "b200"
-	KickoffInteractiveInputEquipmentProfilesB300  KickoffInteractiveInputEquipmentProfiles = "b300"
-	KickoffInteractiveInputEquipmentProfilesGb200 KickoffInteractiveInputEquipmentProfiles = "gb200"
-	KickoffInteractiveInputEquipmentProfilesGb300 KickoffInteractiveInputEquipmentProfiles = "gb300"
-	KickoffInteractiveInputEquipmentProfilesH100  KickoffInteractiveInputEquipmentProfiles = "h100"
-	KickoffInteractiveInputEquipmentProfilesH200  KickoffInteractiveInputEquipmentProfiles = "h200"
+	KickoffInteractiveInputEquipmentProfilesB200      KickoffInteractiveInputEquipmentProfiles = "b200"
+	KickoffInteractiveInputEquipmentProfilesB300      KickoffInteractiveInputEquipmentProfiles = "b300"
+	KickoffInteractiveInputEquipmentProfilesGb200     KickoffInteractiveInputEquipmentProfiles = "gb200"
+	KickoffInteractiveInputEquipmentProfilesGb300     KickoffInteractiveInputEquipmentProfiles = "gb300"
+	KickoffInteractiveInputEquipmentProfilesH100      KickoffInteractiveInputEquipmentProfiles = "h100"
+	KickoffInteractiveInputEquipmentProfilesH200      KickoffInteractiveInputEquipmentProfiles = "h200"
+	KickoffInteractiveInputEquipmentProfilesVeraRubin KickoffInteractiveInputEquipmentProfiles = "vera_rubin"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveInputEquipmentProfiles enum.
@@ -8119,6 +8123,8 @@ func (e KickoffInteractiveInputEquipmentProfiles) Valid() bool {
 	case KickoffInteractiveInputEquipmentProfilesH100:
 		return true
 	case KickoffInteractiveInputEquipmentProfilesH200:
+		return true
+	case KickoffInteractiveInputEquipmentProfilesVeraRubin:
 		return true
 	default:
 		return false
@@ -8652,12 +8658,13 @@ func (e KickoffPlanningBOMItemMaterialType) Valid() bool {
 
 // Defines values for KickoffPlanningBOMMatchPlatform.
 const (
-	KickoffPlanningBOMMatchPlatformB200  KickoffPlanningBOMMatchPlatform = "b200"
-	KickoffPlanningBOMMatchPlatformB300  KickoffPlanningBOMMatchPlatform = "b300"
-	KickoffPlanningBOMMatchPlatformGb200 KickoffPlanningBOMMatchPlatform = "gb200"
-	KickoffPlanningBOMMatchPlatformGb300 KickoffPlanningBOMMatchPlatform = "gb300"
-	KickoffPlanningBOMMatchPlatformH100  KickoffPlanningBOMMatchPlatform = "h100"
-	KickoffPlanningBOMMatchPlatformH200  KickoffPlanningBOMMatchPlatform = "h200"
+	KickoffPlanningBOMMatchPlatformB200      KickoffPlanningBOMMatchPlatform = "b200"
+	KickoffPlanningBOMMatchPlatformB300      KickoffPlanningBOMMatchPlatform = "b300"
+	KickoffPlanningBOMMatchPlatformGb200     KickoffPlanningBOMMatchPlatform = "gb200"
+	KickoffPlanningBOMMatchPlatformGb300     KickoffPlanningBOMMatchPlatform = "gb300"
+	KickoffPlanningBOMMatchPlatformH100      KickoffPlanningBOMMatchPlatform = "h100"
+	KickoffPlanningBOMMatchPlatformH200      KickoffPlanningBOMMatchPlatform = "h200"
+	KickoffPlanningBOMMatchPlatformVeraRubin KickoffPlanningBOMMatchPlatform = "vera_rubin"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningBOMMatchPlatform enum.
@@ -8674,6 +8681,8 @@ func (e KickoffPlanningBOMMatchPlatform) Valid() bool {
 	case KickoffPlanningBOMMatchPlatformH100:
 		return true
 	case KickoffPlanningBOMMatchPlatformH200:
+		return true
+	case KickoffPlanningBOMMatchPlatformVeraRubin:
 		return true
 	default:
 		return false
@@ -9067,6 +9076,30 @@ func (e KickoffPreparationTaskState) Valid() bool {
 	case KickoffPreparationTaskStateRunning:
 		return true
 	case KickoffPreparationTaskStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffProjectFabricStatus.
+const (
+	KickoffProjectFabricStatusAdditionalEquipment KickoffProjectFabricStatus = "additional_equipment"
+	KickoffProjectFabricStatusInsufficient        KickoffProjectFabricStatus = "insufficient"
+	KickoffProjectFabricStatusOutsideReference    KickoffProjectFabricStatus = "outside_reference"
+	KickoffProjectFabricStatusReady               KickoffProjectFabricStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the KickoffProjectFabricStatus enum.
+func (e KickoffProjectFabricStatus) Valid() bool {
+	switch e {
+	case KickoffProjectFabricStatusAdditionalEquipment:
+		return true
+	case KickoffProjectFabricStatusInsufficient:
+		return true
+	case KickoffProjectFabricStatusOutsideReference:
+		return true
+	case KickoffProjectFabricStatusReady:
 		return true
 	default:
 		return false
@@ -9945,6 +9978,7 @@ const (
 	KickoffPreferAOC         KickoffSitePlanningConstraintsPreferredCabling = "aoc"
 	KickoffPreferDAC         KickoffSitePlanningConstraintsPreferredCabling = "dac"
 	KickoffPreferTransceiver KickoffSitePlanningConstraintsPreferredCabling = "optical_transceiver"
+	ShortestCompatible       KickoffSitePlanningConstraintsPreferredCabling = "shortest_compatible"
 )
 
 // Valid indicates whether the value is a known member of the KickoffSitePlanningConstraintsPreferredCabling enum.
@@ -9955,6 +9989,8 @@ func (e KickoffSitePlanningConstraintsPreferredCabling) Valid() bool {
 	case KickoffPreferDAC:
 		return true
 	case KickoffPreferTransceiver:
+		return true
+	case ShortestCompatible:
 		return true
 	default:
 		return false
@@ -23618,9 +23654,11 @@ type KickoffComputeArchitectureChoice struct {
 	// DeviceGroups Sized groups for this candidate's selected network group.
 	DeviceGroups *[]KickoffInteractiveDeviceGroup `json:"device_groups,omitempty"`
 	Evidence     *[]KickoffArchitectureEvidence   `json:"evidence,omitempty"`
-	Feasible     *bool                            `json:"feasible,omitempty"`
-	Findings     *[]KickoffPlanningIssue          `json:"findings,omitempty"`
-	PatternId    string                           `json:"pattern_id"`
+
+	// Feasible Physical wiring qualification for this input.
+	Feasible  *bool                   `json:"feasible,omitempty"`
+	Findings  *[]KickoffPlanningIssue `json:"findings,omitempty"`
+	PatternId string                  `json:"pattern_id"`
 
 	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
 	Preview *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
@@ -24032,10 +24070,13 @@ type KickoffEndpointOwnerDecision struct {
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
 	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
-	ModelCapabilities *[]CmdbModelRevision          `json:"model_capabilities,omitempty"`
-	Patterns          []KickoffEngineeringPattern   `json:"patterns"`
-	References        []KickoffEngineeringReference `json:"references"`
-	Version           string                        `json:"version"`
+	ModelCapabilities *[]CmdbModelRevision        `json:"model_capabilities,omitempty"`
+	Patterns          []KickoffEngineeringPattern `json:"patterns"`
+
+	// PlatformModelIds Exact compute model identities bound by the hardware reference matrix for platform selection alongside CMDB infrastructure profiles.
+	PlatformModelIds *map[string][]openapi_types.UUID `json:"platform_model_ids,omitempty"`
+	References       []KickoffEngineeringReference    `json:"references"`
+	Version          string                           `json:"version"`
 }
 
 // KickoffEngineeringPattern defines model for KickoffEngineeringPattern.
@@ -24201,6 +24242,37 @@ type KickoffFabricGapReport struct {
 	PlanningFindings    *[]KickoffPlanningIssue        `json:"planning_findings,omitempty"`
 	SpareCandidateCount *int                           `json:"spare_candidate_count,omitempty"`
 	SpareCandidates     *[]KickoffFabricSpareCandidate `json:"spare_candidates,omitempty"`
+}
+
+// KickoffFabricPortDemand defines model for KickoffFabricPortDemand.
+type KickoffFabricPortDemand struct {
+	Count           int                 `json:"count"`
+	EvidenceId      *openapi_types.UUID `json:"evidence_id,omitempty"`
+	GroupKey        string              `json:"group_key"`
+	ModelRevisionId openapi_types.UUID  `json:"model_revision_id"`
+	Partition       string              `json:"partition"`
+	PortPath        string              `json:"port_path"`
+	Service         string              `json:"service"`
+	SpeedBps        int64               `json:"speed_bps"`
+}
+
+// KickoffFabricPortPool defines model for KickoffFabricPortPool.
+type KickoffFabricPortPool struct {
+	AccessPorts int `json:"access_ports"`
+
+	// AdditionalSwitches Required chassis beyond the actual project BOM.
+	AdditionalSwitches int `json:"additional_switches"`
+
+	// CoreGroup Independent upstream group for this pool.
+	CoreGroup       *int               `json:"core_group,omitempty"`
+	DownlinkBps     int64              `json:"downlink_bps"`
+	GroupKey        string             `json:"group_key"`
+	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+	Partition       string             `json:"partition"`
+	Switches        int                `json:"switches"`
+	Tier            string             `json:"tier"`
+	UplinkBps       int64              `json:"uplink_bps"`
+	Uplinks         int                `json:"uplinks"`
 }
 
 // KickoffFabricPreparation defines model for KickoffFabricPreparation.
@@ -24994,6 +25066,9 @@ type KickoffNetworkLinkPreview struct {
 	// ComputeArchitectures Exact hardware-compatible reference choices for the selected group. Returned on compute_access only.
 	ComputeArchitectures *[]KickoffComputeArchitectureChoice `json:"compute_architectures,omitempty"`
 
+	// DocumentedLayout Source-qualified compute topology envelope when no project wiring program can be selected.
+	DocumentedLayout *KickoffComputeReferenceLayout `json:"documented_layout,omitempty"`
+
 	// EffectiveCompute Resolved reference and design requirements for the saved selections. Returned on compute_access only.
 	EffectiveCompute *KickoffEffectiveComputeNetwork `json:"effective_compute,omitempty"`
 
@@ -25003,7 +25078,10 @@ type KickoffNetworkLinkPreview struct {
 	// EffectiveStorageRequirement Effective storage intent for the selected network group, derived from BOM inventory when the project has no explicit override.
 	EffectiveStorageRequirement *KickoffSiteStorageGroup      `json:"effective_storage_requirement,omitempty"`
 	Link                        KickoffNetworkLinkPreviewLink `json:"link"`
-	RecommendedArchitectureId   *string                       `json:"recommended_architecture_id,omitempty"`
+
+	// ProjectFabric Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.
+	ProjectFabric             *KickoffProjectFabric `json:"project_fabric,omitempty"`
+	RecommendedArchitectureId *string               `json:"recommended_architecture_id,omitempty"`
 
 	// SpeedsBps Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
 	SpeedsBps []int64                        `json:"speeds_bps"`
@@ -25636,6 +25714,25 @@ type KickoffProfileBinding struct {
 	GroupId           openapi_types.UUID `json:"group_id"`
 	ProfileRevisionId openapi_types.UUID `json:"profile_revision_id"`
 }
+
+// KickoffProjectFabric Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.
+type KickoffProjectFabric struct {
+	Demands          []KickoffFabricPortDemand  `json:"demands"`
+	Gaps             []string                   `json:"gaps"`
+	Page             int                        `json:"page"`
+	Partitions       []string                   `json:"partitions"`
+	Pools            []KickoffFabricPortPool    `json:"pools"`
+	ReferenceId      string                     `json:"reference_id"`
+	SharedTier       string                     `json:"shared_tier"`
+	SourceRevisionId openapi_types.UUID         `json:"source_revision_id"`
+	Status           KickoffProjectFabricStatus `json:"status"`
+	TierCount        int                        `json:"tier_count"`
+	TopGroups        int                        `json:"top_groups"`
+	Units            int                        `json:"units"`
+}
+
+// KickoffProjectFabricStatus defines model for KickoffProjectFabric.Status.
+type KickoffProjectFabricStatus string
 
 // KickoffProjectMode defines model for KickoffProjectMode.
 type KickoffProjectMode struct {
@@ -26422,7 +26519,7 @@ type KickoffSitePlanningConstraints struct {
 	NetworkRequirements  *[]KickoffSiteNetworkRequirement `json:"network_requirements,omitempty"`
 	OpticalShuffleRoutes *[]KickoffOpticalShuffleRoute    `json:"optical_shuffle_routes,omitempty"`
 
-	// PreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+	// PreferredCabling Ranking for compatible compute and dedicated storage links. With no explicit setting, prefer separate transceivers and passive fiber where supported. shortest_compatible explicitly ranks by reach.
 	PreferredCabling *KickoffSitePlanningConstraintsPreferredCabling `json:"preferred_cabling,omitempty"`
 	StorageGroups    *[]KickoffSiteStorageGroup                      `json:"storage_groups,omitempty"`
 }
@@ -26430,7 +26527,7 @@ type KickoffSitePlanningConstraints struct {
 // KickoffSitePlanningConstraintsAllowedCableMedia defines model for KickoffSitePlanningConstraints.AllowedCableMedia.
 type KickoffSitePlanningConstraintsAllowedCableMedia string
 
-// KickoffSitePlanningConstraintsPreferredCabling Candidate ranking preference for compute and dedicated storage. Compatible alternatives remain eligible.
+// KickoffSitePlanningConstraintsPreferredCabling Ranking for compatible compute and dedicated storage links. With no explicit setting, prefer separate transceivers and passive fiber where supported. shortest_compatible explicitly ranks by reach.
 type KickoffSitePlanningConstraintsPreferredCabling string
 
 // KickoffSiteStorageGroup defines model for KickoffSiteStorageGroup.

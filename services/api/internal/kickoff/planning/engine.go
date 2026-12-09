@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-09.4"
+const Version = "planning-2026-12-09.5"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1316,11 +1316,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			candidates = append(candidates, m)
 		}
 
+		qualified := func(m cm.CmdbModelRevision) bool {
+			a, ok := opticalByID[m.ModelRevisionId]
+			return !ok || a.knownA && a.knownB && a.fiberKnown
+		}
 		sort.Slice(candidates, func(i, j int) bool {
-			qualified := func(m cm.CmdbModelRevision) bool {
-				a, ok := opticalByID[m.ModelRevisionId]
-				return !ok || a.knownA && a.knownB && a.fiberKnown
-			}
 			if qualified(candidates[i]) != qualified(candidates[j]) {
 				return qualified(candidates[i])
 			}
@@ -1345,6 +1345,18 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				hash.Write(model.ModelRevisionId[:])
 			}
 			compatibilityKey = fmt.Sprintf("%s|%x", compatibilityKey, hash.Sum(nil)[:6])
+		}
+		// Retain the existing candidate-set key so a saved exact SKU survives a default ranking change.
+		if !management && PreferSeparateOptics(in) {
+			sort.SliceStable(candidates, func(i, j int) bool {
+				a, b := candidates[i], candidates[j]
+				if qualified(a) != qualified(b) {
+					return qualified(a)
+				}
+				_, aOptical := opticalByID[a.ModelRevisionId]
+				_, bOptical := opticalByID[b.ModelRevisionId]
+				return aOptical && !bOptical
+			})
 		}
 		record.CompatibilityKey = ptr(compatibilityKey)
 		record.ConnectorA = e.ap.Connector
@@ -1501,14 +1513,22 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			fieldPairs = append(fieldPairs, link)
 		}
 	}
-	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(fieldPairs, out, index, in, byDevice, routeAssembly)
-	opticalBOM, selectedOptical, opticalMeters, opticalSlack := selectOpticalSplitters(fieldPairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly)
-	if selectedChannels+selectedOptical > 0 {
-		bom = append(bom, channelBOM...)
-		bom = append(bom, opticalBOM...)
-		sum += assemblyMeters + opticalMeters
-		waste += assemblySlack + opticalSlack
-		missing -= selectedChannels + selectedOptical
+	applyAssemblies := func(rows []c.KickoffPlanningRecord, count int, meters, slack float32) {
+		bom = append(bom, rows...)
+		sum += meters
+		waste += slack
+		missing -= count
+	}
+	var directFirst func(string) bool
+	preferOptics := PreferSeparateOptics(in)
+	if preferOptics {
+		directFirst = isManagementPlane
+	}
+	applyAssemblies(selectChannelAssemblies(fieldPairs, out, index, in, byDevice, routeAssembly, directFirst))
+	applyAssemblies(selectOpticalSplitters(fieldPairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly))
+	if preferOptics {
+		// Preserve the existing management policy. A data link without a compatible optical kit can still use an integrated assembly.
+		applyAssemblies(selectChannelAssemblies(fieldPairs, out, index, in, byDevice, routeAssembly, func(plane string) bool { return !isManagementPlane(plane) }))
 	}
 	if report := materialRequirementIssue(in, out, index); report != nil {
 		issues = append(issues, *report)

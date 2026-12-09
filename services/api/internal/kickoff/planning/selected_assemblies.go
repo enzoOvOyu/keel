@@ -44,11 +44,11 @@ func channelCableFits(e pair, m cm.CmdbModelRevision, in c.KickoffInteractiveInp
 
 // A breakout assembly is bought once per parent cage. Its planned connections
 // share a procurement reference, and unused branches create no connections.
-func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, in c.KickoffInteractiveInput, devices map[string]device, route func(pair, string) (float32, float32, string)) ([]c.KickoffPlanningRecord, int, float32, float32) {
+func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, index *cableIndex, in c.KickoffInteractiveInput, devices map[string]device, route func(pair, string) (float32, float32, string), include func(string) bool) ([]c.KickoffPlanningRecord, int, float32, float32) {
 	byKey := map[string]*c.KickoffPlanningRecord{}
 	for i := range records {
 		r := &records[i]
-		if r.Kind == "connection" && r.Status == "assembly_required" {
+		if r.Kind == "connection" && r.Status == "assembly_required" && (include == nil || include(string(value(r.Plane)))) {
 			byKey[r.RecordKey] = r
 		}
 	}

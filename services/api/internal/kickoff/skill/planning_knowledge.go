@@ -272,7 +272,7 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			if doc := referenceGuide(ref.ReferenceId); doc != nil && sameReferenceDocument(doc.URL, source.URL) {
 				for _, page := range doc.Pages {
 					queries = append(queries, knowledge.PlanningQuery{Source: source.Revision, Topic: "reference_page", OriginalSHA: doc.SHA256,
-						Page: page.Page, Section: page.Section, Anchor: page.Anchor})
+						Page: page.Page, Section: page.Section, Anchor: page.Anchor, Synopsis: page.Synopsis})
 				}
 			}
 			for topic, query := range topics {
@@ -591,6 +591,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		}
 		if doc := referenceGuide(ref.ReferenceId); doc != nil {
 			for _, page := range doc.Pages {
+				if page.Question == "" {
+					continue
+				}
 				for i := range in.Evidence {
 					item := &in.Evidence[i]
 					n, _ := item.Locator["page"].(*int)

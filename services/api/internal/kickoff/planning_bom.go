@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"keel/services/api/internal/cmdb"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -186,6 +187,9 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 		var found cmdb.PlanningBOMModel
 		if len(matches) == 1 {
 			found = matches[0]
+			if found.Platform == "" {
+				found.Platform = skill.MatrixPlatform(found.Model)
+			}
 			kind = bomKind(found.Type)
 		} else if kind == "" && len(matches) > 0 {
 			candidate := bomKind(matches[0].Type)

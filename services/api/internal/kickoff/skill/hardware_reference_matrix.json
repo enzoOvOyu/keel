@@ -18,7 +18,7 @@
   {"id":"dgx-b300-spectrum","family":"hgx_nvl8","track":"dgx"},
   {"id":"dgx-b300-xdr","family":"hgx_nvl8","track":"dgx"},
   {
-    "id":"vera-rubin-nvl72-enterprise","family":"nvl72","track":"enterprise",
+    "platform":"vera_rubin","id":"vera-rubin-nvl72-enterprise","family":"nvl72","track":"enterprise",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"ethernet-dual-plane","scalable_unit_size":3,"maximum_units":27,
     "variant_ids":["395468fd-4692-4e79-a261-27a3c5f12255"],
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
@@ -32,15 +32,30 @@
     "gap":"请提供适用 OEM 端口图和逐端口接线表，按 3 柜 Enterprise 参考核查 / Supply the applicable OEM port map and circuit schedule for the three-rack Enterprise design"
   },
   {
-    "id":"vera-rubin-nvl72-ncp","family":"nvl72","track":"ncp",
+    "platform":"vera_rubin","id":"vera-rubin-nvl72-ncp","family":"nvl72","track":"ncp",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"ncp-spectrum-reference","maximum_units":1792,
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
     "variant_ids":["df7a979b-7e01-47df-929e-6d262c7c8ebe"],
     "split_access":{"tray_variant_id":"6a1bc41b-055f-4848-8841-43ed105a34e0","management_ports":["storage-inband/BF4-P1"]},
+    "converged_fabric":{"upper_model_ids":["539c94cc-356b-5a09-958c-0b7ad1ca719f"],"upper_part_numbers":["SN5600","SN5610"],"page":43,"racks_per_unit":14,"partitions":["compute_inband","hps","control"],"bands":[{"min_units":1,"max_units":4,"tiers":2,"shared":"spine","groups":1},{"min_units":5,"max_units":32,"tiers":3,"shared":"core","groups":4}]},
     "document_evidence": {
       "url":"https://partners.nvidia.com/DocumentDetails?DocID=1151654",
       "sha256":"3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8",
       "pages":[
+        {"page":13,"section":"Rack NVLink domain","anchor":"72 GPU Single Rack NVL Domain","synopsis":"The 72 GPUs inside one rack share the NVLink 6 domain. This domain does not consume the project scale-out Ethernet ports."},
+        {"page":14,"section":"Tray reference topology","anchor":"Compute Tray Reference Topology","synopsis":"This is a tray reference wiring topology. The selected tray revision determines external connections."},
+        {"page":23,"section":"Compute SU and rails","anchor":"14 Vera Rubin NVL72 Racks","synopsis":"The 14-rack design unit governs the eight-plane compute network. The rack count is measured in rack-scale systems."},
+        {"page":30,"section":"Single-ASIC compute access","anchor":"SN6600-LD","synopsis":"The detailed single-SU access drawing uses SN6600-LD/SN6810-LD and 14 racks."},
+        {"page":31,"section":"Multi-ASIC compute access","anchor":"SN6800-LD","synopsis":"The detailed multi-ASIC CPO drawing uses SN6800-LD. Chassis and ASIC counts are distinct."},
+        {"page":32,"section":"Compute tray lane mapping","anchor":"With Shuffling","synopsis":"The eight-plane shuffle table determines lane assignments. A lane is not one orderable cable."},
+        {"page":34,"section":"Leaf to spine connectivity","anchor":"SN6600-LD","synopsis":"The single-SU uplink drawing describes the leaf-to-spine lane budget for the illustrated implementation."},
+        {"page":35,"section":"Single ASIC scale limit","anchor":"1792","synopsis":"The single-ASIC design has an illustrated 128-SU two-tier limit. Each design point retains its own shuffle and uplink allowance."},
+        {"page":36,"section":"Alternative uplink design","anchor":"224","synopsis":"This is a 16-SU alternative for the illustrated switch designs. Its uplink layout is specific to that scale."},
+        {"page":37,"section":"Multi ASIC scale limit","anchor":"1792","synopsis":"The multi-ASIC CPO scale-out example covers 128 SU. The access and uplink optics differ from pluggable designs."},
+        {"shared":true,"page":42,"section":"Converged switching platforms","anchor":"SN5610/SN5600","synopsis":"SN5610/SN5600 are primary converged switches. SN4700 serves border and legacy control/data-lake applications. SN2201 is for OOB."},
+        {"shared":true,"page":41,"section":"BF4 Ethernet interfaces","anchor":"2x QSFP112","question":"B4240V Ethernet and management interfaces","synopsis":"BF4 B4240V has two QSFP112 ports up to 400 Gb/s each and a separate 1 GbE RJ45 management interface. Interface capability does not allocate a project port."},
+        {"shared":true,"page":43,"section":"Converged network scale and partitioning","anchor":"four disconnected core groups","question":"Which converged fabric tiers are dedicated and which tiers are shared at each SU scale?","synopsis":"14 racks per SU. At one through four SU the three converged fabrics have separate leaves and a shared spine. Above four and through 32 SU they have separate leaves and spines and share four disconnected core groups. Compute in-band/CMX, HPS and control plane/data lake carry different roles. OOB remains separate."},
+        {"shared":true,"page":51,"section":"Converged four-SU implementation example","anchor":"16","question":"Four SU shared spine equipment and port budget, example scope only","synopsis":"Four-SU illustration of the two-tier converged fabric. The depicted switch counts and offered bandwidth belong to that example, not to all cluster sizes."},
         {"page":15,"section":"Tray network exits","anchor":"XDR-800","question":"Vera Rubin compute tray front view CX9 BF4 BMC 400GbE Core POD RailPOD"},
         {"page":16,"section":"Rack external connections","anchor":"MPO-12 fibers: total 184x","question":"Vera Rubin rack external connections inter-rack MPO-12 storage in-band OOB SN2201 uplinks"},
         {"page":17,"section":"NIC and DPU capabilities","anchor":"200G PAM4","question":"ConnectX-9 BlueField-4 NIC and DPU capabilities 2x800Gb/s 200G PAM4"}
@@ -50,7 +65,7 @@
     "gap":"NCP 第 9 页给出最多 14 柜的两层双平面 Spectrum-X。当前型号是八平面配置；生成双平面施工端接需要匹配的双平面托盘、交换机配置和接线表 / NCP p. 9 specifies two-tier dual-plane Spectrum-X up to 14 racks. Dual-plane installation requires its tray and switch configurations and circuit map."
   },
   {
-    "id":"vera-rubin-nvl72-ncp-dual","family":"nvl72","track":"ncp",
+    "platform":"vera_rubin","id":"vera-rubin-nvl72-ncp-dual","family":"nvl72","track":"ncp",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"ethernet-dual-plane",
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
     "variant_ids":["df7a979b-7e01-47df-929e-6d262c7c8ebe"],
@@ -64,14 +79,14 @@
     "gap":"双平面施工端接待本项目的托盘、Leaf、Spine 端口配线表确认 / The dual-plane installation requires the project tray, leaf and spine circuit schedule"
   },
   {
-    "id":"vera-rubin-nvl72-ncp-xdr","family":"nvl72","track":"ncp",
+    "platform":"vera_rubin","id":"vera-rubin-nvl72-ncp-xdr","family":"nvl72","track":"ncp",
     "form_factor":"rack_scale_system","technology":"infiniband","pattern":"ncp-xdr-reference","maximum_units":144,
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
     "sources":["https://partners.nvidia.com/DocumentDetails?DocID=1154094"],
     "gap":"需 NVIDIA NCP InfiniBand 参考及项目采购的 XDR 托盘、交换机与端接资料 / Requires the NVIDIA NCP InfiniBand reference and ordered XDR trays, switches and circuit schedule"
   },
   {
-    "id":"vera-rubin-nvl72-cisco","family":"nvl72","track":"partner",
+    "platform":"vera_rubin","id":"vera-rubin-nvl72-cisco","family":"nvl72","track":"partner",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"partner-spectrum-reference",
     "sources":["https://www.cisco.com/c/en/us/products/collateral/data-center-networking/vr-nvl72-cra.html"]
   },
