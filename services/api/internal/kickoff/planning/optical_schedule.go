@@ -13,10 +13,11 @@ import (
 )
 
 type scheduledCompute struct {
-	links    []pair
-	groups   map[string]bool
-	upstream map[string]bool
-	used     map[string]bool
+	converged map[string]bool
+	links     []pair
+	groups    map[string]bool
+	upstream  map[string]bool
+	used      map[string]bool
 }
 
 type scheduledPlane struct {

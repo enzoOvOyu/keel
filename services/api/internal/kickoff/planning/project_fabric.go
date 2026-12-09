@@ -19,9 +19,14 @@ type fabricSocket struct {
 	port        cm.CmdbPortTemplate
 	rate, lanes int
 	used        int
+	mode        cm.CmdbBreakoutMode
 }
 type fabricChassis struct {
 	group                     string
+	ordinal                   int
+	last, down                cm.CmdbPortTemplate
+	upSlots                   []cm.CmdbPortTemplate
+	capture                   bool
 	revision                  uuid.UUID
 	intended, partition, tier string
 	sockets                   []fabricSocket
@@ -37,8 +42,11 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 	}
 	for i := range sw.sockets {
 		s := &sw.sockets[i]
-		if s.used > 0 && s.rate == rate && s.used < s.lanes && isCopperAccess(s.port) == copper {
+		if breakout && s.used > 0 && s.rate == rate && s.used < s.lanes && isCopperAccess(s.port) == copper {
 			s.used++
+			if sw.capture {
+				sw.last = breakoutChild(s.port, s.mode, s.used)
+			}
 			return true
 		}
 	}
@@ -59,12 +67,21 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 			if useMode {
 				for _, m := range value(s.port.BreakoutModes) {
 					if m.ChildSpeedBps == rate && len(m.RequiresDisabledTemplatePaths) == 0 {
-						lanes = max(lanes, m.ChildCount)
+						if m.ChildCount > lanes {
+							lanes = m.ChildCount
+							s.mode = m
+						}
 					}
 				}
 			}
 			if lanes > 0 {
 				s.rate, s.lanes, s.used = rate, lanes, 1
+				if sw.capture {
+					sw.last = s.port
+					if useMode {
+						sw.last = breakoutChild(s.port, s.mode, 1)
+					}
+				}
 				return true
 			}
 		}
@@ -79,6 +96,10 @@ type fabricPortNeed struct {
 }
 
 func ProjectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, doc *skill.FabricInterpretation, bindings []skill.PartitionBinding) *c.KickoffProjectFabric {
+	return projectFabric(in, group, models, doc, bindings, nil, nil)
+}
+
+func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, doc *skill.FabricInterpretation, bindings []skill.PartitionBinding, accepted map[fabricDemandKey]c.KickoffFabricPortDemand, trace *fabricTrace) *c.KickoffProjectFabric {
 	if doc == nil {
 		return nil
 	}
@@ -155,6 +176,9 @@ func ProjectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 					continue
 				}
 				row := c.KickoffFabricPortDemand{Service: service, EvidenceId: &evidence, GroupKey: g.GroupKey, ModelRevisionId: rev, Partition: part, PortPath: prefix + p.TemplatePath, Count: count, SpeedBps: int64(r)}
+				if bound, ok := accepted[fabricDemandKey{g.GroupKey, row.PortPath, rev}]; ok {
+					row.Partition, row.Service, row.EvidenceId = bound.Partition, bound.Service, bound.EvidenceId
+				}
 				needs = append(needs, fabricPortNeed{row: row, copper: isCopperAccess(p), appliance: appliance, floor: int64(r)})
 				added++
 			}
@@ -251,7 +275,7 @@ func ProjectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			}
 		}
 	}
-	tree := fabricTree{models: switches, stock: stock, used: map[string]int{}, gaps: gaps}
+	tree := fabricTree{trace: trace, models: switches, stock: stock, used: map[string]int{}, gaps: gaps}
 	tree.build(band, f.Partitions, needs)
 	remaining := maps.Clone(stock)
 	for _, s := range tree.placed {

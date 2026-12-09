@@ -11461,6 +11461,85 @@ export interface components {
             rate_bps?: number;
             included_material?: boolean;
         };
+        KickoffArchitectureEvidence: {
+            /** Format: uuid */
+            source_revision_id: string;
+            /**
+             * Format: uuid
+             * @description Approved local PDF revision checked for the cited page.
+             */
+            original_revision_id?: string;
+            /**
+             * Format: uuid
+             * @description Local original passage that anchors the reviewed excerpt.
+             */
+            original_chunk_id?: string;
+            title: string;
+            excerpt: string;
+            /** @enum {string} */
+            origin?: "ragflow" | "published_pack";
+            page?: string;
+            section?: string;
+        };
+        KickoffFabricPortDemand: {
+            group_key: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            partition: string;
+            port_path: string;
+            service: string;
+            /** Format: uuid */
+            evidence_id?: string;
+            count: number;
+            /** Format: int64 */
+            speed_bps: number;
+        };
+        KickoffFabricPortPool: {
+            group_key: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            partition: string;
+            tier: string;
+            switches: number;
+            access_ports: number;
+            uplinks: number;
+            /** @description Required chassis beyond the actual project BOM. */
+            additional_switches: number;
+            /** @description Independent upstream group for this pool. */
+            core_group?: number;
+            /** Format: int64 */
+            downlink_bps: number;
+            /** Format: int64 */
+            uplink_bps: number;
+        };
+        /** @description Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly. */
+        KickoffProjectFabric: {
+            reference_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            page: number;
+            units: number;
+            tier_count: number;
+            partitions: string[];
+            top_groups: number;
+            shared_tier: string;
+            /** @enum {string} */
+            status: "ready" | "additional_equipment" | "insufficient" | "outside_reference";
+            demands: components["schemas"]["KickoffFabricPortDemand"][];
+            pools: components["schemas"]["KickoffFabricPortPool"][];
+            gaps: string[];
+        };
+        /** @description Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input. */
+        KickoffConfirmedNetworkDesign: {
+            architecture_id: string;
+            /** Format: uuid */
+            knowledge_pack_revision_id: string;
+            source_revision_ids: string[];
+            original_revision_ids?: string[];
+            evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
+            design_digest: string;
+            project_fabric?: components["schemas"]["KickoffProjectFabric"];
+        };
         /** @description Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference. */
         KickoffArchitectureRecommendation: {
             reason: string;
@@ -11538,55 +11617,8 @@ export interface components {
             tiers: number;
             maximum_racks: number;
         };
-        KickoffFabricPortDemand: {
-            group_key: string;
-            /** Format: uuid */
-            model_revision_id: string;
-            partition: string;
-            port_path: string;
-            service: string;
-            /** Format: uuid */
-            evidence_id?: string;
-            count: number;
-            /** Format: int64 */
-            speed_bps: number;
-        };
-        KickoffFabricPortPool: {
-            group_key: string;
-            /** Format: uuid */
-            model_revision_id: string;
-            partition: string;
-            tier: string;
-            switches: number;
-            access_ports: number;
-            uplinks: number;
-            /** @description Required chassis beyond the actual project BOM. */
-            additional_switches: number;
-            /** @description Independent upstream group for this pool. */
-            core_group?: number;
-            /** Format: int64 */
-            downlink_bps: number;
-            /** Format: int64 */
-            uplink_bps: number;
-        };
-        /** @description Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly. */
-        KickoffProjectFabric: {
-            reference_id: string;
-            /** Format: uuid */
-            source_revision_id: string;
-            page: number;
-            units: number;
-            tier_count: number;
-            partitions: string[];
-            top_groups: number;
-            shared_tier: string;
-            /** @enum {string} */
-            status: "ready" | "additional_equipment" | "insufficient" | "outside_reference";
-            demands: components["schemas"]["KickoffFabricPortDemand"][];
-            pools: components["schemas"]["KickoffFabricPortPool"][];
-            gaps: string[];
-        };
         KickoffComputeArchitectureChoice: {
+            confirmation?: components["schemas"]["KickoffConfirmedNetworkDesign"];
             recommendation?: components["schemas"]["KickoffArchitectureRecommendation"];
             architecture_id?: string;
             reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
@@ -11622,6 +11654,7 @@ export interface components {
             compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
             /** @description Applicable catalog reference ID for this compute group. */
             compute_reference?: string;
+            confirmed_design?: components["schemas"]["KickoffConfirmedNetworkDesign"];
             /** @description Stable identity of the confirmed compute reference, transport, pattern and access wiring. */
             compute_architecture_id?: string;
             /**
@@ -11666,26 +11699,6 @@ export interface components {
             /** @description Explicit concurrent write demand of the storage network group in Gbit/s. */
             aggregate_write_gbps?: number;
             minimum_member_count?: number;
-        };
-        KickoffArchitectureEvidence: {
-            /** Format: uuid */
-            source_revision_id: string;
-            /**
-             * Format: uuid
-             * @description Approved local PDF revision checked for the cited page.
-             */
-            original_revision_id?: string;
-            /**
-             * Format: uuid
-             * @description Local original passage that anchors the reviewed excerpt.
-             */
-            original_chunk_id?: string;
-            title: string;
-            excerpt: string;
-            /** @enum {string} */
-            origin?: "ragflow" | "published_pack";
-            page?: string;
-            section?: string;
         };
         KickoffNetworkLinkPreview: {
             /** @description Source-qualified compute topology envelope when no project wiring program can be selected. */

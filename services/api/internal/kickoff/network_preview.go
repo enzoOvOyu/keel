@@ -122,6 +122,31 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		if f := links[0].ProjectFabric; f != nil && (f.Status == "outside_reference" || f.Status == "insufficient") {
 			links[0].RecommendedArchitectureId = nil
 		}
+		if pack != nil {
+			for i := range deref(links[0].ComputeArchitectures) {
+				choice := &(*links[0].ComputeArchitectures)[i]
+				receipt := c.KickoffConfirmedNetworkDesign{ArchitectureId: deref(choice.ArchitectureId), KnowledgePackRevisionId: *pack, Evidence: choice.Evidence, ProjectFabric: links[0].ProjectFabric}
+				var originals []uuid.UUID
+				for _, ev := range deref(choice.Evidence) {
+					if !slices.Contains(receipt.SourceRevisionIds, ev.SourceRevisionId) {
+						receipt.SourceRevisionIds = append(receipt.SourceRevisionIds, ev.SourceRevisionId)
+					}
+					if ev.OriginalRevisionId != nil && !slices.Contains(originals, *ev.OriginalRevisionId) {
+						originals = append(originals, *ev.OriginalRevisionId)
+					}
+				}
+				if len(originals) > 0 {
+					receipt.OriginalRevisionIds = &originals
+				}
+				if f := receipt.ProjectFabric; f != nil && !slices.Contains(receipt.SourceRevisionIds, f.SourceRevisionId) {
+					receipt.SourceRevisionIds = append(receipt.SourceRevisionIds, f.SourceRevisionId)
+				}
+				if len(receipt.SourceRevisionIds) > 0 {
+					receipt.DesignDigest = planning.NetworkDesignDigest(*choice, receipt.ProjectFabric)
+					choice.Confirmation = &receipt
+				}
+			}
+		}
 	} else {
 		links = planning.ArchitecturePreview(input, group, models, []string{})
 	}

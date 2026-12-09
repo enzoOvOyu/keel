@@ -519,16 +519,14 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if err := loadAssemblyMembers(ctx, *principal, reader, models); err != nil {
 		return err
 	}
-	if pinnedCatalog == nil {
-		if err := s.loadDocumentPrograms(ctx, pack, models); err != nil {
-			return err
-		}
-	}
 	if pinnedCatalog != nil {
 		// Only matching, explicitly requested revisions may extend a pinned snapshot.
 		for id, m := range pinnedCatalog.Models {
 			models[id] = m
 		}
+	}
+	if err := s.loadDocumentPrograms(ctx, pack, models); err != nil {
+		return err
 	}
 	input = planning.ResolveAccessArchitecture(input, models)
 	// Model matches feed the exact same Skill input, without changing the immutable user snapshot.
@@ -598,6 +596,65 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 
 	planningCatalog = uniquePlanningModels(planningCatalog)
+	var cables []cm.CmdbModelRevision
+	for _, m := range planningCatalog {
+		if modelTypes[m.ModelRevisionId] == "cable" || modelTypes[m.ModelRevisionId] == "optic" {
+			cables = append(cables, m)
+			if !planning.IsRubinReferenceOptic(m) {
+				continue
+			}
+		}
+		// The BOM revision may already carry the program from this plan's fixed knowledge pack.
+		if _, bound := models[m.ModelRevisionId]; !bound {
+			models[m.ModelRevisionId] = m
+		}
+	}
+	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
+	if err := planning.ValidateArchitectureSelections(input, models, referenceChoices...); err != nil {
+		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
+	}
+	pinned := map[string]bool{}
+	fabrics := map[string]*planning.ConfirmedFabric{}
+	for _, req := range deref(deref(input.SiteConstraints).NetworkRequirements) {
+		accepted := req.ConfirmedDesign
+		if accepted == nil {
+			continue
+		}
+		choice, ok := planning.ConfirmedNetworkChoice(input, req.NetworkGroup, models, referenceChoices)
+		if !ok || req.Plane != "compute" || pack == nil || accepted.KnowledgePackRevisionId != *pack || accepted.ArchitectureId != deref(req.ComputeArchitectureId) || accepted.DesignDigest != planning.NetworkDesignDigest(choice, accepted.ProjectFabric) {
+			return planningError("COMPUTE_ARCHITECTURE_CHANGED", req.NetworkGroup+"：设备或参考方案与已确认版本不一致，请在网络连接要求中重新确认。")
+		}
+		var published int
+		var primarySource bool
+		if err := s.IAM.Pool.QueryRow(ctx, `SELECT count(*),coalesce(bool_or(s.canonical_url=ANY($3::text[])),false) FROM platform.knowledge_pack p JOIN platform.knowledge_source s ON s.source_revision_id=ANY(p.source_revision_ids) WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded') AND s.source_revision_id=ANY($2::uuid[])`, *pack, accepted.SourceRevisionIds, choice.Reference.SourceUrls).Scan(&published, &primarySource); err != nil {
+			return err
+		}
+		if !primarySource || published == 0 || published != len(accepted.SourceRevisionIds) {
+			return planningError("COMPUTE_ARCHITECTURE_CHANGED", req.NetworkGroup+"：已确认文档与固定知识包的来源修订不一致。")
+		}
+		if f := accepted.ProjectFabric; f != nil {
+			if !slices.Contains(accepted.SourceRevisionIds, f.SourceRevisionId) {
+				return planningError("COMPUTE_ARCHITECTURE_CHANGED", "融合网来源不属于已确认文档。")
+			}
+			var url string
+			if err := s.IAM.Pool.QueryRow(ctx, "SELECT canonical_url FROM platform.knowledge_source WHERE source_revision_id=$1", f.SourceRevisionId).Scan(&url); err != nil {
+				return err
+			}
+			compiled, err := planning.CompileConfirmedFabric(input, req.NetworkGroup, url, f, models)
+			if err != nil {
+				return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
+			}
+			fabrics[req.NetworkGroup] = compiled
+		}
+		pinned[req.NetworkGroup] = true
+		for i := range referenceChoices {
+			if referenceChoices[i].NetworkGroup == req.NetworkGroup {
+				choice.Confirmation = accepted
+				choice.Evidence = accepted.Evidence
+				referenceChoices[i].Choices = []c.KickoffComputeArchitectureChoice{choice}
+			}
+		}
+	}
 	matchingTime := time.Since(started)
 	proposalStarted := time.Now()
 	if e = stage("proposal"); e != nil {
@@ -610,6 +667,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		r.Header.Set("Idempotency-Key", "planning-proposal:"+payload.GenerationID.String())
 		// Pass matched templates through an internal request-scoped value for this generation only.
 		r = r.WithContext(context.WithValue(context.WithValue(context.WithValue(r.Context(), planningCatalogKey{}, planningCatalog), planningModelsKey{}, input), planningTemplatesKey{}, models))
+		if confirmed, ok := planning.ConfirmedProposal(input, pinned); ok {
+			r = r.WithContext(context.WithValue(r.Context(), planningConfirmedProposalKey{}, confirmed))
+		}
 		if e = s.proposeInteractive(&planningCapture{}, r); e != nil {
 			return e
 		}
@@ -631,31 +691,23 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = json.Unmarshal(pRaw, &proposal); e != nil {
 		return planningError("PROPOSAL_REQUIRED", "请选择参考方案 / Select a reference pattern")
 	}
+	if req.Mode == "existing" {
+		if confirmed, ok := planning.ConfirmedProposal(input, pinned); ok {
+			proposal.ReferenceId, proposal.ReferenceIds, proposal.PatternIds, proposal.KnowledgeEvidenceRefs = confirmed.ReferenceId, confirmed.ReferenceIds, confirmed.PatternIds, confirmed.KnowledgeEvidenceRefs
+			proposal = planning.ApplyNetworkIntent(input, proposal)
+		}
+	}
 	proposalTime := time.Since(proposalStarted)
 	if e = stage("network"); e != nil {
 		return e
 	}
-	var cables []cm.CmdbModelRevision
-	for _, m := range planningCatalog {
-		if modelTypes[m.ModelRevisionId] == "cable" || modelTypes[m.ModelRevisionId] == "optic" {
-			cables = append(cables, m)
-			if !planning.IsRubinReferenceOptic(m) {
-				continue
-			}
-		}
-		// The BOM revision may already carry the program from this plan's fixed knowledge pack.
-		if _, bound := models[m.ModelRevisionId]; !bound {
-			models[m.ModelRevisionId] = m
-		}
-	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
-	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
-	if err := planning.ValidateArchitectureSelections(input, models, referenceChoices...); err != nil {
-		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
-	}
 	confirmedNetworks := selectedComputeNetworks(input)
-	networks := slices.Clone(confirmedNetworks)
+	networks := slices.DeleteFunc(slices.Clone(confirmedNetworks), func(n c.KickoffEffectiveComputeNetwork) bool { return pinned[n.NetworkGroup] })
 	for _, group := range referenceChoices {
+		if pinned[group.NetworkGroup] {
+			continue
+		}
 		for _, choice := range group.Choices {
 			if !slices.ContainsFunc(networks, func(n c.KickoffEffectiveComputeNetwork) bool {
 				return n.NetworkGroup == group.NetworkGroup && n.ReferenceId == choice.Reference.ReferenceId
@@ -676,13 +728,16 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			PackRevision: pack, Context: knowledgeContext, EquipmentProfiles: profiles,
 		}, networks)
 		for _, network := range confirmedNetworks {
-			if slices.Contains(missing, network.ReferenceId) {
+			if !pinned[network.NetworkGroup] && slices.Contains(missing, network.ReferenceId) {
 				return planningError("COMPUTE_ARCHITECTURE_CHANGED", fmt.Sprintf(
 					"%s：固定知识包缺少所选参考 %s 的组网或定容证据，请返回网络连接要求重新核对 / Review the selected reference in Network Requirements", network.NetworkGroup, network.ReferenceId))
 			}
 		}
 		for i := range referenceChoices {
 			group := &referenceChoices[i]
+			if pinned[group.NetworkGroup] {
+				continue
+			}
 			group.Choices = slices.DeleteFunc(group.Choices, func(choice c.KickoffComputeArchitectureChoice) bool {
 				return slices.Contains(missing, choice.Reference.ReferenceId)
 			})
@@ -707,6 +762,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		design, modes := planning.ApplyProposalModes(design, d.Proposal, models)
 		design = planning.ApplyWiringLayout(design, d.Proposal, models)
 		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
+		sized, stockIssues := planning.SizeConfirmedFabrics(sized, fabrics)
+		issues = append(issues, stockIssues...)
 		sized = planning.ApplyRubinDesignModes(sized, models, d)
 		for _, group := range referenceChoices {
 			var chosen *c.KickoffComputeArchitectureChoice
@@ -768,7 +825,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		previous.SiteConstraints, current.SiteConstraints = nil, nil // Site inputs are checked on the primary design below.
 		sameDesigns = sameDesigns && ok && planning.SamePlacementInputs(previous, current)
 	}
-	if len(referenceChoices) == 0 && len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+	if len(fabrics) == 0 && (deref(req.Recalculate) == "cables" || !planning.CableRoutingChanged(priorInput, input)) && len(referenceChoices) == 0 && len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot
@@ -840,7 +897,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
 		for _, d := range designs {
 			design := prepared[d.Key]
-			computed, err := planning.ComputeWithProgress(design.input, design.proposal, models, cables, modelTypes, stage, d.Rubin)
+			computed, err := planning.ComputeConfirmed(design.input, design.proposal, models, cables, modelTypes, stage, d.Rubin, fabrics)
 			if err != nil {
 				return err
 			}
@@ -988,6 +1045,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	return tx.Commit(ctx)
 }
 
+type planningConfirmedProposalKey struct{}
 type planningModelsKey struct{}
 type planningTemplatesKey struct{}
 type planningCatalogKey struct{}

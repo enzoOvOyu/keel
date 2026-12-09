@@ -170,6 +170,26 @@ func InterpretedFabric(refs []string, evidence []Evidence) *FabricInterpretation
 	return nil
 }
 
+// Replay the same published document program without repeating retrieval or AI classification.
+func ConfirmedFabricProgram(ref, url string, source uuid.UUID, m cm.CmdbModelRevision) *FabricInterpretation {
+	if p, ok := valueFabricProgram(m); ok && p.Source == source && p.URL == url {
+		return &FabricInterpretation{Model: p.Model, Reference: ref, Source: source, Evidence: p.Clause, Rule: &p.Rule}
+	}
+	for _, r := range hardwareReferences {
+		if r.ID == ref && r.Fabric != nil && r.Document != nil && r.Document.URL == url {
+			return &FabricInterpretation{Reference: ref, Source: source, Rule: r.Fabric}
+		}
+	}
+	return nil
+}
+func valueFabricProgram(m cm.CmdbModelRevision) (BoundFabricProgram, bool) {
+	if m.Specification.Extensions != nil {
+		p, ok := (*m.Specification.Extensions)["kickoff_converged_fabric"].(BoundFabricProgram)
+		return p, ok
+	}
+	return BoundFabricProgram{}, false
+}
+
 type PartitionBinding struct {
 	Service   string    `json:"service"`
 	Group     string    `json:"group_key"`

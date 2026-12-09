@@ -12,10 +12,50 @@ import (
 //go:embed hardware_reference_matrix.json
 var hardwareReferenceData []byte
 
+type RackElevationExample struct {
+	Page    int      `json:"page"`
+	RackU   int      `json:"rack_u"`
+	DeviceU int      `json:"device_u"`
+	Parts   []string `json:"parts"`
+	Starts  []int    `json:"starts"`
+}
+
+func ReferenceRackElevation(reference, part string) *RackElevationExample {
+	doc := referenceGuide(reference)
+	if doc != nil {
+		for i := range doc.Elevations {
+			if slices.Contains(doc.Elevations[i].Parts, part) {
+				return &doc.Elevations[i]
+			}
+		}
+	}
+	return nil
+}
+
+type AssemblyElevationExample struct {
+	Page    int `json:"page"`
+	RackU   int `json:"rack_u"`
+	Members map[string]struct {
+		Height int   `json:"height"`
+		Starts []int `json:"starts"`
+	} `json:"members"`
+}
+
+func ReferenceAssemblyElevation(ref string, variant uuid.UUID) *AssemblyElevationExample {
+	for _, r := range hardwareReferences {
+		if r.ID == ref && slices.Contains(r.VariantIDs, variant) && r.Document != nil {
+			return r.Document.Assembly
+		}
+	}
+	return nil
+}
+
 type referenceDocument struct {
-	URL    string          `json:"url"`
-	SHA256 string          `json:"sha256"`
-	Pages  []referencePage `json:"pages"`
+	Assembly   *AssemblyElevationExample `json:"assembly_elevation,omitempty"`
+	Elevations []RackElevationExample    `json:"elevations,omitempty"`
+	URL        string                    `json:"url"`
+	SHA256     string                    `json:"sha256"`
+	Pages      []referencePage           `json:"pages"`
 }
 
 type referencePage struct {

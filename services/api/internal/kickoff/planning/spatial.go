@@ -10,10 +10,11 @@ import (
 )
 
 type roomRack struct {
-	layout   c.KickoffRoomLayoutSpecification
-	drawing  c.KickoffRoomLayoutRack
-	preview  c.KickoffRoomLayoutPreview
-	barriers []c.KickoffDrawingBox
+	rowStartX float32
+	layout    c.KickoffRoomLayoutSpecification
+	drawing   c.KickoffRoomLayoutRack
+	preview   c.KickoffRoomLayoutPreview
+	barriers  []c.KickoffDrawingBox
 }
 
 // Uses the same dimension service as the input canvas, once per room. No name
@@ -58,8 +59,14 @@ func roomGeometry(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 		}
 		issues = append(issues, p.Issues...)
 		barriers := roomRouteBarriers(layout)
+		var rowStart *float32
 		for _, r := range p.Racks {
-			out[r.ResourceKey] = roomRack{layout: layout, drawing: r, preview: p, barriers: barriers}
+			if r.XM != nil && (rowStart == nil || *r.XM < *rowStart) {
+				rowStart = r.XM
+			}
+		}
+		for _, r := range p.Racks {
+			out[r.ResourceKey] = roomRack{rowStartX: value(rowStart), layout: layout, drawing: r, preview: p, barriers: barriers}
 		}
 	}
 	return out, issues
@@ -105,13 +112,13 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 		if (value(l.CrossRowAt) != "row_start" && value(l.CrossRowAt) != "row_end") || value(l.RoutingKind) == "" || value(l.RoutingKind) == "unknown" {
 			return 0, 0, "unknown"
 		}
-		cross := float32(0)
+		cross := ar.room.rowStartX
 		if value(l.CrossRowAt) == "row_end" {
 			cross = value(ar.room.preview.ExtentWidthM)
 		}
 		horizontal = float32(math.Abs(float64(ax-cross)) + math.Abs(float64(bx-cross)) + math.Abs(float64(ay-by)))
 		route = []roomRoutePoint{{ax, ay}, {cross, ay}, {cross, by}, {bx, by}}
-	} else if l.Drawing != nil {
+	} else {
 		horizontal += float32(math.Abs(float64(ay - by)))
 	}
 	if routeCrossesBarrier(route, ar.room.barriers) {

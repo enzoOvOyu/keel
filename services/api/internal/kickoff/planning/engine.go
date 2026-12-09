@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-09.5"
+const Version = "planning-2026-12-09.6"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -68,6 +68,9 @@ type Result struct {
 	Metrics       map[string]float32
 }
 type device struct {
+	assemblyElevation            *skill.AssemblyElevationExample
+	elevationBasis               string
+	elevation                    *skill.RackElevationExample
 	assemblyWiring               *skill.AssemblyWiring
 	externalPurposes             []string
 	key, group, role, kind, face string
@@ -85,6 +88,7 @@ type device struct {
 	switchPlane                  computePlaneMask
 }
 type rack struct {
+	elevationBasis           string
 	assemblyReserved         bool
 	assemblyModelID          *uuid.UUID
 	input                    c.KickoffInteractiveRackResource
@@ -112,7 +116,7 @@ type rack struct {
 type pair struct {
 	a, b, pa, pb, plane, technology, group     string
 	planningPlane, planningUnit, rail, purpose string
-	accessGroup                                string
+	accessGroup, service                       string
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
 	passive                                    *passiveSpan
@@ -395,6 +399,7 @@ func ValidateResources(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, policy c.KickoffPlanningPolicy) ([]device, []c.KickoffPlanningIssue) {
 	var baseIssues []c.KickoffPlanningIssue
 	devices := []device{}
+	reqs := networkRequirements(in.SiteConstraints)
 	for _, g := range in.DeviceGroups {
 		if switchRolePending(g) {
 			baseIssues = append(baseIssues, issue("network", "SWITCH_ROLE_PENDING", g.GroupKey, switchRolePendingMessage(g.Quantity, "zh")+" / "+switchRolePendingMessage(g.Quantity, "en"), g.Quantity))
@@ -424,6 +429,13 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 			face = "both"
 		}
 		power, powerBasis := planningPower(m, policy)
+		var assembly *skill.AssemblyElevationExample
+		if r := reqs[networkRequirementKey{value(g.NetworkGroup), "compute"}]; g.AssetType == "rack_scale_system" && r.ConfirmedDesign != nil {
+			assembly = skill.ReferenceAssemblyElevation(value(r.ComputeReference), m.VariantId)
+			if assembly != nil && !compatibleAssemblyElevation(m, assembly) {
+				assembly = nil
+			}
+		}
 		for n := 0; n < g.Quantity; n++ {
 			individual := g
 			if n < len(value(g.FixedUPositions)) {
@@ -432,7 +444,7 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 				start := *g.FixedUStart + float32(n)*height
 				individual.FixedUStart = &start
 			}
-			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: power, powerBasis: powerBasis, groupInput: individual})
+			devices = append(devices, device{assemblyElevation: assembly, key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: power, powerBasis: powerBasis, groupInput: individual})
 		}
 	}
 	var assemblyIssues []c.KickoffPlanningIssue
@@ -448,6 +460,13 @@ func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal
 
 // Progress is generation-scoped; no per-device callbacks, UI polling or global state.
 func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error, reference ...map[string]c.KickoffComputeReferenceSizing) (Result, error) {
+	var refs map[string]c.KickoffComputeReferenceSizing
+	if len(reference) > 0 {
+		refs = reference[0]
+	}
+	return ComputeConfirmed(in, proposal, models, cables, kinds, progress, refs, nil)
+}
+func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error, reference map[string]c.KickoffComputeReferenceSizing, fabrics map[string]*ConfirmedFabric) (Result, error) {
 	start := time.Now()
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
@@ -472,7 +491,20 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		return out, err
 	}
 	if len(reference) > 0 {
-		baseIssues = append(baseIssues, compileRubinWiring(ds, reference[0], &schedule)...)
+		baseIssues = append(baseIssues, compileRubinWiring(ds, reference, &schedule)...)
+		reqs := networkRequirements(in.SiteConstraints)
+		for i := range ds {
+			d := &ds[i]
+			group := value(d.groupInput.NetworkGroup)
+			ref, ok := reference[group]
+			req := reqs[networkRequirementKey{group, "compute"}]
+			if ok && computeSwitchGroup(d.groupInput) && d.parent == "" {
+				d.elevation = skill.ReferenceRackElevation(value(req.ComputeReference), ref.Implementation)
+			}
+		}
+	}
+	if err := appendConfirmedWiring(ds, fabrics, &schedule); err != nil {
+		return out, err
 	}
 	// 初始配对用于估算组间邻近性；最终端接按同一套方案的实际落位确定。
 	draftPlanes := map[string]computePlaneMask{}
@@ -662,6 +694,11 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 	bindSitePower(in.SiteConstraints, out, p.RequireNMinusOne)
 	return out, issues
 }
+func (d device) suggestedSlot(r *rack, u float32) bool {
+	e := d.elevation
+	return e == nil || d.groupInput.FixedUStart != nil || (r != nil && r.heightU == float32(e.RackU) && d.height == float32(e.DeviceU) && u == float32(int(u)) && slices.Contains(e.Starts, int(u)))
+}
+
 func bestSlot(r *rack, d device) (float32, int) {
 	height := int(d.height * 2)
 	if height <= 0 {
@@ -683,6 +720,25 @@ func bestSlot(r *rack, d device) (float32, int) {
 			return depth+r.frontDepth[n] <= r.depthM
 		}
 		return true
+	}
+	// 示例仅在匹配柜高、机型和设备高度时参与择位。固定U和项目容量始终优先。
+	if e := d.elevation; e != nil && d.groupInput.FixedUStart == nil && r.heightU == float32(e.RackU) && d.height == float32(e.DeviceU) {
+		for _, u := range e.Starts {
+			start := u * 2
+			if start < 2 || start+height > len(r.front) {
+				continue
+			}
+			fits := true
+			for j := start; j < start+height; j++ {
+				if !free(j) {
+					fits = false
+					break
+				}
+			}
+			if fits {
+				return float32(u), 0
+			}
+		}
 	}
 	for start := 2; start < len(r.front); {
 		if !free(start) {
@@ -806,6 +862,11 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	}
 	assigned := map[string]*rack{}
 	assignedDevices := map[string]device{}
+	for _, d := range ds {
+		if r := rackByKey[d.rack]; r != nil {
+			assigned[d.key], assignedDevices[d.key] = r, d
+		}
+	}
 	graph := mediumGraph(in, preferredMedium(in))
 	domainPlanes := map[string]computePlaneMask{}
 	// 同一项目的显式路径和布局用于初始落位，后续局部优化复用相同口径。
@@ -860,7 +921,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 					continue
 				}
 			}
-			networkCost := float32(0)
+			var networkCost, unknownRoutes float32
 			for _, peer := range peers[d.key] {
 				other := assignedDevices[peer]
 				otherRack := assigned[peer]
@@ -877,10 +938,8 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 				candidate.start = pos
 				if _, hi, basis := cableRouteRange(candidate, other, r, otherRack, graph, pathCache, p); basis != "unknown" {
 					networkCost += hi
-				} else if value(otherRack.input.Row) != value(r.input.Row) {
-					networkCost += 10
 				} else {
-					networkCost += 1
+					unknownRoutes++
 				}
 			}
 
@@ -892,7 +951,11 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 			if limit := planningPowerLimit(r.input, p); limit != nil && *limit > 0 {
 				balance = load / *limit
 			}
-			candidate := []float32{networkCost, float32(waste), r.used, balance}
+			samplePenalty := float32(0)
+			if !d.suggestedSlot(r, pos) {
+				samplePenalty = 1
+			}
+			candidate := []float32{unknownRoutes, samplePenalty, networkCost, float32(waste), r.used, balance}
 			if plane := switchPlanes[d.key]; plane != 0 {
 				domain := rackFailureDomain(r.input)
 				conflict := float32(0)
@@ -1147,6 +1210,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		if sharedStorage {
 			engineering["network.storage_on_inband"] = "true"
+		}
+		if e.service != "" {
+			engineering["network.planning_service"] = e.service
 		}
 		if e.planningPlane != "" {
 			engineering["network.planning_plane"] = e.planningPlane
@@ -1666,6 +1732,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 	}
 	geometryRacks, _ := makeRacks(in, models, p)
 	reserveAssemblies(append([]device(nil), ds...), geometryRacks, p)
+	refreshAssemblyGeometry(in, geometryRacks, models)
 	geometryByRack := map[string]*rack{}
 	for _, r := range geometryRacks {
 		geometryByRack[r.input.ResourceKey] = r
@@ -1676,9 +1743,12 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		loads := map[string]float32{}
 		domainPlanes := map[string]computePlaneMask{}
 		domainGaps := float32(0)
-		unplaced := float32(0)
+		unplaced, sampleMisses := float32(0), float32(0)
 		for _, d := range devices {
 			by[d.key] = d
+			if !d.suggestedSlot(geometryByRack[d.rack], d.start) {
+				sampleMisses++
+			}
 			if d.rack == "" {
 				unplaced++
 			}
@@ -1724,7 +1794,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			}
 		}
 		// No distance data => no invented cable cost. Ties remain deterministic.
-		return []float32{unplaced, domainGaps, unknownPath, cross, dist, float32(len(loads)), peak}
+		return []float32{unplaced, domainGaps, unknownPath, sampleMisses, cross, dist, float32(len(loads)), peak}
 	}
 	best := score(ds)
 	attempts := 0
@@ -2691,6 +2761,21 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	return out
 }
 
+// A scaled CAD position bounds the planned routing envelope independently of the
+// OEM enclosure dimensions. It does not change the model revision's dimensions.
+func (r *rack) routeFootprint() (float32, float32) {
+	width, depth := r.widthM, r.depthM
+	if room := r.room; room != nil && room.layout.Drawing != nil && room.layout.Drawing.Scale != nil {
+		if width <= 0 {
+			width = value(room.drawing.WidthM)
+		}
+		if depth <= 0 {
+			depth = value(room.drawing.DepthM)
+		}
+	}
+	return width, depth
+}
+
 // U placement is an interval, not a fabricated exact port coordinate. The envelope
 // covers port positions anywhere within that device. Horizontal routing uses the
 // registered cabinet envelope or an explicit project allowance; it is not a field measurement.
@@ -2714,11 +2799,21 @@ func cableRouteRange(a, b device, ar, br *rack, graph map[string][]pathEdge, cac
 		if p.InternalLengthMinM != nil && p.InternalLengthMaxM != nil {
 			return *p.InternalLengthMinM, *p.InternalLengthMaxM, true
 		}
-		if r.depthM > 0 && r.widthM > 0 {
-			return 0, r.depthM + r.widthM/2, true
+		if width, depth := r.routeFootprint(); width > 0 && depth > 0 {
+			return 0, depth + width/2, true
 		}
 		return 0, 0, false
 	}
+
+	if ar != br && (value(ar.input.PathNode) == "" || value(br.input.PathNode) == "") {
+		if lo, hi, basis := roomCableRange(a, b, ar, br); basis != "unknown" {
+			return lo, hi, basis
+		}
+		if ar.room != nil && br.room != nil && ar.room.layout.LayoutId == br.room.layout.LayoutId && len(ar.room.barriers) > 0 {
+			return 0, 0, "unknown"
+		}
+	}
+
 	amin, amax, aok := allowance(ar)
 	bmin, bmax, bok := allowance(br)
 	if !aok || !bok {
@@ -2730,19 +2825,11 @@ func cableRouteRange(a, b device, ar, br *rack, graph map[string][]pathEdge, cac
 		horizontalMax := amax + bmax
 		if p.InternalLengthMaxM == nil {
 			// 同柜走线沿一条竖向通道。两端各计半柜宽，前后面转换按一段柜深预留。
-			horizontalMax = ar.widthM + ar.depthM
+			width, depth := ar.routeFootprint()
+			horizontalMax = width + depth
 		}
 		return lo + amin + bmin, hi + horizontalMax, "u_placement_and_cabinet_routing_envelope"
 	}
-	if value(ar.input.PathNode) == "" || value(br.input.PathNode) == "" {
-		if lo, hi, basis := roomCableRange(a, b, ar, br); basis != "unknown" {
-			return lo, hi, basis
-		}
-		if ar.room != nil && br.room != nil && ar.room.layout.LayoutId == br.room.layout.LayoutId && len(ar.room.barriers) > 0 {
-			return 0, 0, "unknown"
-		}
-	}
-
 	exitRange := func(r *rack, lo, hi float32) (float32, float32, bool) {
 		if value(r.input.CableExit) == "bottom" {
 			return lo, hi, true

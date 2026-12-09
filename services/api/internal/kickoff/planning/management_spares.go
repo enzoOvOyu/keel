@@ -63,6 +63,12 @@ func sizeManagementInventory(in c.KickoffInteractiveInput, proposal c.KickoffEng
 		}
 		for i := range in.DeviceGroups {
 			g := &in.DeviceGroups[i]
+			if plane == "management" {
+				req := networkRequirements(in.SiteConstraints)[networkRequirementKey{value(g.NetworkGroup), "compute"}]
+				if req.ConfirmedDesign != nil && req.ConfirmedDesign.ProjectFabric != nil {
+					continue
+				}
+			}
 			if g.AssetType != "switch" || value(g.Role) != role || g.FixedRack != nil || g.FixedRow != nil || g.FixedUStart != nil || g.FixedUPositions != nil || models[value(g.ModelRevisionId)].ModelRevisionId == uuid.Nil {
 				continue
 			}

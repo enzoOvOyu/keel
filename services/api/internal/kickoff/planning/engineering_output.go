@@ -76,6 +76,9 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			attrs["asset_id"] = r.input.RackCiId
 		}
 		eng := rackEngineering(r)
+		if r.elevationBasis != "" {
+			eng["location.planning_rack_height_basis"] = r.elevationBasis
+		}
 		eng["location.rack_resource_key"] = r.input.ResourceKey
 		if policy.PowerReserveRatio != nil {
 			eng["power.planning_reserve_ratio"] = fmt.Sprint(*policy.PowerReserveRatio)
@@ -350,7 +353,14 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		attrs = map[string]interface{}{"display_name": d.key, "rack_name": d.rack, "u_start": d.start, "u_height": d.height, "mounting_face": d.face}
 		if r := racksByKey[d.rack]; r != nil {
 			attrs["rack_name"] = rackLabel(r.input)
-			attrs["engineering"] = map[string]string{"location.rack_resource_key": r.input.ResourceKey}
+			geometry := map[string]string{"location.rack_resource_key": r.input.ResourceKey}
+			if d.elevationBasis != "" {
+				geometry["location.planning_placement_basis"] = d.elevationBasis
+			}
+			if d.elevation != nil && d.groupInput.FixedUStart == nil && d.suggestedSlot(r, d.start) {
+				geometry["location.planning_placement_basis"] = fmt.Sprintf("reference_sample_p%d", d.elevation.Page)
+			}
+			attrs["engineering"] = geometry
 			if r.input.RackCiId != nil {
 				attrs["rack_id"] = r.input.RackCiId
 			}

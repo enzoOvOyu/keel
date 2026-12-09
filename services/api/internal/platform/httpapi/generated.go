@@ -23651,6 +23651,9 @@ type KickoffComputeArchitectureChoice struct {
 	AccessWiring   *KickoffComputeArchitectureChoiceAccessWiring `json:"access_wiring,omitempty"`
 	ArchitectureId *string                                       `json:"architecture_id,omitempty"`
 
+	// Confirmation Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input.
+	Confirmation *KickoffConfirmedNetworkDesign `json:"confirmation,omitempty"`
+
 	// DeviceGroups Sized groups for this candidate's selected network group.
 	DeviceGroups *[]KickoffInteractiveDeviceGroup `json:"device_groups,omitempty"`
 	Evidence     *[]KickoffArchitectureEvidence   `json:"evidence,omitempty"`
@@ -23774,6 +23777,19 @@ type KickoffComputeUnitPlane struct {
 	LeafUplinkGbps        float32  `json:"leaf_uplink_gbps"`
 	Plane                 string   `json:"plane"`
 	ReachableUnits        *int     `json:"reachable_units,omitempty"`
+}
+
+// KickoffConfirmedNetworkDesign Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input.
+type KickoffConfirmedNetworkDesign struct {
+	ArchitectureId          string                         `json:"architecture_id"`
+	DesignDigest            string                         `json:"design_digest"`
+	Evidence                *[]KickoffArchitectureEvidence `json:"evidence,omitempty"`
+	KnowledgePackRevisionId openapi_types.UUID             `json:"knowledge_pack_revision_id"`
+	OriginalRevisionIds     *[]openapi_types.UUID          `json:"original_revision_ids,omitempty"`
+
+	// ProjectFabric Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.
+	ProjectFabric     *KickoffProjectFabric `json:"project_fabric,omitempty"`
+	SourceRevisionIds []openapi_types.UUID  `json:"source_revision_ids"`
 }
 
 // KickoffCounts defines model for KickoffCounts.
@@ -26468,6 +26484,9 @@ type KickoffSiteNetworkRequirement struct {
 
 	// ComputeTechnology Explicit technology for this compute group. Omission uses the project preference or the model reference.
 	ComputeTechnology *KickoffSiteNetworkRequirementComputeTechnology `json:"compute_technology,omitempty"`
+
+	// ConfirmedDesign Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input.
+	ConfirmedDesign *KickoffConfirmedNetworkDesign `json:"confirmed_design,omitempty"`
 
 	// ExistingSwitchesOnly Limit switch sizing to the selected switch groups and quantities in this scope. Do not recommend adding switches.
 	ExistingSwitchesOnly *bool `json:"existing_switches_only,omitempty"`

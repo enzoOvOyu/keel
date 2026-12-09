@@ -26,7 +26,7 @@ func architectureAlternativesInput(in c.KickoffInteractiveInput, group string) c
 	for i := range requirements {
 		r := &requirements[i]
 		if r.NetworkGroup == group && r.Plane == "compute" && r.ComputeReference != nil {
-			r.ComputeArchitectureId, r.ComputeReference, r.ComputePattern = nil, nil, nil
+			r.ComputeArchitectureId, r.ComputeReference, r.ComputePattern, r.ConfirmedDesign = nil, nil, nil, nil
 			if value(r.ComputeTechnology) != c.KickoffGroupEthernet {
 				r.ComputeTechnology = nil
 			}

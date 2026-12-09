@@ -58486,6 +58486,271 @@
           }
         }
       },
+      "KickoffArchitectureEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_revision_id",
+          "title",
+          "excerpt"
+        ],
+        "properties": {
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "original_revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Approved local PDF revision checked for the cited page."
+          },
+          "original_chunk_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Local original passage that anchors the reviewed excerpt."
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "ragflow",
+              "published_pack"
+            ]
+          },
+          "page": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          }
+        }
+      },
+      "KickoffFabricPortDemand": {
+        "type": "object",
+        "required": [
+          "group_key",
+          "model_revision_id",
+          "partition",
+          "port_path",
+          "count",
+          "speed_bps",
+          "service"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partition": {
+            "type": "string"
+          },
+          "port_path": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "speed_bps": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KickoffFabricPortPool": {
+        "type": "object",
+        "required": [
+          "group_key",
+          "model_revision_id",
+          "partition",
+          "tier",
+          "switches",
+          "access_ports",
+          "uplinks",
+          "downlink_bps",
+          "uplink_bps",
+          "additional_switches"
+        ],
+        "properties": {
+          "group_key": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partition": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "switches": {
+            "type": "integer"
+          },
+          "access_ports": {
+            "type": "integer"
+          },
+          "uplinks": {
+            "type": "integer"
+          },
+          "additional_switches": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Required chassis beyond the actual project BOM."
+          },
+          "core_group": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Independent upstream group for this pool."
+          },
+          "downlink_bps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uplink_bps": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "KickoffProjectFabric": {
+        "description": "Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference_id",
+          "source_revision_id",
+          "page",
+          "units",
+          "tier_count",
+          "partitions",
+          "top_groups",
+          "shared_tier",
+          "status",
+          "demands",
+          "pools",
+          "gaps"
+        ],
+        "properties": {
+          "reference_id": {
+            "type": "string"
+          },
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "integer"
+          },
+          "units": {
+            "type": "integer"
+          },
+          "tier_count": {
+            "type": "integer"
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "top_groups": {
+            "type": "integer"
+          },
+          "shared_tier": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "additional_equipment",
+              "insufficient",
+              "outside_reference"
+            ]
+          },
+          "demands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricPortDemand"
+            }
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricPortPool"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "KickoffConfirmedNetworkDesign": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input.",
+        "required": [
+          "architecture_id",
+          "knowledge_pack_revision_id",
+          "source_revision_ids",
+          "design_digest"
+        ],
+        "properties": {
+          "architecture_id": {
+            "type": "string"
+          },
+          "knowledge_pack_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "original_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffArchitectureEvidence"
+            }
+          },
+          "design_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "project_fabric": {
+            "$ref": "#/components/schemas/KickoffProjectFabric"
+          }
+        }
+      },
       "KickoffArchitectureRecommendation": {
         "type": "object",
         "additionalProperties": false,
@@ -58806,180 +59071,6 @@
           }
         }
       },
-      "KickoffFabricPortDemand": {
-        "type": "object",
-        "required": [
-          "group_key",
-          "model_revision_id",
-          "partition",
-          "port_path",
-          "count",
-          "speed_bps",
-          "service"
-        ],
-        "properties": {
-          "group_key": {
-            "type": "string"
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "partition": {
-            "type": "string"
-          },
-          "port_path": {
-            "type": "string"
-          },
-          "service": {
-            "type": "string"
-          },
-          "evidence_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "count": {
-            "type": "integer"
-          },
-          "speed_bps": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "KickoffFabricPortPool": {
-        "type": "object",
-        "required": [
-          "group_key",
-          "model_revision_id",
-          "partition",
-          "tier",
-          "switches",
-          "access_ports",
-          "uplinks",
-          "downlink_bps",
-          "uplink_bps",
-          "additional_switches"
-        ],
-        "properties": {
-          "group_key": {
-            "type": "string"
-          },
-          "model_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "partition": {
-            "type": "string"
-          },
-          "tier": {
-            "type": "string"
-          },
-          "switches": {
-            "type": "integer"
-          },
-          "access_ports": {
-            "type": "integer"
-          },
-          "uplinks": {
-            "type": "integer"
-          },
-          "additional_switches": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Required chassis beyond the actual project BOM."
-          },
-          "core_group": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "Independent upstream group for this pool."
-          },
-          "downlink_bps": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "uplink_bps": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "KickoffProjectFabric": {
-        "description": "Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.",
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "reference_id",
-          "source_revision_id",
-          "page",
-          "units",
-          "tier_count",
-          "partitions",
-          "top_groups",
-          "shared_tier",
-          "status",
-          "demands",
-          "pools",
-          "gaps"
-        ],
-        "properties": {
-          "reference_id": {
-            "type": "string"
-          },
-          "source_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "page": {
-            "type": "integer"
-          },
-          "units": {
-            "type": "integer"
-          },
-          "tier_count": {
-            "type": "integer"
-          },
-          "partitions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "top_groups": {
-            "type": "integer"
-          },
-          "shared_tier": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "additional_equipment",
-              "insufficient",
-              "outside_reference"
-            ]
-          },
-          "demands": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffFabricPortDemand"
-            }
-          },
-          "pools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffFabricPortPool"
-            }
-          },
-          "gaps": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
       "KickoffComputeArchitectureChoice": {
         "type": "object",
         "additionalProperties": false,
@@ -58989,6 +59080,9 @@
           "technology"
         ],
         "properties": {
+          "confirmation": {
+            "$ref": "#/components/schemas/KickoffConfirmedNetworkDesign"
+          },
           "recommendation": {
             "$ref": "#/components/schemas/KickoffArchitectureRecommendation"
           },
@@ -59113,6 +59207,9 @@
             "minLength": 1,
             "description": "Applicable catalog reference ID for this compute group."
           },
+          "confirmed_design": {
+            "$ref": "#/components/schemas/KickoffConfirmedNetworkDesign"
+          },
           "compute_architecture_id": {
             "type": "string",
             "description": "Stable identity of the confirmed compute reference, transport, pattern and access wiring."
@@ -59232,50 +59329,6 @@
           "minimum_member_count": {
             "type": "integer",
             "minimum": 1
-          }
-        }
-      },
-      "KickoffArchitectureEvidence": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "source_revision_id",
-          "title",
-          "excerpt"
-        ],
-        "properties": {
-          "source_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "original_revision_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Approved local PDF revision checked for the cited page."
-          },
-          "original_chunk_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Local original passage that anchors the reviewed excerpt."
-          },
-          "title": {
-            "type": "string"
-          },
-          "excerpt": {
-            "type": "string"
-          },
-          "origin": {
-            "type": "string",
-            "enum": [
-              "ragflow",
-              "published_pack"
-            ]
-          },
-          "page": {
-            "type": "string"
-          },
-          "section": {
-            "type": "string"
           }
         }
       },

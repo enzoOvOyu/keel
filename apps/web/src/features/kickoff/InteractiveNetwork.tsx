@@ -409,13 +409,18 @@ export function NetworkPlanningInputs({
   );
   const projectFabric = previewCompute?.project_fabric;
   const completeScope = projectFabric?.status !== "outside_reference" && projectFabric?.status !== "insufficient";
+  const isConfirmed = (choice: NonNullable<typeof activeChoice>) =>
+    choice.architecture_id === selectedReference &&
+    choice.confirmation?.design_digest === selectedRequirement.confirmed_design?.design_digest &&
+    choice.confirmation?.knowledge_pack_revision_id === selectedRequirement.confirmed_design?.knowledge_pack_revision_id;
   const canApply = completeScope && !disabled && !rates.isFetching && value === settledInput &&
-    !!activeChoice && activeChoice.architecture_id !== selectedReference;
+    !!activeChoice && !isConfirmed(activeChoice);
   const confirmArchitecture = () => {
     if (!canApply || !activeChoice) return;
     const chosen = activeChoice;
     update("compute", {
       compute_architecture_id: chosen.architecture_id,
+      confirmed_design: chosen.confirmation,
       compute_reference: chosen.reference.reference_id,
       compute_pattern: chosen.pattern_id as NetworkRequirement["compute_pattern"],
       compute_technology: chosen.technology,
@@ -451,7 +456,7 @@ export function NetworkPlanningInputs({
               onClick={() => setPendingSelections(previous => ({...previous, [activeGroup]: id}))}>
               <span className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">{design.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{id === selectedReference ? w("已选用", "Selected") : id === recommendedId && completeScope ? w("推荐", "Recommended") : ""}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{isConfirmed(choice) ? w("已选用", "Selected") : id === recommendedId && completeScope ? w("推荐", "Recommended") : ""}</span>
               </span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{design.detail}</span>
             </button>

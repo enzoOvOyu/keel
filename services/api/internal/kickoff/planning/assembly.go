@@ -11,7 +11,31 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-// 模板定义子资产和端口归属；只展开明确成员，不按NVL名称补数量/硬件身份。
+// Catalog coordinates take precedence. A different OEM layout must never be
+// partially overlaid with the sample rack from the confirmed reference.
+func compatibleAssemblyElevation(m cm.CmdbModelRevision, example *skill.AssemblyElevationExample) bool {
+	if infra := m.Specification.Infrastructure; infra != nil && infra.RackHeightU != nil && *infra.RackHeightU != example.RackU {
+		return false
+	}
+	for _, a := range value(m.AssemblyTemplates) {
+		group, ok := example.Members[a.TemplatePath]
+		if !ok || len(group.Starts) != a.Quantity || (a.UHeight != nil && *a.UHeight != float32(group.Height)) {
+			return false
+		}
+		for i, start := range group.Starts {
+			if v := value(a.UPositions); i < len(v) {
+				if v[i] != float32(start) {
+					return false
+				}
+			} else if a.UStart != nil && (i == 0 || a.UStep != nil) && *a.UStart+float32(i)*value(a.UStep) != float32(start) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// 模板定义子资产和端口归属；只展开明确成员，不按名称补数量。
 func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevision) ([]device, []c.KickoffPlanningIssue) {
 	out := []device{}
 	issues := []c.KickoffPlanningIssue{}
@@ -68,6 +92,11 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				} else if member.UStart != nil && (n == 0 || member.UStep != nil) {
 					child.start = *member.UStart + float32(n)*value(member.UStep)
 				}
+				if example := d.assemblyElevation; example != nil && (child.start == 0 || child.height == 0) {
+					group := example.Members[member.TemplatePath]
+					child.start, child.height = float32(group.Starts[n]), float32(group.Height)
+					child.elevationBasis = fmt.Sprintf("reference_sample_p%d", example.Page)
+				}
 				out = append(out, child)
 			}
 		}
@@ -79,19 +108,41 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.KickoffPlanningIssue {
 	issues := []c.KickoffPlanningIssue{}
 	by := map[string]*device{}
+	var systems []*device
+	dedicated := map[string]bool{}
+	rackByKey := map[string]*rack{}
+	for _, r := range rs {
+		rackByKey[r.input.ResourceKey] = r
+	}
 	for i := range ds {
 		d := &ds[i]
 		by[d.key] = d
-		if d.kind != "rack_scale_system" {
-			continue
+		if d.kind == "rack_scale_system" {
+			systems = append(systems, d)
+		} else if d.parent == "" && value(d.groupInput.FixedRack) != "" {
+			dedicated[*d.groupInput.FixedRack] = true
 		}
+	}
+	slices.SortStableFunc(systems, func(a, b *device) int {
+		rank := func(d *device) int {
+			if d.rack != "" || value(d.groupInput.FixedRack) != "" {
+				return 0
+			}
+			if value(d.groupInput.FixedRow) != "" {
+				return 1
+			}
+			return 2
+		}
+		return rank(a) - rank(b)
+	})
+	for _, d := range systems {
 		powerBlocked := false
 		geometryBlocked := false
 		for _, r := range rs {
 			if d.rack != "" && d.rack != r.input.ResourceKey {
 				continue
 			}
-			if r.assemblyReserved || r.input.RackCiId != nil || len(value(r.input.OccupiedU)) > 0 || len(value(r.input.ReservedU)) > 0 {
+			if dedicated[r.input.ResourceKey] || r.assemblyReserved || r.input.RackCiId != nil || len(value(r.input.OccupiedU)) > 0 || len(value(r.input.ReservedU)) > 0 {
 				continue
 			}
 			if !rackAllowed(d.groupInput, r.input) {
@@ -115,6 +166,10 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			r.heightU = 0
 			if infra := d.model.Specification.Infrastructure; infra != nil {
 				r.heightU = float32(value(infra.RackHeightU))
+			}
+			if r.heightU == 0 && d.assemblyElevation != nil {
+				r.heightU = float32(d.assemblyElevation.RackU)
+				r.elevationBasis = fmt.Sprintf("reference_sample_p%d", d.assemblyElevation.Page)
 			}
 			r.widthM = value(d.model.Specification.WidthMm) / 1000
 			r.depthM = value(d.model.Specification.DepthMm) / 1000
@@ -142,10 +197,8 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 		if d.kind != "rack_scale_system" && d.parent != "" {
 			if parent := by[d.parent]; parent != nil {
 				d.rack = parent.rack
-				for _, r := range rs {
-					if r.input.ResourceKey == d.rack {
-						r.devices++
-					}
+				if r := rackByKey[d.rack]; r != nil {
+					r.devices++
 				}
 			}
 		}

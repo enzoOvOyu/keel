@@ -275,6 +275,9 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 		}
 		sort.Strings(groupKeys)
 		for _, group := range groupKeys {
+			if schedule.converged[group] && (plane == "management" || plane == "storage") {
+				continue
+			}
 			recipe := recipes[group]
 			if plane == "compute" && (schedule.groups[group] || recipe.conflict || recipe.pattern != id) {
 				continue

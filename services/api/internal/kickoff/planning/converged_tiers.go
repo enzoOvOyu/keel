@@ -11,6 +11,7 @@ import (
 // then each reserved uplink becomes exactly one request on the next tier.
 // Sizing can exceed stock; the comparison to the real BOM is reported separately.
 type fabricTree struct {
+	trace       *fabricTrace
 	models      []fabricChassis
 	stock, used map[string]int
 	placed      []*fabricChassis
@@ -117,13 +118,28 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 				if !ok {
 					return false
 				}
+				if t.trace != nil {
+					end := fabricEnd{key: fmt.Sprintf("%s-%05d", s.group, s.ordinal), port: s.down}
+					if branch.tier == "leaf" {
+						t.trace.links = append(t.trace.links, fabricWire{host: req.origin, ordinal: req.count - left, to: end, rate: req.port.rate, partition: branch.partition})
+					} else {
+						key := fabricCircuit{branch, req.port}
+						q := t.trace.pending[key]
+						t.trace.links = append(t.trace.links, fabricWire{from: q[0].end, to: end, rate: req.port.rate, partition: q[0].partition})
+						t.trace.pending[key] = q[1:]
+					}
+				}
 				for i, p := range ports {
 					parent := upper
 					parent.domain = 1 + (s.uplinks-len(ports)+i)%domains
 					if branch.tier == "spine" {
 						parent.domain = branch.domain
 					}
-					pending[fabricCircuit{parent, p}]++
+					key := fabricCircuit{parent, p}
+					pending[key]++
+					if t.trace != nil {
+						t.trace.pending[key] = append(t.trace.pending[key], fabricTail{fabricEnd{key: fmt.Sprintf("%s-%05d", s.group, s.ordinal), port: s.upSlots[i]}, branch.partition})
+					}
 				}
 				return true
 			}
@@ -146,6 +162,7 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 						continue
 					}
 					s := m
+					s.ordinal, s.capture = t.used[m.group]+1, t.trace != nil
 					s.sockets = slices.Clone(m.sockets)
 					s.partition, s.tier, s.domain = branch.partition, branch.tier, branch.domain
 					if !attach(&s) {
@@ -175,6 +192,9 @@ func reserveFabricEndpoint(s *fabricChassis, r fabricRequest, peers []fabricChas
 		if !s.allocate(r.port.rate, r.port.copper, true) {
 			return nil, false
 		}
+		if s.capture {
+			s.down = s.last
+		}
 		book(s)
 		return nil, true
 	}
@@ -182,6 +202,9 @@ func reserveFabricEndpoint(s *fabricChassis, r fabricRequest, peers []fabricChas
 	trial.sockets = slices.Clone(s.sockets)
 	if !trial.allocate(r.port.rate, r.port.copper, true) {
 		return nil, false
+	}
+	if trial.capture {
+		trial.down, trial.upSlots = trial.last, nil
 	}
 	var reserved []uplinkPort
 	for trial.uplinks < domains || trial.upBps < trial.load+r.load {
@@ -192,6 +215,9 @@ func reserveFabricEndpoint(s *fabricChassis, r fabricRequest, peers []fabricChas
 		trial.upBps += int64(port.rate)
 		trial.uplinks++
 		reserved = append(reserved, port)
+		if trial.capture {
+			trial.upSlots = append(trial.upSlots, trial.last)
+		}
 	}
 	book(&trial)
 	*s = trial

@@ -98,16 +98,18 @@ func planningModel(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision) (c
 			continue
 		}
 		for lane := 1; lane <= mode.ChildCount; lane++ {
-			child := p
-			child.Name = fmt.Sprintf("%s[%s:%d]", p.Name, mode.ModeName, lane)
-			child.TemplatePath = fmt.Sprintf("%s%s%s/%d", p.TemplatePath, planningModePath, url.PathEscape(mode.ModeName), lane)
-			child.SupportedSpeedBps = []int{mode.ChildSpeedBps}
-			child.BreakoutModes = &[]cm.CmdbBreakoutMode{mode}
-			ports = append(ports, child)
+			ports = append(ports, breakoutChild(p, mode, lane))
 		}
 	}
 	m.PortTemplates = &ports
 	return m, issues
+}
+func breakoutChild(p cm.CmdbPortTemplate, mode cm.CmdbBreakoutMode, lane int) cm.CmdbPortTemplate {
+	p.Name = fmt.Sprintf("%s[%s:%d]", p.Name, mode.ModeName, lane)
+	p.TemplatePath = fmt.Sprintf("%s%s%s/%d", p.TemplatePath, planningModePath, url.PathEscape(mode.ModeName), lane)
+	p.SupportedSpeedBps = []int{mode.ChildSpeedBps}
+	p.BreakoutModes = &[]cm.CmdbBreakoutMode{mode}
+	return p
 }
 func modeParent(p cm.CmdbPortTemplate) (string, string) {
 	if !strings.Contains(p.TemplatePath, planningModePath) {

@@ -39,6 +39,17 @@
     "split_access":{"tray_variant_id":"6a1bc41b-055f-4848-8841-43ed105a34e0","management_ports":["storage-inband/BF4-P1"]},
     "converged_fabric":{"upper_model_ids":["539c94cc-356b-5a09-958c-0b7ad1ca719f"],"upper_part_numbers":["SN5600","SN5610"],"page":43,"racks_per_unit":14,"partitions":["compute_inband","hps","control"],"bands":[{"min_units":1,"max_units":4,"tiers":2,"shared":"spine","groups":1},{"min_units":5,"max_units":32,"tiers":3,"shared":"core","groups":4}]},
     "document_evidence": {
+      "assembly_elevation":{"page":38,"rack_u":48,"members":{
+        "compute-trays":{"height":1,"starts":[11,12,13,14,15,16,17,18,28,29,30,31,32,33,34,35,36,37]},
+        "nvlink-switch-trays":{"height":1,"starts":[19,20,21,22,23,24,25,26,27]},
+        "power-shelves":{"height":3,"starts":[4,7,39,42]},
+        "oob/bf4-tor":{"height":1,"starts":[47]},
+        "oob/host-tor":{"height":1,"starts":[46]}
+      }},
+      "elevations":[
+        {"page":38,"rack_u":48,"device_u":2,"parts":["SN6600-LD","SN6810-LD"],"starts":[9,13,17,21,26,30,34,38,7,11,15,19,28,32,36,40]},
+        {"page":38,"rack_u":48,"device_u":5,"parts":["SN6800-LD"],"starts":[7,17,26,36]}
+      ],
       "url":"https://partners.nvidia.com/DocumentDetails?DocID=1151654",
       "sha256":"3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8",
       "pages":[

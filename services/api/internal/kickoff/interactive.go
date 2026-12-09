@@ -305,7 +305,11 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	}
 	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": skill.PlanningPromptVersion, "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
-	if len(families) == 0 && (in.Mode == "manual" || in.Mode == "ai") {
+	confirmed, alreadySelected := r.Context().Value(planningConfirmedProposalKey{}).(c.KickoffEngineeringProposal)
+	if alreadySelected {
+		proposal = confirmed
+		metadata["mode"] = "confirmed_network_design"
+	} else if len(families) == 0 && (in.Mode == "manual" || in.Mode == "ai") {
 		networks := selectedComputeNetworks(input)
 		proposal.Rationale = "按已选设备型号、端口和网络用途生成规划。"
 		if len(networks) > 0 {
@@ -428,7 +432,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	}
 	// A preferred network technology is input intent, not a hint the model may discard.
 	proposal = planning.ApplyNetworkIntent(input, proposal)
-	if err = skill.ValidateProposal(proposal, families); err != nil && len(families) > 0 {
+	if err = skill.ValidateProposal(proposal, families); err != nil && len(families) > 0 && !alreadySelected {
 		return &iam.Failure{Status: 422, Code: "ENGINEERING_REFERENCE_NOT_APPLICABLE", Message: err.Error()}
 	}
 	if input.NetworkTechnology != "recommend" && !planning.HasComputeOverrides(input.SiteConstraints) {
