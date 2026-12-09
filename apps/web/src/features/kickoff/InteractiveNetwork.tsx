@@ -1,3 +1,4 @@
+import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
@@ -1384,7 +1385,7 @@ export function NetworkPlanningInputs({
                   <h3 className="text-sm font-semibold">
                     {w("网络规划示意", "Network intent preview")}
                   </h3>
-                  {activeChoice && <p className="mt-1 max-w-prose text-sm text-muted-foreground">{architecturePresentation(activeChoice, w).explanation}</p>}
+                  {activeChoice && !activeChoice.hgx_ncp_sizing && <p className="mt-1 max-w-prose text-sm text-muted-foreground">{architecturePresentation(activeChoice, w).explanation}</p>}
                 </div>
                 <ArchitectureSources w={w} recommendation={activeChoice?.recommendation} reference={activeChoice?.reference} sizing={activeChoice?.reference_sizing} layout={activeChoice?.reference_layout ?? previewCompute?.documented_layout}
                   groups={activeChoice?.device_groups} evidence={[...(activeChoice?.evidence ?? []), ...(visibleRates?.flatMap(link => link.architecture_evidence ?? []) ?? [])]} />
@@ -1403,6 +1404,7 @@ export function NetworkPlanningInputs({
 
               {previewCompute?.project_fabric && <ConvergedPortBudget fabric={previewCompute.project_fabric} groups={value.device_groups} w={w} />}
               <AssemblyWiringTable rows={oobPreview?.assembly_wiring} w={w} />
+              {activeChoice?.hgx_ncp_sizing && <HgxNetworkParameters key={activeChoice.architecture_id} sizing={activeChoice.hgx_ncp_sizing} w={w} />}
               {activeChoice?.reference_sizing && (
                 <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} w={w} />
               )}
@@ -1413,6 +1415,7 @@ export function NetworkPlanningInputs({
       <EngineeringConstraints
         value={value}
         effectiveSolution={effective}
+        confirmedChoice={choices.find(isConfirmed)}
         change={change}
         disabled={disabled}
         w={w}

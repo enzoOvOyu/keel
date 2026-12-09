@@ -96,7 +96,7 @@ export function usePlanningRecords(
   run: string,
   solution: string,
   kind: string,
-  filters: { rack?: string; q?: string; plane?: string; group?: string } = {},
+  filters: { rack?: string; q?: string; plane?: string; group?: string; rail?: string; logical_plane?: string; architecture_id?: string } = {},
   enabled = true,
 ) {
   return useInfiniteQuery({

@@ -1,3 +1,4 @@
+import { architecturePresentation } from "./architecture-presentation";
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import type { components } from "@keel/api-client/schema";
@@ -86,11 +87,13 @@ export function setRequirement(
 export function EngineeringConstraints({
   value,
   effectiveSolution,
+  confirmedChoice,
   change,
   disabled,
   w,
 }: {
   value: InputModel;
+  confirmedChoice?: components["schemas"]["KickoffComputeArchitectureChoice"];
   effectiveSolution?: Pick<
     components["schemas"]["KickoffPlanningSolution"],
     | "effective_network_requirements"
@@ -191,6 +194,7 @@ export function EngineeringConstraints({
   );
   const network = visibleRequirements.flatMap((item) => {
     const details = [
+      confirmedChoice?.hgx_ncp_sizing && item.compute_architecture_id === confirmedChoice.architecture_id && [architecturePresentation(confirmedChoice, w).title, architecturePresentation(confirmedChoice, w).detail].join(" · "),
       item.compact_reference_su === true &&
         w("不足一个 SU 时按本期定容", "Size for this phase below one SU"),
       item.compact_reference_su === false &&

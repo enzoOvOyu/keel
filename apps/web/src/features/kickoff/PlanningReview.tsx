@@ -1,3 +1,4 @@
+import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { AssemblyWiringTable } from "./AssemblyWiringTable";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArchitectureSources } from "./ArchitectureSources";
@@ -153,6 +154,9 @@ export function PlanningReview({
     setParams(
       (old) => {
         const next = new URLSearchParams(old);
+        if (changes.review_group !== undefined && changes.review_group !== old.get("review_group")) {
+          for (const key of ["review_arch", "review_rail", "review_logical_plane"]) next.delete(key);
+        }
         next.set("generation", generation.generation_id);
         if (selectedSolution) next.set("solution", selectedSolution);
         for (const [k, v] of Object.entries(changes)) {
@@ -179,12 +183,7 @@ export function PlanningReview({
   );
   const [showReference, setShowReference] = useState(false);
   const referenceLaneCount = solution?.reference_connection_count ?? 0;
-  const pendingReferenceWiring = referenceLaneCount > 0 || (solution?.compute_reference_choices ?? []).some(group => {
-    const architecture = solution?.effective_network_requirements?.find(
-      requirement => requirement.network_group === group.network_group && requirement.plane === "compute",
-    )?.compute_architecture_id;
-    return !group.choices.some(choice => choice.feasible && (!architecture || choice.architecture_id === architecture));
-  });
+  const pendingReferenceWiring = solution?.physical_wiring_pending;
   const spareDraftKey = `planning-spares:${planId}:${generation.generation_id}:${selectedSolution}`;
   const [extraSpares, setExtraSpares] = useState<Record<string, number>>(() =>
     JSON.parse(sessionStorage.getItem(spareDraftKey) || "{}"),
@@ -269,6 +268,9 @@ export function PlanningReview({
     {
       q: search,
       plane: params.get("review_plane") || "",
+      logical_plane: params.get("review_logical_plane") || "",
+      rail: params.get("review_rail") || "",
+      architecture_id: params.get("review_arch") || "",
       group: memberGroup === "all" ? "" : memberGroup,
     },
     tab === "connections" && !!memberGroup,
@@ -432,7 +434,7 @@ export function PlanningReview({
         <div className="mt-1 text-xs text-muted-foreground">
           {name(r.technology)}
           {r.target_speed_bps ? ` · ${r.target_speed_bps / 1e9}G` : ""}
-          {r.reference_circuit && ` · Plane ${r.reference_circuit.logical_plane} · Rail ${r.reference_circuit.rail}`}
+          {r.reference_circuit && [`Plane ${r.reference_circuit.logical_plane}`, r.reference_circuit.rail && `Rail ${r.reference_circuit.rail}`, r.reference_circuit.scalable_unit?.split("/").at(-1)].filter(Boolean).map(v => ` · ${v}`).join("")}
           {r.item?.attributes.engineering?.["network.planning_plane"] &&
             ` · ${w("平面", "Plane")} ${r.item.attributes.engineering["network.planning_plane"]}`}
           {r.item?.attributes.engineering?.["network.planning_unit"] &&
@@ -485,7 +487,7 @@ export function PlanningReview({
       );
     }),
     col(w("状态", "Status"), (r) => r.reference_circuit
-      ? <span className="text-xs text-warning">{w("待匹配施工光路", "Optical path pending")}</span>
+      ? <span className="text-xs text-warning">{r.reference_circuit.optical_path === "shuffle" ? w("经 Shuffle · 待核配线通道","Via shuffle · channel assignment pending") : r.reference_circuit.optical_path === "direct" ? w("直连 · 待核施工线缆","Direct · installation cable pending") : w("待匹配施工光路", "Optical path pending")}</span>
       : status(r)),
   ];
   const cableColumns = [
@@ -542,7 +544,7 @@ export function PlanningReview({
     );
   const openTab = (id: string) => {
     url({
-      review_tab: id,
+      review_tab: id, review_arch: "", review_logical_plane: "", review_rail: "",
       review_q: "",
       review_group: "",
       review_plane: "",
@@ -631,7 +633,7 @@ export function PlanningReview({
               {w("本期工程方案", "Current engineering plan")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {w("输入版本", "Input version")} {generation.input_version} ·{" "}
+              {historical ? w(`历史生成结果 · 基于输入 v${generation.input_version}，当前草稿 v${currentInputVersion}`, `Historical result · input v${generation.input_version}, current draft v${currentInputVersion}`) : `${w("输入版本","Input version")} ${generation.input_version}`} ·{" "}
               {new Date(generation.created_at).toLocaleString()}
             </p>
           </div>
@@ -642,25 +644,30 @@ export function PlanningReview({
             <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}
               onChoose={(key) => url({
                 generation: generation.generation_id, solution: key, review_q: "",
-                review_device_group: "", review_group: "", review_plane: "", review_placement_group: "", rack: "", review_room: "",
+                review_device_group: "", review_group: "", review_plane: "", review_arch:"", review_logical_plane:"", review_rail:"", review_placement_group: "", rack: "", review_room: "",
               })} w={w} />
-            {!!solution.compute_reference_choices?.length && <Button type="button" size="sm" variant="ghost" className="mb-3 ml-4"
+            {solution.compute_reference_choices?.some(g => g.choices.some(c => c.reference_layout || c.reference_sizing)) && <Button type="button" size="sm" variant="ghost" className="mb-3 ml-4"
               aria-expanded={showReference} onClick={() => setShowReference(current => !current)}>
               {showReference ? w("收起参考定容", "Hide reference sizing") : w("查看参考定容", "View reference sizing")}
             </Button>}
           </div>
-          <PlanningNetworkCanvas plan={planId} generation={generation.generation_id} solution={solution}
+          <PlanningNetworkCanvas deviceGroups={matched} plan={planId} generation={generation.generation_id} solution={solution}
             onOpen={(group, plane) => {
-              url({ review_tab: "connections", review_group: group, review_plane: plane, review_q: "" });
+              url({ review_tab: "connections", review_group: group, review_plane: plane, review_q: "", review_arch:"", review_logical_plane:"", review_rail:"" });
               document.getElementById("planning-review-results")?.scrollIntoView({ block: "start" });
             }} />
         </div>}
         <AssemblyWiringTable rows={solution?.assembly_wiring} w={w} />
-        {showReference && solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
+        {solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
           const applied = solution.effective_network_requirements?.find(
             requirement => requirement.plane === "compute" && requirement.network_group === network_group,
           )?.compute_architecture_id;
           const choice = referenceOptions.find(item => item.architecture_id === applied);
+          if (choice?.hgx_ncp_sizing) return <HgxNetworkParameters key={network_group} sizing={choice.hgx_ncp_sizing} w={w} inspect={(plane, rail) => {
+            url({review_tab:"connections",review_group:"all",review_plane:"compute",review_q:"",review_arch:applied ?? "",review_logical_plane:plane,review_rail:rail});
+            document.getElementById("planning-review-results")?.scrollIntoView({block:"start"});
+          }} />;
+          if (!showReference) return null;
           if (choice?.reference_layout) {
             const layout = choice.reference_layout;
             return <section key={network_group} className="border-t px-5 py-3 text-sm">
@@ -1139,7 +1146,7 @@ export function PlanningReview({
                   {w("规划端接明细", "Planned terminations")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {w("施工端接", "Physical circuits")} {solution.connection_count}{" "}
+                  {w("已生成端接", "Planned connections")} {solution.connection_count}{" "}
                   {!!solution.reference_connection_count && <>· {w("参考 Lane", "Reference lanes")} {solution.reference_connection_count}{" "}</>}
                   ·{" "}
                   {memberGroup
@@ -1164,7 +1171,7 @@ export function PlanningReview({
                 <Choice
                   label={w("网络范围", "Network scope")}
                   value={params.get("review_plane") || "all"}
-                  onChange={(v) => url({ review_plane: v === "all" ? "" : v })}
+                  onChange={(v) => url({ review_plane: v === "all" ? "" : v, review_arch:"", review_logical_plane:"", review_rail:"", review_group:"all" })}
                   options={[
                     ["all", w("全部网络", "All networks")],
                     ["compute", w("计算网络", "Compute")],
@@ -1173,6 +1180,9 @@ export function PlanningReview({
                     ["storage", w("存储网络", "Storage")],
                   ]}
                 />
+                {(params.get("review_rail") || params.get("review_logical_plane")) && <Button type="button" variant="outline" size="sm" onClick={() => url({review_arch:"",review_logical_plane:"",review_rail:""})}>
+                  Plane {params.get("review_logical_plane")} · Rail {params.get("review_rail")} · {w("清除筛选","Clear filter")}
+                </Button>}
               </div>
             </div>
             {!memberGroup ? (
@@ -1559,7 +1569,7 @@ export function PlanningReview({
                     "规划设备、落位和连接已写入CMDB，可继续准备消费场景。",
                     "Planned devices, placements and connections are in CMDB.",
                   )
-                : pendingReferenceWiring && referenceLaneCount > 0 && referenceLaneCount <= 50_000
+                : pendingReferenceWiring && referenceLaneCount > 50_000 ? w("当前参考通道超过单份配线表导出范围，施工光路尚未核定。","Reference channels exceed the wiring workbook limit; installation wiring remains unqualified.") : pendingReferenceWiring && referenceLaneCount === 0 ? w("当前设备配置与已选架构不匹配，请返回工程输入核对方案。","Current equipment does not qualify for the selected architecture. Review the inputs.") : pendingReferenceWiring && referenceLaneCount > 0
                   ? w(
                       "导出本方案，在 Links／Patch 中补齐已核定的线缆和配线通道，再从网络连接要求的「工程接线表」导入并重新生成。",
                       "Export this plan, complete the approved cable and patch assignments in Links and Patch, then import the engineering wiring schedule in Network Requirements and regenerate.",
@@ -1618,7 +1628,7 @@ export function PlanningReview({
               </Button>
             ) : !previewOnly && (
               <Button
-                disabled={!canStage || working || pendingReferenceWiring}
+                disabled={!canStage || working || pendingReferenceWiring !== false}
                 onClick={() => {
                   setChecked(false);
                   setConfirm(generation.generation_id);
@@ -1700,7 +1710,7 @@ export function PlanningReview({
             <p className="mt-2 text-muted-foreground">
               {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}
-              {solution.connection_count} {w("条连接", "connections")}
+              {solution.connection_count} {w("条规划端接", "planned connections")}{!!referenceLaneCount && ` · ${referenceLaneCount} ${w("条参考 Lane","reference lanes")}`}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {w("输入版本", "Input version")} {generation.input_version} ·{" "}
@@ -1743,7 +1753,7 @@ export function PlanningReview({
               {w("返回核对", "Back to review")}
             </Button>
             <Button
-              disabled={!checked || !canStage || staging || pendingReferenceWiring}
+              disabled={!checked || !canStage || staging || pendingReferenceWiring !== false}
               onClick={() => {
                 setConfirm("");
                 onStage(locked ? {} : extraSpares);

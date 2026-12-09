@@ -10,17 +10,18 @@ import { recordRows, usePlanningRecords, useReviewText, type PlanningSolution } 
 
 const planes = ["compute", "management", "storage", "oob"] as const;
 
-export function PlanningNetworkCanvas({ plan, generation, solution, onOpen }: {
+export function PlanningNetworkCanvas({ plan, generation, solution, deviceGroups, onOpen }: {
   plan: string;
   generation: string;
   solution: PlanningSolution;
+  deviceGroups: NonNullable<PlanningSolution["effective_device_groups"]>;
   onOpen: (group: string, plane: string) => void;
 }) {
   const { w, name } = useReviewText();
   const [plane, setPlane] = useState("");
   const result = usePlanningRecords(plan, generation, solution.solution_key, "connection_group", plane ? { plane } : {});
   const rows = recordRows(result.data?.pages);
-  const groups = new Map((solution.effective_device_groups ?? []).map(group => [group.group_key, group]));
+  const groups = new Map(deviceGroups.map(group => [group.group_key, group]));
   // Earlier local API builds omit the endpoint group labels for reference lanes.
   // Read one member only for the affected visible groups and recover its exact allocated keys.
   const unnamed = solution.reference_connection_count ? rows.filter(row => !row.endpoint_a_group || !row.endpoint_b_group) : [];
@@ -80,22 +81,30 @@ export function PlanningNetworkCanvas({ plan, generation, solution, onOpen }: {
                   const b = edge.endpoint_b_group || deviceGroup(sample?.data?.device_key_b);
                   const labelA = a ? label(a) : sample?.data?.device_a || label(a);
                   const labelB = b ? label(b) : sample?.data?.device_b || label(b);
+                  const roles = [a,b].map(key => key ? groups.get(key)?.role : undefined);
+                  const segment = key !== "compute" ? "" : roles.includes("super_spine") ? "Spine → SuperSpine" : roles.includes("spine") ? "Leaf → Spine" : roles.includes("leaf") ? w("主机接入","Host access") : "";
+                  const sourceRole = a && groups.get(a)?.role;
+                  const targetRole = b && groups.get(b)?.role;
+                  const roleChoice = solution.compute_reference_choices?.flatMap(g => g.choices).find(choice =>
+                    choice.hgx_ncp_sizing && solution.effective_network_requirements?.some(req => req.compute_architecture_id === choice.architecture_id) &&
+                    [a,b].every(group => choice.device_groups?.some(device => device.group_key === group)));
+                  const rate = key === "compute" && roleChoice?.hgx_ncp_sizing?.lane_gbps;
                   return <button key={edge.record_key} type="button"
                     className="group grid w-full grid-cols-[minmax(0,1fr)_minmax(5rem,0.65fr)_minmax(0,1fr)] items-center gap-2 rounded-md py-1.5 text-left text-sm hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => onOpen(edge.group_key ?? edge.record_key, key === "other" ? "" : key)}>
                     <span className="min-w-0 rounded border bg-card px-2 py-1.5">
                       <span className="block truncate font-medium" title={labelA}>{labelA}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{a}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{a !== labelA ? a : sourceRole && name(sourceRole)}</span>
                     </span>
                     <span className="relative grid place-items-center px-1">
                       <span aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t border-primary/40" />
                       <span className="z-10 inline-flex items-center gap-1 rounded border bg-card px-1.5 text-xs tabular-nums">
-                        {edge.quantity?.toLocaleString()} <ArrowUpRight className="size-3 text-primary" aria-hidden="true" />
+                        {segment} {edge.quantity?.toLocaleString()}{rate ? ` × ${rate}G` : ""} <ArrowUpRight className="size-3 text-primary" aria-hidden="true" />
                       </span>
                     </span>
                     <span className="min-w-0 rounded border bg-card px-2 py-1.5">
                       <span className="block truncate font-medium" title={labelB}>{labelB}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{b}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{b !== labelB ? b : targetRole && name(targetRole)}</span>
                     </span>
                   </button>;
                 })}
@@ -108,9 +117,9 @@ export function PlanningNetworkCanvas({ plan, generation, solution, onOpen }: {
         </Button>}
       </div>
       <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-        <span>{w("施工端接", "Physical connections")} {solution.connection_count.toLocaleString()}</span>
+        <span>{w("已生成端接", "Planned connections")} {solution.connection_count.toLocaleString()}</span>
         {!!solution.reference_connection_count && <span className="text-warning">
-          {w("参考 Lane · 待核光路", "Reference lanes · optical paths pending")} {solution.reference_connection_count.toLocaleString()}
+          {w("计算网逻辑 Lane", "Compute fabric logical lanes")} {solution.reference_connection_count.toLocaleString()}
         </span>}
         <span>{w("线旁数字为记录数。点击查看双端。", "Labels count records. Select a link to inspect its endpoints.")}</span>
       </footer>

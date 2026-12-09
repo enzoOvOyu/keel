@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.82.0
+  version: 1.83.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -4455,6 +4455,15 @@ paths:
         in: query
         schema:
           type: string
+      - name: architecture_id
+        in: query
+        schema: {type: string}
+      - name: logical_plane
+        in: query
+        schema: {type: string}
+      - name: rail
+        in: query
+        schema: {type: string}
       - name: q
         in: query
         schema:
@@ -10243,6 +10252,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        physical_wiring_pending:
+          type: boolean
+          description: The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command.
         assembly_wiring:
           type: array
           description: Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.

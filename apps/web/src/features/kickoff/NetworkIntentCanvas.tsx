@@ -316,20 +316,30 @@ export function NetworkIntentCanvas({
       );
       if (hgxSizing) {
         const s = hgxSizing;
-        const tiers = [
-          ["hgx", "HGX B300 NVL8", w(`${s.nodes} 台 · ${s.su_count} SU`, `${s.nodes} servers · ${s.su_count} SU`)],
-          ...(s.access_shuffle ? [["access-shuffle", "Shuffle", w("接入分纤", "Access fibers")]] : []),
-          ["hgx-leaf", "Leaf", w(`${s.leaf_count} 台 · ${s.planes} 平面`, `${s.leaf_count} switches · ${s.planes} planes`)],
-          ...(s.uplink_shuffle ? [["uplink-shuffle", "Shuffle", w("上联分纤", "Uplink fibers")]] : []),
-          ["hgx-spine", "Spine", String(s.spine_count)],
-          ...(s.super_spine_count > 0 ? [["hgx-super-spine", "SuperSpine", String(s.super_spine_count)]] : []),
-        ];
-        tiers.forEach(([id, title, detail], index) => {
-          target(id, "compute", index * columnPitch, 34, title, detail);
-          if (index > 0) {
-            relation(tiers[index - 1][0], id, index <= (s.access_shuffle ? 2 : 1) ? "compute_access" : "compute_uplink", s.lane_gbps);
+        const middle = 34 + (s.planes-1)*38;
+        target("hgx", "compute", 0, middle, "HGX B300 NVL8", w(`${s.nodes} 台 · 8 Rail/台`, `${s.nodes} nodes · 8 rails/node`));
+        let column = 1;
+        if (s.access_shuffle) {
+          target("access-shuffle","compute",column++ * columnPitch,middle,"Shuffle",w("接入分纤","Access fiber shuffle"));
+          relation("hgx","access-shuffle","compute_access",s.lane_gbps);
+        }
+        for (let p = 1; p <= s.planes; p++) {
+          const y = 34 + (p-1)*76;
+          const id = (tier: string) => `hgx-${tier}${p === 1 ? "" : "-" + p}`;
+          target(id("leaf"),"compute",column*columnPitch,y,`Plane ${p} · Leaf × ${s.leaf_count/s.planes}`,`${s.rails_per_leaf} Rail / Leaf`);
+          relation(s.access_shuffle ? "access-shuffle" : "hgx",id("leaf"),"compute_access",s.lane_gbps);
+          let next = column+1;
+          if(s.uplink_shuffle) {
+            target(id("shuffle"),"compute",next++ *columnPitch,y,"Shuffle",w("上联分纤","Uplink fiber shuffle"));
+            relation(id("leaf"),id("shuffle"),"compute_uplink",s.lane_gbps);
           }
-        });
+          target(id("spine"),"compute",next++ *columnPitch,y,`Spine × ${s.spine_count/s.planes}`,`Plane ${p}`);
+          relation(id(s.uplink_shuffle ? "shuffle" : "leaf"),id("spine"),"compute_uplink",s.lane_gbps);
+          if(s.super_spine_count) {
+            target(id("core"),"compute",next*columnPitch,y,`SuperSpine × ${s.super_spine_count/s.planes}`,`Plane ${p}`);
+            relation(id("spine"),id("core"),"compute_core_uplink",s.lane_gbps);
+          }
+        }
       } else if (sizing) {
         const total = (count: number) => w(`${count} 台`, `${count} switches`);
         target(
@@ -478,7 +488,7 @@ export function NetworkIntentCanvas({
       }
     }
     const computeOffset =
-      gpu || leaves || spines || unassigned ? (dualPlane ? 86 : 0) : -120;
+      hgxSizing ? (hgxSizing.planes-1)*76 : gpu || leaves || spines || unassigned ? (dualPlane ? 86 : 0) : -120;
     const hasManagement = !projectFabric && (demand.access.length > 0 || managed > 0);
     if (hasManagement) {
       heading(

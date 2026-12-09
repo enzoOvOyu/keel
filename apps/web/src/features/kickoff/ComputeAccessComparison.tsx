@@ -1,3 +1,4 @@
+import { architecturePresentation } from "./architecture-presentation";
 import type { components } from "@keel/api-client/schema";
 import type { NetworkWords } from "./network-demand";
 import { computeReferenceName } from "./compute-reference";
@@ -16,8 +17,10 @@ export function solutionTitle(solution: Solution, w: NetworkWords) {
   const networks = solution.compute_networks ?? [];
   const titles = networks.map(n => {
     const requirement = solution.effective_network_requirements?.find(r => r.network_group === n.network_group && r.plane === "compute");
-    const reference = solution.compute_reference_choices?.find(group => group.network_group === n.network_group)
-      ?.choices.find(choice => choice.architecture_id === requirement?.compute_architecture_id)?.reference_sizing;
+    const choice = solution.compute_reference_choices?.find(group => group.network_group === n.network_group)
+      ?.choices.find(choice => choice.architecture_id === requirement?.compute_architecture_id);
+    if(choice?.hgx_ncp_sizing) return [n.network_group, "HGX B300 NVL8", architecturePresentation(choice,w).title].filter(Boolean).join(" · ");
+    const reference = choice?.reference_sizing;
     if (reference) return [networks.length > 1 && n.network_group, reference.implementation,
       w(`${reference.racks_per_su} 柜/SU`, `${reference.racks_per_su} racks/SU`),
       w(`每 Leaf ASIC ${reference.uplinks_per_leaf} 条上联 Lane`, `${reference.uplinks_per_leaf} uplink lanes per leaf ASIC`)]
@@ -52,22 +55,24 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
   solutions: Solution[]; selected: string; staged?: string | null;
   onChoose: (key: string) => void; w: NetworkWords;
 }) {
+  const selectable = solutions.length > 1;
+  const Row = selectable ? "label" : "div";
   return (
     <fieldset className="min-w-0 px-4 pb-3">
       <legend className="sr-only">{w("本期网络方案", "Project network designs")}</legend>
-      <div aria-hidden="true" className="py-3 text-sm font-medium">{w("本期候选", "Project designs")}</div>
+      <div aria-hidden="true" className="py-3 text-sm font-medium">{solutions.length === 1 ? w("已确认的计算架构","Confirmed compute architecture") : w("本期候选", "Project designs")}</div>
       <div className="divide-y rounded-md border">
         {solutions.map(s => (
-          <label key={s.solution_key} className={`flex cursor-pointer items-start gap-3 p-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring ${selected === s.solution_key ? "bg-primary/5" : "hover:bg-muted/40"}`}>
-            <input className="mt-0.5 size-4 shrink-0 accent-primary" type="radio" name="compute-wiring"
-              checked={selected === s.solution_key} onChange={() => onChoose(s.solution_key)} />
+          <Row key={s.solution_key} className={`flex items-start gap-3 p-3 ${selectable ? "cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring" : ""} ${selected === s.solution_key ? "bg-primary/5" : "hover:bg-muted/40"}`}>
+            {solutions.length > 1 && <input className="mt-0.5 size-4 shrink-0 accent-primary" type="radio" name="compute-wiring"
+              checked={selected === s.solution_key} onChange={() => onChoose(s.solution_key)} />}
             <span className="min-w-0 space-y-1 text-sm">
               <span className="block font-medium">{solutionTitle(s, w)} {staged === s.solution_key && <span className="text-primary">{w("已采用", "Adopted")}</span>}</span>
               {s.solution_key === (staged ?? solutions[0]?.solution_key) && !staged && solutions.length > 1 &&
                 <span className="block text-xs text-muted-foreground">{w("默认候选", "Default design")}</span>}
               <span className="block text-xs text-muted-foreground tabular-nums">
-                {w(`${s.device_count.toLocaleString()} 台设备 · ${s.rack_count.toLocaleString()} 柜 · ${s.cable_count.toLocaleString()} 根线缆`,
-                  `${s.device_count.toLocaleString()} devices · ${s.rack_count.toLocaleString()} racks · ${s.cable_count.toLocaleString()} cables`)}
+                {w(`${s.device_count.toLocaleString()} 台设备 · ${s.rack_count.toLocaleString()} 柜 · 已选型线缆 ${s.cable_count.toLocaleString()} 根`,
+                  `${s.device_count.toLocaleString()} devices · ${s.rack_count.toLocaleString()} racks · ${s.cable_count.toLocaleString()} selected cables`)}
               </span>
               {(s.compute_access_review ?? []).map(r => {
                 const impact = leafImpact(r, w);
@@ -87,7 +92,7 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
                   !!s.unselected_cables && w(`${s.unselected_cables} 条线缆待选型`, `${s.unselected_cables} cables to select`),
                 ].filter(Boolean).join(" · ")}</span>}
             </span>
-          </label>
+          </Row>
         ))}
       </div>
     </fieldset>

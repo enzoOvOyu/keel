@@ -1,3 +1,4 @@
+import { planningLineRate } from "./ComputeAccessComparison";
 import { useState } from "react";
 import type { components } from "@keel/api-client/schema";
 import type { NetworkWords } from "./network-demand";
@@ -135,8 +136,8 @@ export function ConvergedPortBudget({
                       `${p.switches} switches · ${p.access_ports} down (${p.downlink_bps / 1e9}G)`,
                     )
                   : w(
-                      `${p.switches} 台 · 下联 ${p.access_ports} · 上联 ${p.uplinks}（${p.uplink_bps / 1e9}G）`,
-                      `${p.switches} switches · ${p.access_ports} down · ${p.uplinks} up (${p.uplink_bps / 1e9}G)`,
+                      `${p.switches} 台 · 下联 ${p.access_ports} · 上联 ${p.uplinks}（${planningLineRate(p.uplink_bps / 1e9)}）`,
+                      `${p.switches} switches · ${p.access_ports} down · ${p.uplinks} up (${planningLineRate(p.uplink_bps / 1e9)})`,
                     )}
               </span>
             </li>

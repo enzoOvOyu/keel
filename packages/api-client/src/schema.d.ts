@@ -12011,6 +12011,8 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            /** @description The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command. */
+            physical_wiring_pending?: boolean;
             /** @description Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records. */
             assembly_wiring?: components["schemas"]["KickoffAssemblyWiringLine"][];
             /** @description Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification. */
@@ -26146,6 +26148,9 @@ export interface operations {
                 /** @description Generated device group for ordinary records; for connection members, the exact group_key returned by kind=connection_group, bound to this generation and solution. */
                 group?: string;
                 rack?: string;
+                architecture_id?: string;
+                logical_plane?: string;
+                rail?: string;
                 q?: string;
                 plane?: string;
             };

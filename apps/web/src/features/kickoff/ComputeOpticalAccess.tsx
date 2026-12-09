@@ -37,6 +37,7 @@ export function ComputeOpticalAccess({ choices, active, selectedId, recommendedI
           <span className="text-xs text-muted-foreground">{badge(id)}</span>
         </span>
         <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{view.detail}</span>
+        {choice.hgx_ncp_sizing && <span className="block text-xs leading-relaxed">{view.explanation}</span>}
       </button>
     );
   }

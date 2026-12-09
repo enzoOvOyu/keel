@@ -6725,12 +6725,15 @@ type KickoffPlanningSolution struct {
 	Issues                       []KickoffPlanningIssue           `json:"issues"`
 
 	// Objective Engineering metrics for the generated revision. Catalog coverage, orderable length and SKU count are reported separately.
-	Objective          []float32                       `json:"objective"`
-	PeakRackPowerRatio *float32                        `json:"peak_rack_power_ratio,omitempty"`
-	PowerEstimates     *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
-	ProcurementLengthM *float32                        `json:"procurement_length_m"`
-	RackCount          int                             `json:"rack_count"`
-	Racks              []KickoffPlanningMetric         `json:"racks"`
+	Objective          []float32 `json:"objective"`
+	PeakRackPowerRatio *float32  `json:"peak_rack_power_ratio,omitempty"`
+
+	// PhysicalWiringPending The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command.
+	PhysicalWiringPending *bool                           `json:"physical_wiring_pending,omitempty"`
+	PowerEstimates        *[]KickoffPlanningPowerEstimate `json:"power_estimates,omitempty"`
+	ProcurementLengthM    *float32                        `json:"procurement_length_m"`
+	RackCount             int                             `json:"rack_count"`
+	Racks                 []KickoffPlanningMetric         `json:"racks"`
 
 	// ReferenceConnectionCount Resolved design lanes that still need a qualified physical optical path. Excluded from connection_count.
 	ReferenceConnectionCount *int     `json:"reference_connection_count,omitempty"`
@@ -8339,11 +8342,14 @@ type KickoffPlanningRecordsParams struct {
 	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
 
 	// Group Generated device group for ordinary records; for connection members, the exact group_key returned by kind=connection_group, bound to this generation and solution.
-	Group      *string            `form:"group,omitempty" json:"group,omitempty"`
-	Rack       *string            `form:"rack,omitempty" json:"rack,omitempty"`
-	Q          *string            `form:"q,omitempty" json:"q,omitempty"`
-	Plane      *string            `form:"plane,omitempty" json:"plane,omitempty"`
-	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	Group          *string            `form:"group,omitempty" json:"group,omitempty"`
+	Rack           *string            `form:"rack,omitempty" json:"rack,omitempty"`
+	ArchitectureId *string            `form:"architecture_id,omitempty" json:"architecture_id,omitempty"`
+	LogicalPlane   *string            `form:"logical_plane,omitempty" json:"logical_plane,omitempty"`
+	Rail           *string            `form:"rail,omitempty" json:"rail,omitempty"`
+	Q              *string            `form:"q,omitempty" json:"q,omitempty"`
+	Plane          *string            `form:"plane,omitempty" json:"plane,omitempty"`
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
 }
 
 // KickoffSelectPlanningSolutionParams defines parameters for KickoffSelectPlanningSolution.
@@ -16609,6 +16615,42 @@ func NewKickoffPlanningRecordsRequest(server string, planId openapi_types.UUID, 
 		if params.Rack != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "rack", *params.Rack, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ArchitectureId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "architecture_id", *params.ArchitectureId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LogicalPlane != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "logical_plane", *params.LogicalPlane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Rail != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "rail", *params.Rail, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

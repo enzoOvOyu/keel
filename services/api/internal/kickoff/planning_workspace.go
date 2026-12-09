@@ -23,7 +23,28 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',g.solutions,'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN 'failed' ELSE g.staging_state END,'stage_error',coalesce(g.stage_error,CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN coalesce(sw.error_code,'PLANNING_STAGE_INTERRUPTED') END),'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
+const pendingWiringSQL = `COALESCE((solution->>'reference_connection_count')::int, 0) > 0
+   OR EXISTS (
+     SELECT 1 FROM jsonb_array_elements(solution->'compute_reference_choices') AS reference
+     WHERE NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(reference->'choices') AS option
+       WHERE option->>'feasible'='true'
+       AND (
+         NOT EXISTS (
+           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
+           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
+           AND req ? 'compute_architecture_id'
+         )
+         OR EXISTS (
+           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
+           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
+           AND req->>'compute_architecture_id'=option->>'architecture_id'
+         )
+       )
+     )
+   )`
+
+const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',COALESCE((SELECT jsonb_agg(solution || jsonb_build_object('physical_wiring_pending',(` + pendingWiringSQL + `)) ORDER BY ord) FROM jsonb_array_elements(g.solutions) WITH ORDINALITY AS entry(solution,ord)), '[]'::jsonb),'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN 'failed' ELSE g.staging_state END,'stage_error',coalesce(g.stage_error,CASE WHEN sw.status IN ('failed','cancelled') AND g.staging_state IS DISTINCT FROM 'succeeded' THEN coalesce(sw.error_code,'PLANNING_STAGE_INTERRUPTED') END),'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
 const planningRunFrom = ` FROM kickoff.planning_run g JOIN kickoff.job w ON w.job_id=g.worker_job_id LEFT JOIN kickoff.job sw ON sw.job_id=g.stage_job_id `
 
 func planningFailureMessage(err error) string {
@@ -316,7 +337,7 @@ func (s *Service) generationRecords(w http.ResponseWriter, r *http.Request) erro
 	if r.URL.Query().Get("kind") == "connection_group" || (r.URL.Query().Get("kind") == "connection" && r.URL.Query().Get("group") != "") {
 		return s.planningConnectionRecords(w, r, id)
 	}
-	return s.page(w, r, `SELECT record,record_key FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND($3='' OR kind=$3) AND($4='' OR group_key=$4) AND($5='' OR record->>'rack_key'=$5 OR (kind='resource' AND record->>'label'=$5)) AND($6='' OR record->>'plane'=$6) AND($7='' OR concat_ws(' ',record->>'label',record->>'model_label',record->>'endpoint_a',record->>'endpoint_b') ILIKE '%'||$7||'%') AND record_key>$8 ORDER BY record_key LIMIT $9`, id, r.URL.Query().Get("solution"), r.URL.Query().Get("kind"), r.URL.Query().Get("group"), r.URL.Query().Get("rack"), r.URL.Query().Get("plane"), r.URL.Query().Get("q"))
+	return s.page(w, r, `SELECT record,record_key FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND($3='' OR kind=$3) AND($4='' OR group_key=$4) AND($5='' OR record->>'rack_key'=$5 OR (kind='resource' AND record->>'label'=$5)) AND($6='' OR record->>'plane'=$6) AND($7='' OR concat_ws(' ',record->>'label',record->>'model_label',record->>'endpoint_a',record->>'endpoint_b') ILIKE '%'||$7||'%') AND ($8='' OR COALESCE(record#>>'{reference_circuit,logical_plane}',record#>>'{item,attributes,engineering,network.planning_plane}')=$8) AND ($9='' OR COALESCE(record#>>'{reference_circuit,rail}',record#>>'{item,attributes,engineering,network.planning_rail}')=$9) AND ($10='' OR record#>>'{reference_circuit,architecture_id}'=$10) AND record_key>$11 ORDER BY record_key LIMIT $12`, id, r.URL.Query().Get("solution"), r.URL.Query().Get("kind"), r.URL.Query().Get("group"), r.URL.Query().Get("rack"), r.URL.Query().Get("plane"), r.URL.Query().Get("q"), r.URL.Query().Get("logical_plane"), r.URL.Query().Get("rail"), r.URL.Query().Get("architecture_id"))
 }
 func (s *Service) generatePlanning(w http.ResponseWriter, r *http.Request) error {
 	id, project, e := s.interactivePlanAccess(r, "kickoff.import.create")
@@ -1119,26 +1140,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
  CROSS JOIN LATERAL jsonb_array_elements(g.solutions) AS solution
  WHERE g.generation_id=$1 AND solution->>'solution_key'=$2
  AND (
-   COALESCE((solution->>'reference_connection_count')::int, 0) > 0
-   OR EXISTS (
-     SELECT 1 FROM jsonb_array_elements(solution->'compute_reference_choices') AS reference
-     WHERE NOT EXISTS (
-       SELECT 1 FROM jsonb_array_elements(reference->'choices') AS option
-       WHERE option->>'feasible'='true'
-       AND (
-         NOT EXISTS (
-           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
-           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
-           AND req ? 'compute_architecture_id'
-         )
-         OR EXISTS (
-           SELECT 1 FROM jsonb_array_elements(solution->'effective_network_requirements') AS req
-           WHERE req->>'plane'='compute' AND req->>'network_group'=reference->>'network_group'
-           AND req->>'compute_architecture_id'=option->>'architecture_id'
-         )
-       )
-     )
-   )
+   `+pendingWiringSQL+`
  )
 )`, generation, in.SolutionKey).Scan(&missingReferenceWiring); e != nil {
 			return generation, nil, e
