@@ -238,7 +238,7 @@ func compile(pdf, project, actor, out, model, index, table string) error {
 		}
 		if !slices.ContainsFunc(root.SourceEvidence, func(e cmclient.CmdbModelSourceEvidence) bool {
 			original, _, _ := strings.Cut(e.SourceUrl, "#")
-			return e.ReviewState == "approved" && e.ApplicableVariantId == root.VariantId && original == url
+			return e.ReviewState == "approved" && e.ApplicableVariantId == root.VariantId && (original == url || e.SourceUrl == url)
 		}) {
 			return fmt.Errorf("model revision %s has no approved evidence from %s", modelID, url)
 		}
@@ -262,6 +262,11 @@ func compile(pdf, project, actor, out, model, index, table string) error {
 			}
 			fmt.Fprintf(&md, "\n## Keel architecture program %s\n%s\n", modelID, data)
 			return nil
+		}
+		if program := skill.ReviewedNodeProgram(root, sum); program != nil {
+			if err = writeClause(skill.DocumentClause{NodeFabric: program}); err != nil {
+				return err
+			}
 		}
 		for _, page := range result {
 			for _, r := range page.Rules {

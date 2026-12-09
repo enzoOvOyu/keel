@@ -356,12 +356,28 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 		}
 	}
 
+	// A matrix-bound node fabric has no independent generic wiring prescription.
+	checked := map[string]bool{}
+	requirements := networkRequirements(in.SiteConstraints)
+	for _, g := range in.DeviceGroups {
+		key := value(g.NetworkGroup)
+		if checked[key] || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+			continue
+		}
+		checked[key] = true
+		hosts, nodes := architectureHosts(in, key)
+		if len(hosts) > 0 {
+			if _, ok := hgxNcpMatch(matrixReferenceMatches(in, key, nodes, hosts, models)); ok && requirements[networkRequirementKey{key, "compute"}].ConfirmedDesign == nil {
+				return fmt.Errorf("%s：请在网络连接要求中确认本期 NCP 接线方案", key)
+			}
+		}
+	}
 	for _, req := range value(value(in.SiteConstraints).NetworkRequirements) {
 		if req.ComputeArchitectureId == nil {
 			continue
 		}
 		expected := architectureID(req.NetworkGroup, value(req.ComputeReference), string(value(req.ComputePattern)), string(value(req.ComputeTechnology)), string(value(req.AccessWiring)))
-		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference {
+		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference || value(req.ComputeReference) == hgxNcpReference {
 			options := byGroup[req.NetworkGroup]
 			if options == nil {
 				options = architectureOptions(in, req.NetworkGroup, models, false)

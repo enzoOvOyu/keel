@@ -27,6 +27,11 @@ func networkDesignInput(d c.KickoffComputeArchitectureChoice) map[string]any {
 		}
 		item["device_groups"] = groups
 	}
+	if d.HgxNcpSizing != nil {
+		item["node_fabric"] = d.HgxNcpSizing
+		item["physical_wiring_qualified"] = false
+		item["eligible_for_architecture_selection"] = d.Feasible
+	}
 	if d.ReferenceSizing != nil {
 		sizing := *d.ReferenceSizing
 		// All candidate lanes remain in the solver. Share the per-tray mapping only

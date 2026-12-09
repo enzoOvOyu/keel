@@ -14,7 +14,44 @@ import (
 
 // A program binds a reviewed reference to one exact BOM revision. Individual
 // clauses occupy independent knowledge chunks, so long tables cannot split JSON.
+type NodeFabricRule struct {
+	PublishedNodes    []int `json:"published_nodes"`
+	Page              int   `json:"page"`
+	Table             int   `json:"table"`
+	NodesPerSU        int   `json:"nodes_per_su"`
+	Tiers             int   `json:"tiers"`
+	Planes            int   `json:"planes"`
+	RailsPerLeaf      int   `json:"rails_per_leaf"`
+	LaneGbps          int   `json:"lane_gbps"`
+	MaximumNodes      int   `json:"maximum_nodes"`
+	UplinkShuffleFrom int   `json:"uplink_shuffle_from"`
+}
+type NodeFabricProgram struct {
+	Revision string           `json:"revision"`
+	Rules    []NodeFabricRule `json:"rules"`
+}
+
+func ReviewedNodeProgram(m cm.CmdbModelRevision, checksum string) *NodeFabricProgram {
+	for _, row := range hardwareReferences {
+		if row.Document != nil && row.Document.SHA256 == checksum && slices.Contains(row.ModelIDs, m.ModelId) && slices.Contains(row.VariantIDs, m.VariantId) {
+			return row.NodeFabric
+		}
+	}
+	return nil
+}
+
+// Runtime only consumes clauses loaded from the project's pinned knowledge pack.
+func NodeProgram(m cm.CmdbModelRevision) *NodeFabricProgram {
+	if m.Specification.Extensions != nil {
+		if p, ok := (*m.Specification.Extensions)["kickoff_node_program"].(*NodeFabricProgram); ok {
+			return p
+		}
+	}
+	return nil
+}
+
 type DocumentProgram struct {
+	NodeFabric  *NodeFabricProgram
 	Fabric      *BoundFabricProgram
 	SwitchLanes map[string][]c.KickoffReferenceTrayLane
 	Facts       []PageFact
@@ -124,6 +161,7 @@ type PageFact struct {
 	DocumentRule
 }
 type DocumentClause struct {
+	NodeFabric     *NodeFabricProgram          `json:"node_fabric,omitempty"`
 	Fabric         *ConvergedRule              `json:"converged_fabric,omitempty"`
 	Implementation string                      `json:"implementation,omitempty"`
 	Lane           *c.KickoffReferenceTrayLane `json:"lane,omitempty"`

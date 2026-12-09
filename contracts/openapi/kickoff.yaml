@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.81.0
+  version: 1.82.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8648,6 +8648,9 @@ components:
       required: [document_id, page, nodes, nodes_per_su, su_count, tiers, planes, rails_per_leaf, lane_gbps, leaf_count, spine_count, super_spine_count, access_shuffle, uplink_shuffle]
       properties:
         document_id: {type: string}
+        document_revision: {type: string}
+        source_table: {type: integer}
+        published_scale_point: {type: boolean}
         page: {type: integer, minimum: 1}
         nodes: {type: integer, minimum: 1}
         nodes_per_su: {type: integer, minimum: 1}
@@ -10509,6 +10512,14 @@ components:
       additionalProperties: false
       required: [device_a, device_b, device_key_a, device_key_b, port_path_a, port_path_b, logical_plane, rail]
       properties:
+        architecture_id: {type: string}
+        design_digest: {type: string}
+        model_revision_a: {type: string, format: uuid}
+        model_revision_b: {type: string, format: uuid}
+        gpu_index: {type: integer, minimum: 1}
+        nic_index: {type: integer, minimum: 1}
+        rail_su_group: {type: integer, minimum: 1}
+        optical_path: {type: string, enum: [direct, shuffle]}
         device_a: {type: string}
         device_b: {type: string}
         device_key_a: {type: string}

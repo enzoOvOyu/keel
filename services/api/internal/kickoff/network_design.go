@@ -82,6 +82,19 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 		}
 		return 1
 	})
+	// NVIS138 v2 p.13 recommends grouped quad-plane; dual-plane and rail
+	// isolation remain supported alternatives. AI supplies the project rationale.
+	if len(display) > 0 && display[0].HgxNcpSizing != nil {
+		i := slices.IndexFunc(display, func(c c.KickoffComputeArchitectureChoice) bool {
+			s := c.HgxNcpSizing
+			return s != nil && s.Planes == 4 && s.RailsPerLeaf == 2 && deref(c.Feasible)
+		})
+		if i > 0 {
+			preferred := display[i]
+			copy(display[1:i+1], display[:i])
+			display[0] = preferred
+		}
+	}
 	// Keep the recommended reference and qualification level. Within it, the preferred optics may change the implementation.
 	if len(display) > 1 && planning.PreferSeparateOptics(input) && display[0].ReferenceSizing != nil {
 		first := display[0]

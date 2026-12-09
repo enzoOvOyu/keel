@@ -44,6 +44,11 @@ func (p *scheduledPlane) connected() bool {
 
 func scheduledComputeGroups(in c.KickoffInteractiveInput) map[string]bool {
 	groups := map[string]bool{}
+	for _, r := range value(value(in.SiteConstraints).NetworkRequirements) {
+		if r.ConfirmedDesign != nil && value(r.ComputeReference) == hgxNcpReference {
+			groups[r.NetworkGroup] = true
+		}
+	}
 	if in.SiteConstraints == nil || len(value(in.SiteConstraints.OpticalShuffleRoutes)) == 0 {
 		return groups
 	}

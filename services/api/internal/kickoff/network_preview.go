@@ -151,7 +151,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		if pack != nil {
 			for i := range deref(links[0].ComputeArchitectures) {
 				choice := &(*links[0].ComputeArchitectures)[i]
-				if choice.HgxNcpSizing != nil {
+				if choice.HgxNcpSizing != nil && (!planning.SelectableArchitecture(*choice) || !slices.ContainsFunc(deref(choice.Evidence), func(e c.KickoffArchitectureEvidence) bool {
+					return e.OriginalChunkId != nil && deref(e.Page) == fmt.Sprint(choice.HgxNcpSizing.Page)
+				})) {
 					continue
 				}
 				receipt := c.KickoffConfirmedNetworkDesign{ArchitectureId: deref(choice.ArchitectureId), KnowledgePackRevisionId: *pack, Evidence: choice.Evidence, ProjectFabric: links[0].ProjectFabric}

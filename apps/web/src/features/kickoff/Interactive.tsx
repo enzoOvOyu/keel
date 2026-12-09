@@ -368,8 +368,8 @@ function InteractiveProject() {
     generate.mutate({ planId, version, proposalRevision, mode: hasProposal ? "existing" : "ai" });
   };
   const save = useMutation({
-    mutationFn: async () => {
-      const submittedInput = input;
+    mutationFn: async (selection?: { input: PlanningInput }) => {
+      const submittedInput = selection?.input ?? input;
       if (id) {
         return unwrap(
           await api.PUT("/kickoff/interactive/plans/{planId}", {
@@ -390,9 +390,10 @@ function InteractiveProject() {
         }),
       );
     },
-    onSuccess: (data) => {
+    onSuccess: (data, selection) => {
       savedPlanToOpen.current = data.plan_id;
-      openGeneration(data.plan_id, data.input_version ?? 1, data.proposal_revision ?? 0, !!data.proposal);
+      if (selection) action({ plan: data.plan_id, step: "input" });
+      else openGeneration(data.plan_id, data.input_version ?? 1, data.proposal_revision ?? 0, !!data.proposal);
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
@@ -778,9 +779,10 @@ function InteractiveProject() {
             }}
             demandCheck={demandCheck}
             onChange={setDraft}
+            onConfirmDesign={(next) => save.mutate({ input: next })}
             roomLayoutPending={roomLayoutPending}
             setRoomLayoutPending={setRoomLayoutPending}
-            disabled={!canWrite || busy(run.data)}
+            disabled={!canWrite || busy(run.data) || save.isPending}
           />
           <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-5">
             {roomLayoutPending && (

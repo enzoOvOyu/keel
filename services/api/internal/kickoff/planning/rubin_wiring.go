@@ -124,7 +124,7 @@ func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoi
 					index = alternate
 				}
 				choice := group.Choices[index]
-				design.Spares = append(design.Spares, rubinSwitchSpares(source.Input, group.NetworkGroup, choice)...)
+				design.Spares = append(design.Spares, NodeFabricSpares(source.Input, group.NetworkGroup, choice)...)
 				design.Input = setRubinDesignGroup(design.Input, group.NetworkGroup, choice)
 				design.Rubin[group.NetworkGroup] = *choice.ReferenceSizing
 				design.Key += "-" + value(choice.ArchitectureId)
@@ -141,7 +141,7 @@ func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoi
 	return designs
 }
 
-func rubinSwitchSpares(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice) []c.KickoffPlanningIssue {
+func NodeFabricSpares(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice) []c.KickoffPlanningIssue {
 	used := map[uuid.UUID]int{}
 	for _, d := range value(choice.DeviceGroups) {
 		if computeSwitchGroup(d) {
@@ -159,8 +159,11 @@ func rubinSwitchSpares(in c.KickoffInteractiveInput, group string, choice c.Kick
 		if excess := d.Quantity - active; excess > 0 {
 			finding := issue("network", "COMPUTE_SWITCH_SPARES", d.GroupKey,
 				"本候选未使用的计算交换机 / Compute switches unused by this candidate", excess)
-			finding.Severity = "info"
-			finding.Severity = "error"
+			if choice.HgxNcpSizing != nil {
+				finding.Severity = "info"
+			} else {
+				finding.Severity = "error"
+			}
 			finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: d.NetworkGroup, ModelRevisionId: d.ModelRevisionId,
 				Required: &active, Available: &d.Quantity}
 			spare = append(spare, finding)
@@ -508,7 +511,12 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 				continue
 			}
 			kind := "tray"
-			if devices[ep.device].kind != "compute_tray" {
+			if link.nodeFabric {
+				kind = "hgx-host"
+				if devices[ep.device].kind == "switch" {
+					kind = "hgx-switch"
+				}
+			} else if devices[ep.device].kind != "compute_tray" {
 				// SN6600-LD supports this RHS twin DR4 module. Integrated CPO has no switch module.
 				if str(Ext(devices[ep.device].model), "manufacturer_part_number") != "920-9N62F-00LI-GC1" {
 					continue
@@ -523,7 +531,10 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 		}
 		if link.refDirectSpan {
 			kind := "uplink"
-			if devices[link.a].kind == "compute_tray" {
+			if link.nodeFabric && networkRole(devices[link.b].role) == "super_spine" {
+				kind = "core"
+			}
+			if devices[link.a].kind == "compute_tray" || link.nodeFabric && devices[link.a].kind == "server" {
 				kind = "access"
 			}
 			connector := func(path string) string {
@@ -555,9 +566,15 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 		if key.kind == "switch" {
 			msg = "交换机 OSFP / Occupied switch cages"
 		}
+		label, selected := rubinTrayOpticOPN, optic
+		if strings.HasPrefix(key.kind, "hgx-") {
+			label = "800G OSFP · 2 × 400G DR4"
+			selected = nil
+			msg = "按已用模块笼口去重；具体料号随服务器或交换机配置匹配"
+		}
 		rows = append(rows, c.KickoffPlanningRecord{
-			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-optics:" + key.group, Label: rubinTrayOpticOPN,
-			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(cages[key])), ModelRevisionId: optic,
+			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-optics:" + key.group, Label: label,
+			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(cages[key])), ModelRevisionId: selected,
 			ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")),
 			QuantityBasis:   ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement),
 			Status:          "reference_requirement", Message: ptr(msg),
@@ -565,8 +582,11 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 	}
 	for _, key := range slices.SortedFunc(maps.Keys(spans), sortKeys) {
 		label := "Leaf–Spine"
+		if key.kind == "core" {
+			label = "Spine–SuperSpine"
+		}
 		if key.kind == "access" {
-			label = "托盘–Leaf"
+			label = "计算节点–Leaf"
 		}
 		label += " · " + key.connectorA + " ↔ " + key.connectorB
 		rows = append(rows, c.KickoffPlanningRecord{

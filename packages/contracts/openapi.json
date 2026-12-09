@@ -58895,6 +58895,15 @@
           "document_id": {
             "type": "string"
           },
+          "document_revision": {
+            "type": "string"
+          },
+          "source_table": {
+            "type": "integer"
+          },
+          "published_scale_point": {
+            "type": "boolean"
+          },
           "page": {
             "type": "integer",
             "minimum": 1
@@ -61010,6 +61019,39 @@
           "rail"
         ],
         "properties": {
+          "architecture_id": {
+            "type": "string"
+          },
+          "design_digest": {
+            "type": "string"
+          },
+          "model_revision_a": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_revision_b": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gpu_index": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nic_index": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rail_su_group": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "optical_path": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "shuffle"
+            ]
+          },
           "device_a": {
             "type": "string"
           },

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-09.9"
+const Version = "planning-2026-12-09.10"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -114,6 +114,9 @@ type rack struct {
 	sharedPower              []*sitePowerBudget
 }
 type pair struct {
+	nodeFabric                                 bool
+	shuffle                                    bool
+	railGroup                                  int
 	a, b, pa, pb, plane, technology, group     string
 	planningPlane, planningUnit, rail, purpose string
 	accessGroup, service                       string
@@ -467,7 +470,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	}
 	return ComputeConfirmed(in, proposal, models, cables, kinds, progress, refs, nil)
 }
-func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error, reference map[string]c.KickoffComputeReferenceSizing, fabrics map[string]*ConfirmedFabric) (Result, error) {
+func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error, reference map[string]c.KickoffComputeReferenceSizing, fabrics map[string]*ConfirmedFabric, nodePlans ...map[string]c.KickoffHgxNcpSizing) (Result, error) {
 	start := time.Now()
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
@@ -490,6 +493,11 @@ func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineerin
 	schedule, err := scheduleOpticalCompute(ds, in.SiteConstraints)
 	if err != nil {
 		return out, err
+	}
+	for _, plans := range nodePlans {
+		if err := compileNodeFabrics(ds, plans, &schedule); err != nil {
+			return out, err
+		}
 	}
 	if len(reference) > 0 {
 		baseIssues = append(baseIssues, compileRubinWiring(ds, reference, &schedule)...)
@@ -1136,6 +1144,28 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			record.ReferenceCircuit = &c.KickoffReferenceCircuit{
 				DeviceA: e.a, DeviceB: e.b, DeviceKeyA: e.a, DeviceKeyB: e.b, PortPathA: e.ap.TemplatePath, PortPathB: e.bp.TemplatePath,
 				LogicalPlane: e.planningPlane, Rail: e.rail, ScalableUnit: ptr(e.planningUnit),
+			}
+			if e.nodeFabric {
+				ref := record.ReferenceCircuit
+				req := requirements[networkRequirementKey{e.group, "compute"}]
+				ref.ArchitectureId = req.ComputeArchitectureId
+				if req.ConfirmedDesign != nil {
+					ref.DesignDigest = &req.ConfirmedDesign.DesignDigest
+				}
+				ref.ModelRevisionA = &a.model.ModelRevisionId
+				ref.ModelRevisionB = &b.model.ModelRevisionId
+				path := c.KickoffReferenceCircuitOpticalPath("direct")
+				if e.shuffle {
+					path = "shuffle"
+				}
+				ref.OpticalPath = &path
+				if rail, err := strconv.Atoi(e.rail); err == nil {
+					ref.GpuIndex = &rail
+					ref.NicIndex = &rail
+				}
+				if e.railGroup > 0 {
+					ref.RailSuGroup = &e.railGroup
+				}
 			}
 			if e.refSocketA != "" && e.refSocketB != "" {
 				record.ReferenceCircuit.ConnectorPathA = &e.refSocketA

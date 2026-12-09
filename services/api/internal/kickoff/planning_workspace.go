@@ -613,6 +613,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if err := planning.ValidateArchitectureSelections(input, models, referenceChoices...); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 	}
+	nodePlans := map[string]c.KickoffHgxNcpSizing{}
 	pinned := map[string]bool{}
 	fabrics := map[string]*planning.ConfirmedFabric{}
 	for _, req := range deref(deref(input.SiteConstraints).NetworkRequirements) {
@@ -645,6 +646,10 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 				return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 			}
 			fabrics[req.NetworkGroup] = compiled
+		}
+		if choice.HgxNcpSizing != nil {
+			nodePlans[req.NetworkGroup] = *choice.HgxNcpSizing
+			referenceChoices = append(referenceChoices, c.KickoffPlanningReferenceChoices{NetworkGroup: req.NetworkGroup, Choices: []c.KickoffComputeArchitectureChoice{choice}})
 		}
 		pinned[req.NetworkGroup] = true
 		for i := range referenceChoices {
@@ -764,6 +769,14 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
 		sized, stockIssues := planning.SizeConfirmedFabrics(sized, fabrics)
 		issues = append(issues, stockIssues...)
+		for _, group := range referenceChoices {
+			for _, choice := range group.Choices {
+				if choice.HgxNcpSizing != nil && choice.Confirmation != nil {
+					issues = append(issues, planning.NodeFabricSpares(design, group.NetworkGroup, choice)...)
+					sized = planning.ApplyNodeFabricGroups(sized, group.NetworkGroup, choice)
+				}
+			}
+		}
 		sized = planning.ApplyRubinDesignModes(sized, models, d)
 		for _, group := range referenceChoices {
 			var chosen *c.KickoffComputeArchitectureChoice
@@ -897,7 +910,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		result = planning.Result{Records: map[string][]c.KickoffPlanningRecord{}, SpineRequired: map[string]map[string]bool{}, Metrics: map[string]float32{}}
 		for _, d := range designs {
 			design := prepared[d.Key]
-			computed, err := planning.ComputeConfirmed(design.input, design.proposal, models, cables, modelTypes, stage, d.Rubin, fabrics)
+			computed, err := planning.ComputeConfirmed(design.input, design.proposal, models, cables, modelTypes, stage, d.Rubin, fabrics, nodePlans)
 			if err != nil {
 				return err
 			}

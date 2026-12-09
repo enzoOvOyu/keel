@@ -171,6 +171,7 @@ export function PlanningInputs({
   platformModels,
   effectiveSolution,
   demandCheck,
+  onConfirmDesign,
   onReviewFocus,
   onChange,
   roomLayoutPending,
@@ -188,6 +189,7 @@ export function PlanningInputs({
     Error,
     PlanningInput
   >;
+  onConfirmDesign: (value: PlanningInput) => void;
   onReviewFocus: (target: PlanningInputTarget) => void;
   onChange: (v: PlanningInput) => void;
   roomLayoutPending: boolean;
@@ -1854,6 +1856,7 @@ export function PlanningInputs({
           focus={focus}
           disabled={disabled}
           change={change}
+          onConfirmDesign={onConfirmDesign}
         />
         <Sheet
           open={!!edit}

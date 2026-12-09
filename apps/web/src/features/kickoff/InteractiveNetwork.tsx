@@ -194,6 +194,7 @@ export function NetworkPlanningInputs({
   effectiveSolution,
   review,
   opticProfiles,
+  onConfirmDesign,
   change,
   focus,
   disabled,
@@ -202,6 +203,7 @@ export function NetworkPlanningInputs({
   references?: components["schemas"]["KickoffEngineeringReference"][];
   effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   review?: components["schemas"]["KickoffDeviceDemandCheck"];
+  onConfirmDesign: (value: InputModel) => void;
   opticProfiles?: components["schemas"]["KickoffDeviceDemandCheck"]["optic_profiles"];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
@@ -419,7 +421,8 @@ export function NetworkPlanningInputs({
   const confirmArchitecture = () => {
     if (!canApply || !activeChoice) return;
     const chosen = activeChoice;
-    update("compute", {
+    onConfirmDesign(setRequirement(value, {
+      ...req("compute"),
       compute_architecture_id: chosen.architecture_id,
       confirmed_design: chosen.confirmation,
       compute_reference: chosen.reference.reference_id,
@@ -427,7 +430,7 @@ export function NetworkPlanningInputs({
       compute_technology: chosen.technology,
       access_wiring: chosen.access_wiring,
       compact_reference_su: undefined,
-    });
+    }));
     setPendingSelections((previous) => {
       const remaining = { ...previous };
       delete remaining[activeGroup];
@@ -468,9 +471,9 @@ export function NetworkPlanningInputs({
             {w(finding.message.split(" / ")[0], finding.message.split(" / ").at(-1) ?? finding.message)}
           </p>
         )}
-        {activeChoice?.hgx_ncp_sizing && !activeChoice.confirmation && (
+        {activeChoice?.hgx_ncp_sizing && activeChoice.feasible && !activeChoice.confirmation && (
           <p className="text-xs text-muted-foreground">
-            {w("当前为网络推荐。端接与光路编译完成后可确认用于规划生成。", "Network recommendation available. Plan confirmation requires compiled circuits and optical paths.")}
+            {w("当前知识包缺少此接法对应的原文页，暂不能选用。", "This wiring design has no verified source page in the active knowledge pack.")}
           </p>
         )}
         {canApply && (

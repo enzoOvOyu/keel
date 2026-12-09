@@ -13,10 +13,11 @@
   {"id":"hgx-h100-h200-b200","family":"hgx_nvl8","track":"enterprise"},
   {
     "platform":"b300","id":"hgx-b300-ncp-spectrum","family":"hgx_nvl8","track":"ncp",
+    "node_fabric":{"revision":"NVIS138-NCPRA-B300 v2","rules":[{"page":15,"table":3,"nodes_per_su":64,"tiers":2,"planes":4,"rails_per_leaf":2,"lane_gbps":200,"maximum_nodes":4096,"uplink_shuffle_from":2048,"published_nodes":[128,256,512,1024,2048,4096]},{"page":14,"table":2,"nodes_per_su":32,"tiers":2,"planes":2,"rails_per_leaf":2,"lane_gbps":400,"maximum_nodes":1024,"uplink_shuffle_from":0,"published_nodes":[128,256,512,1024]},{"page":52,"table":12,"nodes_per_su":64,"tiers":2,"planes":2,"rails_per_leaf":1,"lane_gbps":400,"maximum_nodes":1024,"uplink_shuffle_from":0,"published_nodes":[128,256,512,1024]},{"page":53,"table":13,"nodes_per_su":128,"tiers":2,"planes":4,"rails_per_leaf":1,"lane_gbps":200,"maximum_nodes":4096,"uplink_shuffle_from":2048,"published_nodes":[128,256,512,1024,2048,4096]},{"page":17,"table":4,"nodes_per_su":64,"tiers":3,"planes":4,"rails_per_leaf":2,"lane_gbps":200,"maximum_nodes":16384,"uplink_shuffle_from":0,"published_nodes":[8192,16384]},{"page":53,"table":4,"nodes_per_su":128,"tiers":3,"planes":4,"rails_per_leaf":1,"lane_gbps":200,"maximum_nodes":8192,"uplink_shuffle_from":0,"published_nodes":[8192]}]},
     "form_factor":"server","technology":"roce","pattern":"roce-rail-leaf-spine","maximum_units":16384,
     "model_ids":["314de043-1fc8-4e8d-b375-2da513cc7d8c"],"variant_ids":["1ca69122-7d79-4c17-97ce-a6d678282e26"],
     "sources":["https://partners.nvidia.com/#NVIS138-NCPRA-B300"],
-    "converged_fabric":{"upper_model_ids":["539c94cc-356b-5a09-958c-0b7ad1ca719f","a0763012-020e-4787-b5e4-9807868f30f2"],"page":18,"nodes_per_unit":64,"partitions":["compute_inband","hps","control"],"bands":[{"min_units":1,"max_units":16,"tiers":2,"shared":"spine","groups":1},{"min_units":17,"max_units":64,"tiers":3,"shared":"core","groups":4}]},
+    "converged_fabric":{"upper_model_ids":["539c94cc-356b-5a09-958c-0b7ad1ca719f","a0763012-020e-4787-b5e4-9807868f30f2"],"page":18,"nodes_per_unit":64,"partitions":["compute_inband","hps","control"],"bands":[{"min_units":1,"max_units":16,"tiers":2,"shared":"spine","groups":1},{"min_units":17,"max_units":128,"tiers":3,"shared":"core","groups":4}]},
     "document_evidence":{
       "url":"https://partners.nvidia.com/#NVIS138-NCPRA-B300",
       "sizing_pages":[13,14,15],
@@ -28,8 +29,11 @@
         {"page":16,"section":"NCP quad-plane uplinks","anchor":"16,384 GPUs","synopsis":"At 16,384 GPUs and above the two-tier quad-plane reference calls for uplink shuffle. The three-tier quad-plane design uses access shuffle."},
         {"page":17,"section":"NCP three-tier quad-plane","anchor":"SuperSpine","synopsis":"A 4K Rail SU Group contains eight 64-node SUs. The shared third tier connects the spine-leaf groups in the same plane."},
         {"page":18,"section":"NCP converged network","anchor":"Converged Network","synopsis":"Compute in-band, HPS, and control or data lake share an upper tier. OOB is a distinct network."},
+        {"page":27,"section":"Independent OOB management","anchor":"BMC ports of the BlueField-3","synopsis":"Host and DPU have independent management controllers; switch, storage and control management connect to the OOB fabric."},
+        {"page":29,"section":"Per-row OOB connectivity","anchor":"Per-Row OOB Connectivity","synopsis":"A reference row of 64 nodes has 128 one-gigabit host and DPU management links. SN2201 access and SN5610 aggregation are separate roles."},
         {"page":31,"section":"NCP shuffle paths","anchor":"Shuffling Layer","synopsis":"Two MPOs from a host OSFP feed two plane pairs in quad-plane wiring. Different shuffle implementations map to the same logical rail."},
         {"page":51,"section":"NCP rail-isolated dual-plane","anchor":"Alternative Compute Network","synopsis":"The alternative dual-plane design uses one rail per leaf and 64 nodes per SU."},
+        {"page":52,"section":"NCP alternative SU counts","anchor":"Table 12","synopsis":"Table 12 gives component counts for rail-isolated dual-plane with 64 nodes per SU."},
         {"page":53,"section":"NCP rail-isolated quad-plane","anchor":"Three-Tier designs","synopsis":"The alternative rail-isolated quad-plane design uses 128 nodes per SU. The illustrated three-tier alternative is supported up to 8,192 nodes."}
       ]
     },

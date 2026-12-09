@@ -25,13 +25,17 @@ func NetworkDesignDigest(choice c.KickoffComputeArchitectureChoice, fabric *c.Ki
 	}
 	payload := struct {
 		Architecture string
+		NodeFabric   *c.KickoffHgxNcpSizing `json:",omitempty"`
 		Sizing       *c.KickoffComputeReferenceSizing
 		Layout       *c.KickoffComputeReferenceLayout
 		Groups       []string
 		Fabric       *c.KickoffProjectFabric
-	}{Architecture: value(choice.ArchitectureId), Sizing: choice.ReferenceSizing, Layout: choice.ReferenceLayout, Fabric: fabric}
+	}{NodeFabric: choice.HgxNcpSizing, Architecture: value(choice.ArchitectureId), Sizing: choice.ReferenceSizing, Layout: choice.ReferenceLayout, Fabric: fabric}
 	for _, g := range value(choice.DeviceGroups) {
 		entry, _ := json.Marshal([]any{g.GroupKey, g.AssetType, g.Purpose, g.Role, g.Quantity, g.ModelRevisionId})
+		if choice.HgxNcpSizing != nil {
+			entry, _ = json.Marshal(g)
+		}
 		payload.Groups = append(payload.Groups, string(entry))
 	}
 	slices.Sort(payload.Groups)

@@ -2692,6 +2692,24 @@ func (e KickoffRAGFlowEmbeddingStatus) Valid() bool {
 	}
 }
 
+// Defines values for KickoffReferenceCircuitOpticalPath.
+const (
+	Direct  KickoffReferenceCircuitOpticalPath = "direct"
+	Shuffle KickoffReferenceCircuitOpticalPath = "shuffle"
+)
+
+// Valid indicates whether the value is a known member of the KickoffReferenceCircuitOpticalPath enum.
+func (e KickoffReferenceCircuitOpticalPath) Valid() bool {
+	switch e {
+	case Direct:
+		return true
+	case Shuffle:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffReleaseStatusFreshness.
 const (
 	KickoffReleaseStatusFreshnessCurrent KickoffReleaseStatusFreshness = "current"
@@ -5400,20 +5418,23 @@ type KickoffFileUpload struct {
 
 // KickoffHgxNcpSizing HGX B300 NCP design point and project switch budget. Per-plane rates are one-way.
 type KickoffHgxNcpSizing struct {
-	AccessShuffle   bool   `json:"access_shuffle"`
-	DocumentId      string `json:"document_id"`
-	LaneGbps        int    `json:"lane_gbps"`
-	LeafCount       int    `json:"leaf_count"`
-	Nodes           int    `json:"nodes"`
-	NodesPerSu      int    `json:"nodes_per_su"`
-	Page            int    `json:"page"`
-	Planes          int    `json:"planes"`
-	RailsPerLeaf    int    `json:"rails_per_leaf"`
-	SpineCount      int    `json:"spine_count"`
-	SuCount         int    `json:"su_count"`
-	SuperSpineCount int    `json:"super_spine_count"`
-	Tiers           int    `json:"tiers"`
-	UplinkShuffle   bool   `json:"uplink_shuffle"`
+	AccessShuffle       bool    `json:"access_shuffle"`
+	DocumentId          string  `json:"document_id"`
+	DocumentRevision    *string `json:"document_revision,omitempty"`
+	LaneGbps            int     `json:"lane_gbps"`
+	LeafCount           int     `json:"leaf_count"`
+	Nodes               int     `json:"nodes"`
+	NodesPerSu          int     `json:"nodes_per_su"`
+	Page                int     `json:"page"`
+	Planes              int     `json:"planes"`
+	PublishedScalePoint *bool   `json:"published_scale_point,omitempty"`
+	RailsPerLeaf        int     `json:"rails_per_leaf"`
+	SourceTable         *int    `json:"source_table,omitempty"`
+	SpineCount          int     `json:"spine_count"`
+	SuCount             int     `json:"su_count"`
+	SuperSpineCount     int     `json:"super_spine_count"`
+	Tiers               int     `json:"tiers"`
+	UplinkShuffle       bool    `json:"uplink_shuffle"`
 }
 
 // KickoffHostAddress defines model for KickoffHostAddress.
@@ -6955,22 +6976,34 @@ type KickoffReconcileResult struct {
 
 // KickoffReferenceCircuit defines model for KickoffReferenceCircuit.
 type KickoffReferenceCircuit struct {
+	ArchitectureId *string `json:"architecture_id,omitempty"`
+
 	// ConnectorPathA Reference physical exit shared by the associated lanes.
-	ConnectorPathA *string `json:"connector_path_a,omitempty"`
-	ConnectorPathB *string `json:"connector_path_b,omitempty"`
-	DeviceA        string  `json:"device_a"`
-	DeviceB        string  `json:"device_b"`
-	DeviceKeyA     string  `json:"device_key_a"`
-	DeviceKeyB     string  `json:"device_key_b"`
-	LogicalPlane   string  `json:"logical_plane"`
+	ConnectorPathA *string                             `json:"connector_path_a,omitempty"`
+	ConnectorPathB *string                             `json:"connector_path_b,omitempty"`
+	DesignDigest   *string                             `json:"design_digest,omitempty"`
+	DeviceA        string                              `json:"device_a"`
+	DeviceB        string                              `json:"device_b"`
+	DeviceKeyA     string                              `json:"device_key_a"`
+	DeviceKeyB     string                              `json:"device_key_b"`
+	GpuIndex       *int                                `json:"gpu_index,omitempty"`
+	LogicalPlane   string                              `json:"logical_plane"`
+	ModelRevisionA *openapi_types.UUID                 `json:"model_revision_a,omitempty"`
+	ModelRevisionB *openapi_types.UUID                 `json:"model_revision_b,omitempty"`
+	NicIndex       *int                                `json:"nic_index,omitempty"`
+	OpticalPath    *KickoffReferenceCircuitOpticalPath `json:"optical_path,omitempty"`
 
 	// OpticalSpanKey Stable design span between two physical connectors for direct attachment.
 	OpticalSpanKey *string `json:"optical_span_key,omitempty"`
 	PortPathA      string  `json:"port_path_a"`
 	PortPathB      string  `json:"port_path_b"`
 	Rail           string  `json:"rail"`
+	RailSuGroup    *int    `json:"rail_su_group,omitempty"`
 	ScalableUnit   *string `json:"scalable_unit,omitempty"`
 }
+
+// KickoffReferenceCircuitOpticalPath defines model for KickoffReferenceCircuit.OpticalPath.
+type KickoffReferenceCircuitOpticalPath string
 
 // KickoffReferenceTrayLane defines model for KickoffReferenceTrayLane.
 type KickoffReferenceTrayLane struct {

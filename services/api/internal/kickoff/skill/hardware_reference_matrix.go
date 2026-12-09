@@ -100,6 +100,7 @@ func layoutForReference(id string) *c.KickoffComputeReferenceLayout {
 }
 
 type hardwareReference struct {
+	NodeFabric       *NodeFabricProgram                           `json:"node_fabric"`
 	Fabric           *ConvergedRule                               `json:"converged_fabric"`
 	Platform         string                                       `json:"platform"`
 	Layout           *c.KickoffComputeReferenceLayout             `json:"reference_layout"`

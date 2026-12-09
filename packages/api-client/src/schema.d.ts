@@ -11586,6 +11586,9 @@ export interface components {
         /** @description HGX B300 NCP design point and project switch budget. Per-plane rates are one-way. */
         KickoffHgxNcpSizing: {
             document_id: string;
+            document_revision?: string;
+            source_table?: number;
+            published_scale_point?: boolean;
             page: number;
             nodes: number;
             nodes_per_su: number;
@@ -12126,6 +12129,17 @@ export interface components {
             staging_import_id?: string | null;
         };
         KickoffReferenceCircuit: {
+            architecture_id?: string;
+            design_digest?: string;
+            /** Format: uuid */
+            model_revision_a?: string;
+            /** Format: uuid */
+            model_revision_b?: string;
+            gpu_index?: number;
+            nic_index?: number;
+            rail_su_group?: number;
+            /** @enum {string} */
+            optical_path?: "direct" | "shuffle";
             device_a: string;
             device_b: string;
             device_key_a: string;

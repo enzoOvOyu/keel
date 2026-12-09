@@ -44,6 +44,9 @@ func (s *Service) loadDocumentPrograms(ctx context.Context, pack *uuid.UUID, mod
 		if err := json.Unmarshal([]byte(body), &x); err != nil {
 			return fmt.Errorf("read published architecture clause: %w", err)
 		}
+		if x.NodeFabric != nil {
+			p.NodeFabric = x.NodeFabric
+		}
 		if x.Fabric != nil {
 			p.Fabric = &skill.BoundFabricProgram{Model: row.Model, Source: row.Source, Clause: row.Chunk, URL: row.URL, Rule: *x.Fabric}
 		}
@@ -80,6 +83,9 @@ func (s *Service) loadDocumentPrograms(ctx context.Context, pack *uuid.UUID, mod
 		ext := maps.Clone(deref(m.Specification.Extensions))
 		if ext == nil {
 			ext = map[string]any{}
+		}
+		if p.NodeFabric != nil {
+			ext["kickoff_node_program"] = p.NodeFabric
 		}
 		if p.Fabric != nil {
 			ext["kickoff_converged_fabric"] = *p.Fabric

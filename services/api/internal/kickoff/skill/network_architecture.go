@@ -18,7 +18,7 @@ import (
 //go:embed network_architecture/SKILL.md
 var networkArchitecturePrompt string
 
-const NetworkArchitectureVersion = "network-architecture-v6"
+const NetworkArchitectureVersion = "network-architecture-v7"
 
 type NetworkArchitecture struct {
 	References []string

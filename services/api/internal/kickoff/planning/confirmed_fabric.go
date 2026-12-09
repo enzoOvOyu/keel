@@ -82,7 +82,7 @@ type ConfirmedFabric struct {
 func CompileConfirmedFabric(in c.KickoffInteractiveInput, group, url string, f *c.KickoffProjectFabric, models map[uuid.UUID]cm.CmdbModelRevision) (*ConfirmedFabric, error) {
 	var doc *skill.FabricInterpretation
 	for _, g := range in.DeviceGroups {
-		if value(g.NetworkGroup) != group || g.AssetType != "rack_scale_system" {
+		if value(g.NetworkGroup) != group || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
 			continue
 		}
 		doc = skill.ConfirmedFabricProgram(f.ReferenceId, url, f.SourceRevisionId, models[value(g.ModelRevisionId)])
