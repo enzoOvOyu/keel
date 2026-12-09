@@ -159,3 +159,25 @@ func TestRubinServiceAttachmentsFollowProjectUse(t *testing.T) {
 	}
 
 }
+
+func TestConfirmedHPSAccessAcrossSharedSpines(t *testing.T) {
+	services := []c.KickoffConvergedService{"hps"}
+	demands := []c.KickoffFabricPortDemand{
+		{GroupKey: "tray", PortPath: "bf4", Accesses: &services},
+		{GroupKey: "array", PortPath: "storage", Service: "hps"},
+	}
+	trace := fabricTrace{links: []fabricWire{
+		{host: "tray/bf4", to: fabricEnd{key: "compute-leaf"}},
+		{host: "array/storage", to: fabricEnd{key: "storage-leaf"}},
+	}}
+	for _, ends := range [][2]string{{"compute-leaf", "spine1"}, {"compute-leaf", "spine1"}, {"storage-leaf", "spine2"}, {"storage-leaf", "spine2"}} {
+		trace.links = append(trace.links, fabricWire{from: fabricEnd{key: ends[0]}, to: fabricEnd{key: ends[1]}, rate: 400_000_000_000})
+	}
+	if got := trace.disconnectedHPS(demands); got != 1 {
+		t.Fatalf("isolated client ports: got %d", got)
+	}
+	distributeUplinks(trace.links[2:])
+	if got := trace.disconnectedHPS(demands); got != 0 {
+		t.Fatalf("reachable client ports reported missing: %d", got)
+	}
+}

@@ -35,6 +35,42 @@ type fabricTrace struct {
 	pending map[fabricCircuit][]fabricTail
 	links   []fabricWire
 }
+
+// 从实际存储接入 Leaf 反向遍历；主机双口不能当作交换路径。
+func (t fabricTrace) disconnectedHPS(demands []c.KickoffFabricPortDemand) int {
+	clients := map[string]bool{}
+	arrays := map[string]bool{}
+	for _, d := range demands {
+		key := d.GroupKey + "/" + d.PortPath
+		if slices.Contains(value(d.Accesses), "hps") {
+			clients[key] = true
+		}
+		if d.Service == "hps" {
+			arrays[key] = true
+		}
+	}
+	if len(clients) == 0 || len(arrays) == 0 {
+		return 0
+	}
+	network := fabricCapacity{}
+	destinations := map[string]int64{}
+	for _, w := range t.links {
+		if w.host == "" {
+			network.connect(w.from.key, w.to.key, int64(w.rate))
+		} else if arrays[w.host] {
+			destinations[w.to.key] += int64(w.rate)
+		}
+	}
+	seen := storageReachableSwitches(network, destinations)
+	missing := 0
+	for _, w := range t.links {
+		if clients[w.host] && !seen[w.to.key] {
+			missing++
+		}
+	}
+	return missing
+}
+
 type ConfirmedFabric struct {
 	group  string
 	demand *c.KickoffProjectFabric

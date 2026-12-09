@@ -470,6 +470,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			}
 		}
 	}
+	if trace == nil && serviceBound {
+		trace = &fabricTrace{pending: map[fabricCircuit][]fabricTail{}}
+	}
 	tree := fabricTree{trace: trace, models: switches, stock: stock, used: map[string]int{}, gaps: gaps}
 	if serviceBound {
 		tree.peers = map[string][]c.KickoffFabricPeer{}
@@ -487,6 +490,11 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 		}
 	}
 	tree.build(band, f.Partitions, needs)
+	if trace != nil {
+		if missing := trace.disconnectedHPS(f.Demands); missing > 0 {
+			gaps[fmt.Sprintf("有 %d 个已分配的客户端口没有经过融合网交换机到达本项目 HPS 端点", missing)] = true
+		}
+	}
 	for i := range f.Demands {
 		row := &f.Demands[i]
 		if peers := tree.peers[row.GroupKey+"/"+row.PortPath]; len(peers) > 0 {

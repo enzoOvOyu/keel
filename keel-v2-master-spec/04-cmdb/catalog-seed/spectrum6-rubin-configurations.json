@@ -874,12 +874,72 @@
     }
   },
   {
+    "key": "vera-rubin-nvl72-ncp-nvlink-switch-tray",
+    "model_name": "NVIDIA Vera Rubin NVL72 NVLink Switch Tray",
+    "model_type": "tray_module",
+    "entity_scope": "tray_module",
+    "variant_name": "NCP 1151654 reference design",
+    "revision_label": "NCP 1151654 · NVLink 6 switch tray",
+    "captured_at": "2026-12-08T00:00:00Z",
+    "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
+    "limitations": "Reference assembly. OEM ordering number is not specified.",
+    "specification": {
+      "infrastructure": {
+        "schema_version": "cmdb.infrastructure.v1",
+        "category": "other"
+      }
+    },
+    "component_templates": [
+      {
+        "template_path": "nvlink/nvswitch",
+        "component_type": "nvswitch",
+        "quantity": 4
+      }
+    ],
+    "port_templates": [
+      {
+        "template_path": "oob/mgmt-1",
+        "name": "NVLink COMe management 1",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      },
+      {
+        "template_path": "oob/mgmt-2",
+        "name": "NVLink COMe management 2",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      },
+      {
+        "template_path": "oob/service",
+        "name": "NVLink switch BMC",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [
+          1000000000
+        ]
+      }
+    ],
+    "field_source_revisions": {
+      "component_templates.nvlink/nvswitch": "pp. 12–14",
+      "specification.infrastructure.category": "pp. 12–14",
+      "port_templates.oob/mgmt-1": "p. 16",
+      "port_templates.oob/mgmt-2": "p. 16",
+      "port_templates.oob/service": "p. 16"
+    }
+  },
+  {
     "key": "vera-rubin-nvl72-ncp-octal-rack",
     "model_name": "NVIDIA Vera Rubin NVL72",
     "model_type": "rack_scale_system",
     "entity_scope": "rack_scale_system",
     "variant_name": "NCP Spectrum-X 8-plane reference",
-    "revision_label": "NCP 1151654 · cabinet and end-of-row wiring profile",
+    "revision_label": "NCP 1151654 · NVLink 与双带外 ToR 装配",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
     "limitations": "NVIDIA NCP reference. The installed OEM revision supplies electrical limits, slot positions and physical part identity.",
@@ -1028,6 +1088,7 @@
         "template_path": "nvlink-switch-trays",
         "asset_type": "switch_tray",
         "quantity": 9,
+        "member_model_key": "vera-rubin-nvl72-ncp-nvlink-switch-tray",
         "port_template_prefix": "nvlink-switch-trays"
       },
       {

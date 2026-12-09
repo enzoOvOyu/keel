@@ -292,6 +292,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		peers map[string]int64
 	}
 	links := map[string]coverage{}
+	confirmedClientPorts := map[string][]cm.CmdbPortTemplate{}
 	type storageCapacity struct {
 		fabric         fabricCapacity
 		clients, array map[string]int64
@@ -316,7 +317,9 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 			continue
 		}
 		mode := modes[e.group]
-		storageLink := mode == "dedicated" && e.plane == "storage" ||
+		confirmedClient := slices.Contains(e.accesses, "hps")
+		confirmedTransit := devices[e.a].kind == "switch" && devices[e.b].kind == "switch" && (e.planningPlane == "compute_inband" || e.planningPlane == "hps")
+		storageLink := confirmedClient || confirmedTransit || mode == "dedicated" && e.plane == "storage" ||
 			mode == "converged" && e.plane == "management"
 		rate := int64(pairRate(e))
 		if storageLink && rate > 0 {
@@ -336,9 +339,12 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		}{{e.a, e.b, e.ap}, {e.b, e.a, e.bp}} {
 			d := devices[end.key]
 			mode := modes[value(d.groupInput.NetworkGroup)]
-			if d.kind == "switch" || (mode != "dedicated" || e.plane != "storage") &&
+			if d.kind == "switch" || !confirmedClient && (mode != "dedicated" || e.plane != "storage") &&
 				(mode != "converged" || e.plane != "management" || !storageAccessSlot(end.port)) {
 				continue
+			}
+			if confirmedClient {
+				confirmedClientPorts[end.key] = append(confirmedClientPorts[end.key], end.port)
 			}
 			entry := links[end.key]
 			entry.gbps += float32(pairRate(e)) / 1e9
@@ -387,7 +393,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 		missing, appliances, backend := 0, 0, 0
 		for _, d := range ds {
 			if value(d.groupInput.NetworkGroup) != plan.NetworkGroup || !storagePlanningTarget(d.kind) ||
-				(d.parent != "" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
+				(d.parent != "" && len(confirmedClientPorts[d.key]) == 0 && !hasAssemblyPurpose(d.externalPurposes, plane) &&
 					(plan.Mode != "converged" || !hasAssemblyPurpose(d.externalPurposes, "storage"))) {
 				continue
 			}
@@ -408,7 +414,7 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 					}
 					continue
 				}
-				if !dedicatedStorageTarget(d, deviceEndpointSlots(d, "storage")) {
+				if len(confirmedClientPorts[d.key]) == 0 && !dedicatedStorageTarget(d, deviceEndpointSlots(d, "storage")) {
 					continue
 				}
 			}
@@ -416,7 +422,11 @@ func checkSiteStorage(ds []device, site *c.KickoffSitePlanningConstraints, pairs
 				continue
 			}
 			if plan.Mode == "dedicated" && plan.Intent != nil {
-				compatiblePorts := storageCompatiblePortCount(storageClientSlots(d, plan), plan)
+				ports := confirmedClientPorts[d.key]
+				if len(ports) == 0 {
+					ports = storageClientSlots(d, plan)
+				}
+				compatiblePorts := storageCompatiblePortCount(ports, plan)
 				if compatiblePorts < minimumPeers {
 					fewestCompatiblePorts = min(fewestCompatiblePorts, compatiblePorts)
 					incompatible++

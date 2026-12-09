@@ -77,8 +77,8 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
                 </span>;
               })}
               {!!s.reference_connection_count && <span className="block text-xs text-warning">
-                {w(`${s.reference_connection_count.toLocaleString()} 条接线待核光路`,
-                  `${s.reference_connection_count.toLocaleString()} lanes need a qualified optical path`)}
+                {w(`${s.reference_connection_count.toLocaleString()}  条参考 Lane`,
+                  `${s.reference_connection_count.toLocaleString()} reference lanes`)}
               </span>}
               {(!!s.unplaced_count || !!s.unconnected_endpoints || !!s.unselected_cables) &&
                 <span className="block text-xs text-warning">{[

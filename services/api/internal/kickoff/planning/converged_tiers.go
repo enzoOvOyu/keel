@@ -110,6 +110,10 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 	}
 	for _, req := range reqs {
 		// A full chassis need only be tried once for a run of identical endpoints.
+		start := 0
+		if t.trace != nil {
+			start = len(t.trace.links)
+		}
 		available := slices.Clone(pool)
 		for left := req.count; left > 0; left-- {
 			attach := func(s *fabricChassis) bool {
@@ -202,8 +206,50 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 				break
 			}
 		}
+		if t.trace != nil && branch.tier != "leaf" {
+			distributeUplinks(t.trace.links[start:])
+		}
 	}
 }
+
+// 同一层、故障域、速率和介质内分散上联。只重排已经占用的上层物理端口。
+func distributeUplinks(wires []fabricWire) {
+	type sockets struct {
+		ports []fabricEnd
+	}
+	var peers []sockets
+	index := map[string]int{}
+	for _, w := range wires {
+		i, ok := index[w.to.key]
+		if !ok {
+			i = len(peers)
+			index[w.to.key] = i
+			peers = append(peers, sockets{})
+		}
+		peers[i].ports = append(peers[i].ports, w.to)
+	}
+	if len(peers) < 2 {
+		return
+	}
+	used := map[string]map[int]int{}
+	for i, w := range wires {
+		counts := used[w.from.key]
+		if counts == nil {
+			counts = map[int]int{}
+			used[w.from.key] = counts
+		}
+		best := -1
+		for j, p := range peers {
+			if len(p.ports) > 0 && (best < 0 || counts[j] < counts[best] || counts[j] == counts[best] && len(p.ports) > len(peers[best].ports)) {
+				best = j
+			}
+		}
+		wires[i].to = peers[best].ports[0]
+		peers[best].ports = peers[best].ports[1:]
+		counts[best]++
+	}
+}
+
 func reserveFabricEndpoint(s *fabricChassis, r fabricRequest, peers []fabricChassis, domains int, hasParent bool) ([]uplinkPort, bool) {
 	book := func(v *fabricChassis) { v.access++; v.downBps += int64(r.port.rate); v.load += r.load }
 	if !hasParent || s.uplinks >= domains && s.load+r.load <= s.upBps {

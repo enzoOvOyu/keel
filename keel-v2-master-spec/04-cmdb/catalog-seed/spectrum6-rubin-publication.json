@@ -133,10 +133,10 @@
       "key": "sn2201-m-dc",
       "model_id": "cc5b7a47-cf62-46fd-9dc9-06332f6edb3a",
       "variant_id": "ffe83460-71f8-446e-bf80-28c7f8571201",
-      "model_revision_id": "b7f9a84e-4f83-42a4-9630-620a0e8cc217",
+      "model_revision_id": "c7e8dfb6-c614-4355-87d0-43d75c6a4dbf",
       "state": "published",
       "port_template_count": 53,
-      "approved_evidence_count": 68,
+      "approved_evidence_count": 71,
       "content_verified": true
     }
   ],
@@ -243,7 +243,7 @@
         "key": "vera-rubin-nvl72-ncp-octal-rack",
         "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
         "variant_id": "df7a979b-7e01-47df-929e-6d262c7c8ebe",
-        "model_revision_id": "a1ab7abc-e598-458a-81d3-bf2e2febab1e",
+        "model_revision_id": "240d2858-ee24-4026-8691-6399c3f7a44d",
         "state": "published",
         "port_template_count": 4,
         "assembly_template_count": 5,
@@ -256,6 +256,12 @@
         "row_bmc_based_on_revision_id": "9c6ef929-c062-4de2-8cdf-f1813d68ca9b",
         "rack_wiring_based_on_revision_id": "438c1e31-a2ab-47c0-b8ab-be4138b6c190",
         "profile_based_on_revision_id": "3d1768dc-e018-4000-b87d-d64f838fd154"
+      },
+      {
+        "key": "vera-rubin-nvl72-ncp-nvlink-switch-tray",
+        "model_id": "1f26305b-3eba-4ea4-a8ad-e9a0d46be181",
+        "variant_id": "aa4e99c3-2a09-4878-aba5-22a2f9eff007",
+        "model_revision_id": "107b0e08-e5bc-4037-bde2-2ae0aca0c52c"
       }
     ]
   }

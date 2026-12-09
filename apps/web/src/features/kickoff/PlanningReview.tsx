@@ -1140,7 +1140,7 @@ export function PlanningReview({
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {w("施工端接", "Physical circuits")} {solution.connection_count}{" "}
-                  {!!solution.reference_connection_count && <>· {w("待选光路", "Optical path pending")} {solution.reference_connection_count}{" "}</>}
+                  {!!solution.reference_connection_count && <>· {w("参考 Lane", "Reference lanes")} {solution.reference_connection_count}{" "}</>}
                   ·{" "}
                   {memberGroup
                     ? w("当前查询已加载", "Loaded for this query")
