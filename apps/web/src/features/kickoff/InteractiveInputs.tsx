@@ -1889,6 +1889,19 @@ export function PlanningInputs({
                 {edit.kind !== "constraints" && (
                   <ModelConfigurationPicker
                     planningCheck
+                    onOpenNetworkDesign={
+                      edit.kind === "group" &&
+                      editedGroup?.asset_type === "switch" &&
+                      displayPurpose(editedGroup.purpose) === "compute"
+                        ? () => {
+                            setEdit(null);
+                            onReviewFocus({
+                              focus: "site",
+                              subject: `network_requirements:compute:${editedGroup.network_group ?? ""}`,
+                            });
+                          }
+                        : undefined
+                    }
                     storagePorts={
                       edit.kind === "group" && showStorageBond
                         ? {

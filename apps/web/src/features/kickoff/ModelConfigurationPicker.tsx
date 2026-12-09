@@ -32,6 +32,7 @@ export function ModelConfigurationPicker({
   onSelect,
   planningCheck = false,
   storagePorts,
+  onOpenNetworkDesign,
 }: {
   modelType: string;
   computePlatform?: components["schemas"]["KickoffInteractiveDeviceGroup"]["platform"];
@@ -39,6 +40,7 @@ export function ModelConfigurationPicker({
   outOfBand?: boolean;
   compact?: boolean;
   planningCheck?: boolean;
+  onOpenNetworkDesign?: () => void;
   storagePorts?: { value: string[]; change: (paths: string[]) => void };
   onSelect?: (
     revision: string,
@@ -159,6 +161,8 @@ export function ModelConfigurationPicker({
     : eligibleRevisions;
   const spec = selectedRevision?.specification;
   const profile = spec?.infrastructure;
+  const partNumber = spec?.extensions?.manufacturer_part_number;
+  const directRubinSwitch = onOpenNetworkDesign && partNumber === "920-9N67K-00LA-GC0";
   const powerProfiles = spec?.extensions?.power_profiles;
   const referencePower =
     profile &&
@@ -372,6 +376,22 @@ export function ModelConfigurationPicker({
               ))}
             </SelectContent>
           </Select>
+          {directRubinSwitch && (
+            <div className="space-y-2 border-t pt-3">
+              <p className="text-sm font-medium">
+                {w("计算网配线 · 光纤直连", "Compute cabling · Direct fiber")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {w(
+                  "Vera Rubin NVL72 NCP 的 SN6800-LD 接入和上联均走光纤直连。经 Shuffle 配线使用其他交换机方案。",
+                  "For Vera Rubin NVL72 NCP, SN6800-LD uses direct fiber for access and uplinks. Shuffle wiring uses other switch designs.",
+                )}
+              </p>
+              <Button type="button" size="sm" variant="outline" onClick={onOpenNetworkDesign}>
+                {w("查看本组网络方案", "View this group's network designs")}
+              </Button>
+            </div>
+          )}
           {planningCheck && shownPower > 0 && (
             <p className="text-xs text-muted-foreground">
               {maximumPower
