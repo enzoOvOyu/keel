@@ -52,24 +52,37 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 			choice.Preview = ptr(networkLinkPreview(draft, group, models, &proposal))
 		}
 		out[0].ComputeArchitectures = &choices
+		top := 0
 		if len(supported) > 0 {
-			slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
-				if value(a.Feasible) != value(b.Feasible) {
-					if value(a.Feasible) {
-						return -1
-					}
+			rank := func(choice c.KickoffComputeArchitectureChoice) int {
+				switch {
+				case value(choice.Feasible):
+					return 0
+				case selectableRubinReference(choice):
 					return 1
+				default:
+					return 2
+				}
+			}
+			slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
+				if difference := rank(a) - rank(b); difference != 0 {
+					return difference
 				}
 				return slices.Index(supported[0], a.Reference.ReferenceId) - slices.Index(supported[0], b.Reference.ReferenceId)
 			})
+			if rank(choices[0]) == 2 {
+				top = -1
+			}
 		}
-		out[0].RecommendedArchitectureId = choices[0].ArchitectureId
-		if len(supported) > 0 {
-			for _, link := range value(choices[0].Preview) {
-				if link.Link == "compute_access" {
-					out[0].EffectiveCompute = link.EffectiveCompute
-					out[0].EffectiveComputeRequirement = link.EffectiveComputeRequirement
-					break
+		if top >= 0 {
+			out[0].RecommendedArchitectureId = choices[top].ArchitectureId
+			if len(supported) > 0 {
+				for _, link := range value(choices[top].Preview) {
+					if link.Link == "compute_access" {
+						out[0].EffectiveCompute = link.EffectiveCompute
+						out[0].EffectiveComputeRequirement = link.EffectiveComputeRequirement
+						break
+					}
 				}
 			}
 		}
@@ -89,6 +102,7 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	if len(modes) == 0 && value(in.IncludeStorage) {
 		mode = "dedicated"
 	}
+	var rackAccessRates []int64
 	var effectiveStorage *c.KickoffSiteStorageGroup
 	for _, plan := range value(value(input.SiteConstraints).StorageGroups) {
 		if plan.NetworkGroup == group {
@@ -170,11 +184,24 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		if g.AssetType != "rack_scale_system" {
 			bmc.add(append(previewHostPorts(g, model, models, "oob", mode), Slots(model, "shared_management_ipmi")...))
 		} else {
+			var internalHosts, internalSwitches previewPool
 			for _, member := range value(model.AssemblyTemplates) {
+				if member.Quantity <= 0 {
+					continue
+				}
+				memberModel := assemblyMemberModel(model, member, models)
 				if member.AssetType == "switch" && templateAllowsPurpose(member, "oob") {
-					oobAccessUplinks.add(oobUplinkSlots(assemblyMemberModel(model, member, models), true))
+					internalSwitches.add(switchSlots(memberModel, "oob"))
+					oobAccessUplinks.add(oobUplinkSlots(memberModel, true))
+					continue
+				}
+				ports := append(endpointSlots(memberModel, "oob", false), Slots(memberModel, "shared_management_ipmi")...)
+				if len(ports) > 0 {
+					internalHosts.add(ports)
 				}
 			}
+			rackAccessRates = append(rackAccessRates, previewRates("oob_access", internalHosts, internalSwitches, "ethernet", true).SpeedsBps...)
+
 		}
 	}
 
@@ -222,8 +249,12 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 		}
 	}
 	if in.IncludeOob == nil || *in.IncludeOob {
-		out = append(out,
-			previewRates("oob_access", bmc, oob, "ethernet", true),
+		access := previewRates("oob_access", bmc, oob, "ethernet", true)
+		if len(rackAccessRates) > 0 && oob.models == 0 {
+			slices.Sort(rackAccessRates)
+			access.SpeedsBps, access.State = slices.Compact(rackAccessRates), "compatible"
+		}
+		out = append(out, access,
 			previewRates("oob_uplink", oobAccessUplinks, oobCore, "ethernet", false),
 		)
 	}

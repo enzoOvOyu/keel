@@ -1,4 +1,3 @@
-import { computeReferenceName } from "./compute-reference";
 import "@xyflow/react/dist/style.css";
 import { useMemo, useState } from "react";
 import {
@@ -154,12 +153,9 @@ export function NetworkIntentCanvas({
   dualPlane,
   separateRacks,
   pod,
-  references,
-  cabling,
   linkRates,
-  ratesStatus,
   w,
-  onEdit,
+  sizing,
 }: {
   input: Input;
   group: string;
@@ -169,15 +165,9 @@ export function NetworkIntentCanvas({
   dualPlane: boolean;
   separateRacks: boolean;
   pod?: string;
-  references: {
-    reference: components["schemas"]["KickoffEngineeringReference"];
-    quantity: number;
-  }[];
-  cabling: string;
   linkRates?: LinkPreview[];
-  ratesStatus: "loading" | "error" | "ready";
   w: NetworkWords;
-  onEdit: (area: NetworkArea) => void;
+  sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
 }) {
   const [legendSelection, setLegendSelection] = useState<{
     group: string;
@@ -227,21 +217,17 @@ export function NetworkIntentCanvas({
     ) => {
       const profile = byLink.get(link);
       const rates = profile?.speeds_bps ?? [];
-      const badge = rates.slice(-2).map(rateText);
-      const label = badge.length
-        ? badge.join(" / ") +
-          (rates.length > badge.length
-            ? ` +${rates.length - badge.length}`
-            : "")
+      const label = rates.length > 2
+        ? w(`最高 ${rateText(rates[rates.length - 1])}`, `Up to ${rateText(rates[rates.length - 1])}`)
+        : rates.length
+        ? rates.map(rateText).join(" / ")
         : profile?.state === "incompatible"
           ? w("无共同线速", "Incompatible")
           : profile?.state === "endpoint_missing"
             ? w("待选端点", "Endpoint pending")
             : profile?.state === "rate_unknown"
               ? w("缺型号线速", "Rate missing")
-              : ratesStatus === "loading"
-                ? w("核算中", "Checking")
-                : w("线速待定", "Rate pending");
+              : w("线速待定", "Rate pending");
       const description = rates.length
         ? w(
             `两端可用线速：${rates.map(rateText).join(" / ")}`,
@@ -295,7 +281,6 @@ export function NetworkIntentCanvas({
     const systems = deviceCount(demand.storageSystems);
     const storageIntent =
       mode === "dedicated" ? storagePlan?.intent : undefined;
-    const oobClients = hosts + deviceCount(demand.oobClients);
     const oobSwitches = deviceCount(demand.oob);
     const rackSystems = deviceCount(
       demand.compute.filter((g) => g.asset_type === "rack_scale_system"),
@@ -311,162 +296,204 @@ export function NetworkIntentCanvas({
       .filter(Boolean)
       .join(" · ");
 
-    heading(
-      "compute",
-      0,
-      w("Compute Fabric · GPU 东西向", "Compute Fabric · GPU east–west"),
-    );
-    if (dualPlane) {
-      (["A", "B"] as const).forEach((plane, index) => {
-        const row = 34 + index * 86;
+    if (gpu || leaves || spines || unassigned) {
+      heading(
+        "compute",
+        0,
+        w("Compute Fabric · GPU 东西向", "Compute Fabric · GPU east–west"),
+      );
+      if (sizing) {
+        const total = (count: number) => w(`${count} 台`, `${count} switches`);
         target(
-          `gpu-${plane}`,
+          "rubin-trays",
           "compute",
           0,
-          row,
-          w(`GPU 接入 · ${plane} 平面`, `GPU access · Plane ${plane}`),
+          34,
+          w("NVL72 计算托盘", "NVL72 compute trays"),
+          w(
+            `${sizing.racks} 柜 · ${sizing.unit_count} SU`,
+            `${sizing.racks} racks · ${sizing.unit_count} SU`,
+          ),
+        );
+        target(
+          "rubin-leaf",
+          "compute",
+          columnPitch,
+          34,
+          sizing.implementation,
+          `${total(sizing.leaf_count)} · ${w(`${sizing.planes} 平面`, `${sizing.planes} planes`)} · ${sizing.rails} Rail`,
+        );
+        target(
+          "rubin-spine",
+          "compute",
+          columnPitch * 2,
+          34,
+          "Spine",
+          total(sizing.spine_count),
+        );
+        relation("rubin-trays", "rubin-leaf", "compute_access");
+        relation("rubin-leaf", "rubin-spine", "compute_uplink");
+      } else if (dualPlane) {
+        target(
+          "gpu",
+          "compute",
+          0,
+          77,
+          w("GPU 计算设备", "GPU compute devices"),
+          gpuCount || missing,
+          !gpu,
+        );
+        (["A", "B"] as const).forEach((plane, index) => {
+          const row = 34 + index * 86;
+          target(
+            `leaf-${plane}`,
+            "compute",
+            columnPitch,
+            row,
+            w(`Leaf · ${plane} 平面`, `Leaf · Plane ${plane}`),
+            leaves
+              ? w("按 Rail 与端口分配", "Rail and port assignment")
+              : missing,
+            !leaves,
+          );
+          if (gpu && leaves)
+            relation("gpu", `leaf-${plane}`, "compute_access");
+          if (spines) {
+            target(
+              `spine-${plane}`,
+              "compute",
+              columnPitch * 2,
+              row,
+              w(`Spine · ${plane} 平面`, `Spine · Plane ${plane}`),
+              w("本平面上联", "Same-plane uplinks"),
+            );
+            if (leaves)
+              relation(`leaf-${plane}`, `spine-${plane}`, "compute_uplink");
+            if (core) {
+              target(
+                `core-${plane}`,
+                "compute",
+                columnPitch * 3,
+                row,
+                `Super Spine · ${plane}`,
+                w("跨 SU 上联", "Cross-SU uplinks"),
+              );
+              relation(
+                `spine-${plane}`,
+                `core-${plane}`,
+                "compute_core_uplink",
+              );
+            }
+          }
+        });
+        rowWidths.set(77, rowWidths.get(34) ?? nodeWidth);
+      } else {
+        target(
+          "gpu",
+          "compute",
+          0,
+          34,
+          w("GPU 服务器 / 整柜系统", "GPU servers / rack-scale"),
           gpuCount || w("尚无 GPU 计算需求", "No GPU compute demand"),
           !gpu,
         );
         target(
-          `leaf-${plane}`,
+          "fabric",
           "compute",
           columnPitch,
-          row,
-          w(`Leaf · ${plane} 平面`, `Leaf · Plane ${plane}`),
-          leaves
-            ? w("按 Rail 与端口分配", "Rail and port assignment")
-            : missing,
-          !leaves,
+          34,
+          w("Leaf 接入", "Leaf access"),
+          leaves > 0
+            ? [
+                w(
+                  `${leaves} 台 · ${computeTechnology}`,
+                  `${leaves} switches · ${computeTechnology}`,
+                ),
+                computePattern,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : unassigned
+              ? w(
+                  `${unassigned} 台计算交换机待分配角色`,
+                  `${unassigned} compute switches awaiting roles`,
+                )
+              : gpu
+                ? missing
+                : computeTechnology,
+          leaves === 0,
         );
-        if (gpu && leaves)
-          relation(`gpu-${plane}`, `leaf-${plane}`, "compute_access");
+        if (gpu && leaves > 0) {
+          relation("gpu", "fabric", "compute_access");
+        }
         if (spines) {
           target(
-            `spine-${plane}`,
+            "spine",
             "compute",
             columnPitch * 2,
-            row,
-            w(`Spine · ${plane} 平面`, `Spine · Plane ${plane}`),
-            w("本平面上联", "Same-plane uplinks"),
+            34,
+            w("Spine 上联", "Spine uplinks"),
+            count(spines, missing),
           );
-          if (leaves)
-            relation(`leaf-${plane}`, `spine-${plane}`, "compute_uplink");
+          if (leaves > 0) relation("fabric", "spine", "compute_uplink");
           if (core) {
             target(
-              `core-${plane}`,
+              "core",
               "compute",
               columnPitch * 3,
-              row,
-              `Super Spine · ${plane}`,
-              w("跨 SU 上联", "Cross-SU uplinks"),
+              34,
+              "Super Spine",
+              count(core, missing),
             );
-            relation(`spine-${plane}`, `core-${plane}`, "compute_core_uplink");
+            relation("spine", "core", "compute_core_uplink");
           }
-        }
-      });
-    } else {
-      target(
-        "gpu",
-        "compute",
-        0,
-        34,
-        w("GPU 服务器 / 整柜系统", "GPU servers / rack-scale"),
-        gpuCount || w("尚无 GPU 计算需求", "No GPU compute demand"),
-        !gpu,
-      );
-      target(
-        "fabric",
-        "compute",
-        columnPitch,
-        34,
-        w("Leaf 接入", "Leaf access"),
-        leaves > 0
-          ? [
-              w(
-                `${leaves} 台 · ${computeTechnology}`,
-                `${leaves} switches · ${computeTechnology}`,
-              ),
-              computePattern,
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : unassigned
-            ? w(
-                `${unassigned} 台计算交换机待分配角色`,
-                `${unassigned} compute switches awaiting roles`,
-              )
-            : gpu
-              ? missing
-              : computeTechnology,
-        leaves === 0,
-      );
-      if (gpu && leaves > 0) {
-        relation("gpu", "fabric", "compute_access");
-      }
-      if (spines) {
-        target(
-          "spine",
-          "compute",
-          columnPitch * 2,
-          34,
-          w("Spine 上联", "Spine uplinks"),
-          count(spines, missing),
-        );
-        if (leaves > 0) relation("fabric", "spine", "compute_uplink");
-        if (core) {
-          target(
-            "core",
-            "compute",
-            columnPitch * 3,
-            34,
-            "Super Spine",
-            count(core, missing),
-          );
-          relation("spine", "core", "compute_core_uplink");
         }
       }
     }
-    const computeOffset = dualPlane ? 86 : 0;
-
-    heading(
-      "access",
-      120 + computeOffset,
-      w(
-        "In-band Management · 集群管理与业务访问",
-        "In-band Management · cluster and user access",
-      ),
-    );
-    target(
-      "hosts",
-      "access",
-      0,
-      155 + computeOffset,
-      w("主机接入需求", "Host access demand"),
-      demand.access.length
-        ? w(
-            `${hosts} 个接入对象 · 其中 ${deviceCount(demand.access)} 个 CPU／管理设备`,
-            `${hosts} access units · ${deviceCount(demand.access)} CPU or management`,
-          )
-        : w(`${hosts} 个主机设备单元`, `${hosts} host units`),
-      !hosts,
-    );
-    target(
-      "inband",
-      "access",
-      columnPitch,
-      155 + computeOffset,
-      w("带内管理交换", "In-band management"),
-      count(managed, hosts ? missing : w("尚未录入", "Not entered")),
-      !managed,
-    );
-    if (hosts && managed) relation("hosts", "inband", "management_access");
-    const storageRow = 265 + computeOffset;
+    const computeOffset =
+      gpu || leaves || spines || unassigned ? (dualPlane ? 86 : 0) : -120;
+    const hasManagement = demand.access.length > 0 || managed > 0;
+    if (hasManagement) {
+      heading(
+        "access",
+        120 + computeOffset,
+        w(
+          "In-band Management · 集群管理与业务访问",
+          "In-band Management · cluster and user access",
+        ),
+      );
+      target(
+        "hosts",
+        "access",
+        0,
+        155 + computeOffset,
+        w("主机接入需求", "Host access demand"),
+        demand.access.length
+          ? w(
+              `含 ${deviceCount(demand.access)} 台 CPU／管理设备`,
+              `Includes ${deviceCount(demand.access)} CPU or management devices`,
+            )
+          : w("服务器 OS 管理接口", "Server OS management interfaces"),
+        !hosts,
+      );
+      target(
+        "inband",
+        "access",
+        columnPitch,
+        155 + computeOffset,
+        w("带内管理交换", "In-band management"),
+        count(managed, hosts ? missing : w("尚未录入", "Not entered")),
+        !managed,
+      );
+      if (hosts && managed) relation("hosts", "inband", "management_access");
+    }
+    const accessOffset = computeOffset - (hasManagement ? 0 : 110);
+    const storageRow = 265 + accessOffset;
     if (mode !== "none") {
       const dedicated = mode === "dedicated";
       heading(
         "storage",
-        231 + computeOffset,
+        231 + accessOffset,
         w("Storage Fabric · 存储接入", "Storage Fabric · storage access"),
       );
       target(
@@ -494,7 +521,6 @@ export function NetworkIntentCanvas({
         [
           dedicated ? count(storage, missing) : count(managed, missing),
           storageIntent && storageTransports[storageIntent.transport],
-          storageIntent?.link_gbps && `${storageIntent.link_gbps} Gbps`,
         ]
           .filter(Boolean)
           .join(" · "),
@@ -530,60 +556,56 @@ export function NetworkIntentCanvas({
       }
     }
 
-    const oobOffset = computeOffset + (mode === "none" ? 0 : 110);
-    heading(
-      "oob",
-      231 + oobOffset,
-      w(
-        "Out-of-band Management · 独立带外",
-        "Out-of-band Management · BMC access",
-      ),
-    );
-    const includeOob = input.include_oob !== false;
-    target(
-      "bmc",
-      "oob",
-      0,
-      265 + oobOffset,
-      w("带外接入范围", "OOB access scope"),
-      includeOob
-        ? w(
-            `${oobClients} 个设备 · 待核对端口`,
-            `${oobClients} devices · verify ports`,
-          )
-        : w("本期不规划", "Omitted"),
-      !includeOob || !oobClients,
-    );
-    target(
-      "oob-access",
-      "oob",
-      columnPitch,
-      265 + oobOffset,
-      w("带外交换网络", "OOB switching"),
-      includeOob
-        ? count(
-            oobSwitches,
-            input.include_oob === undefined
-              ? w("由规划确认", "To be determined")
-              : missing,
-          )
-        : w("本期不规划", "Omitted"),
-      !includeOob || !oobSwitches,
-    );
-    if (includeOob && oobClients && oobSwitches)
-      relation("bmc", "oob-access", "oob_access");
-    const oobAggregation = deviceCount(demand.oobAggregation);
-    if (includeOob && oobAggregation > 0) {
-      target(
-        "oob-aggregation",
+    const oobOffset = accessOffset + (mode === "none" ? 0 : 110);
+    const includeOob =
+      input.include_oob !== false &&
+      (byLink.has("oob_access") || input.include_oob === true);
+    const rackOob = oobSwitches === 0 && rackSystems > 0 &&
+      byLink.get("oob_access")?.state === "compatible";
+    if (includeOob) {
+      heading(
         "oob",
-        columnPitch * 2,
-        265 + oobOffset,
-        w("带外汇聚", "OOB aggregation"),
-        count(oobAggregation, missing),
+        231 + oobOffset,
+        w(
+          "Out-of-band Management · 独立带外",
+          "Out-of-band Management · BMC access",
+        ),
       );
-      if (oobSwitches) relation("oob-access", "oob-aggregation", "oob_uplink");
+      target(
+        "bmc",
+        "oob",
+        0,
+        265 + oobOffset,
+        w("带外接入范围", "OOB access scope"),
+        w("BMC 与设备管理口", "BMC and device management ports"),
+        byLink.get("oob_access")?.state === "endpoint_missing" && !sizing,
+      );
+      target(
+        "oob-access",
+        "oob",
+        columnPitch,
+        265 + oobOffset,
+        rackOob ? w("柜内带外交换", "In-rack OOB switching") : w("带外交换网络", "OOB switching"),
+        rackOob ? w("按整柜型号配置", "From rack model configuration") : count(oobSwitches, missing),
+        !rackOob && !oobSwitches,
+      );
+      if ((rackOob || oobSwitches) && byLink.has("oob_access"))
+        relation("bmc", "oob-access", "oob_access");
+      const oobAggregation = deviceCount(demand.oobAggregation);
+      if (includeOob && oobAggregation > 0) {
+        target(
+          "oob-aggregation",
+          "oob",
+          columnPitch * 2,
+          265 + oobOffset,
+          w("带外汇聚", "OOB aggregation"),
+          count(oobAggregation, missing),
+        );
+        if (rackOob || oobSwitches)
+          relation("oob-access", "oob-aggregation", "oob_uplink");
+      }
     }
+    const top = Math.min(...nodes.map((node) => node.position.y));
     const width = Math.max(...rowWidths.values());
     for (const node of nodes) {
       if (node.data.kind === "heading") {
@@ -592,6 +614,7 @@ export function NetworkIntentCanvas({
         node.position.x +=
           (width - (rowWidths.get(node.position.y) ?? width)) / 2;
       }
+      node.position.y -= top;
     }
     return { nodes, edges };
   }, [
@@ -602,7 +625,7 @@ export function NetworkIntentCanvas({
     group,
     input,
     linkRates,
-    ratesStatus,
+      sizing,
     w,
   ]);
   const legend: Record<RateBand, string> = {
@@ -632,58 +655,23 @@ export function NetworkIntentCanvas({
       role="region"
       aria-label={w("网络规划示意画布", "Network planning canvas")}
     >
-      {(references.length > 0 || dualPlane || pod) && (
-        <div className="space-y-1 border-b px-4 py-2.5 text-xs">
-          {references.map(({ reference, quantity }) => {
-            const units = Math.floor(quantity / reference.scalable_unit_size);
-            const partial = quantity % reference.scalable_unit_size;
-            const unit =
-              reference.scalable_unit_kind === "rack"
-                ? w("柜", " racks")
-                : w("台", " nodes");
-            return (
-              <div
-                key={reference.reference_id}
-                className="flex flex-wrap gap-x-3 gap-y-1"
-              >
-                <span className="font-semibold">
-                  {computeReferenceName(reference.reference_id)}
-                </span>
-                <span>
-                  1 SU = {reference.scalable_unit_size}
-                  {unit}
-                </span>
-                {reference.minimum_reference_size && (
-                  <span>
-                    {w("最小完整参考", "Smallest reference")} ·{" "}
-                    {reference.minimum_reference_size}
-                    {unit}
-                  </span>
-                )}
-                <span className="text-muted-foreground">
-                  {w("本期", "This plan")} · {units} SU
-                  {partial > 0 ? ` + ${partial}${unit}` : ""}
-                </span>
-              </div>
-            );
-          })}
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
-            <span>
-              {pod
-                ? `Pod · ${pod}`
-                : w("计算 Pod 未命名", "Compute Pod unnamed")}
-            </span>
-            {dualPlane && (
-              <span>
-                {separateRacks
-                  ? w("A/B 交换机分柜", "Separate A/B switch racks")
-                  : w("A/B 双平面", "A/B dual plane")}
-              </span>
-            )}
-          </div>
+      {(pod || dualPlane) && (
+        <div className="flex flex-wrap gap-x-4 border-b px-4 py-2 text-xs text-muted-foreground">
+          {pod && <span>Pod · {pod}</span>}
+          {dualPlane && separateRacks && (
+            <span>{w("A/B 交换机分柜", "Separate A/B switch racks")}</span>
+          )}
         </div>
       )}
-      <div className={dualPlane ? "h-[570px]" : "h-[450px]"}>
+      <div
+        className={
+          nodes.length > 12
+            ? "h-[520px]"
+            : nodes.length > 6
+              ? "h-[380px]"
+              : "h-[240px]"
+        }
+      >
         <ReactFlow
           key={JSON.stringify([group, nodes.map(({ id }) => id)])}
           nodes={nodes}
@@ -700,9 +688,7 @@ export function NetworkIntentCanvas({
           minZoom={0.3}
           maxZoom={1.8}
           proOptions={{ hideAttribution: true }}
-          onNodeClick={(_, node) => {
-            if (node.data.kind !== "heading") onEdit(node.data.area);
-          }}
+          elementsSelectable={false}
         >
           <Background
             variant={BackgroundVariant.Dots}
@@ -749,19 +735,7 @@ export function NetworkIntentCanvas({
             </li>
           ))}
         </ul>
-        {ratesStatus === "error" && (
-          <span role="status" className="text-xs text-destructive">
-            {w("线速暂未读取", "Link rates unavailable")}
-          </span>
-        )}
 
-        <button
-          type="button"
-          className="text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          onClick={() => onEdit("cabling")}
-        >
-          {w("高速线缆偏好", "High-speed cabling preference")} · {cabling}
-        </button>
       </div>
     </div>
   );

@@ -186,6 +186,25 @@ func applyNetworkArchitectureEvidence(links []c.KickoffNetworkLinkPreview, evide
 				break
 			}
 		}
+		applyAccessEvidence(deref(choice.Preview), evidence, &choice.Reference)
+	}
+	applyAccessEvidence(links, evidence, nil)
+}
+
+func applyAccessEvidence(links []c.KickoffNetworkLinkPreview, evidence []skill.Evidence, reference *c.KickoffEngineeringReference) {
+	if reference != nil {
+		prioritized := make([]skill.Evidence, 0, len(evidence))
+		for _, item := range evidence {
+			if skill.EvidenceMatchesReference(*reference, item) {
+				prioritized = append(prioritized, item)
+			}
+		}
+		for _, item := range evidence {
+			if !skill.EvidenceMatchesReference(*reference, item) {
+				prioritized = append(prioritized, item)
+			}
+		}
+		evidence = prioritized
 	}
 	for i := range links {
 		link := &links[i]

@@ -85,3 +85,26 @@ func TestNetworkPreviewOffersB300XDRWithQualifiedSwitch(t *testing.T) {
 		t.Fatalf("the exact XDR switch and native 800G host ports must expose the XDR option: %+v", choices)
 	}
 }
+
+func TestNetworkPreviewUsesRackLocalOOBPorts(t *testing.T) {
+	rack, tray, tor := uuid.New(), uuid.New(), uuid.New()
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		rack: {AssemblyTemplates: ptr([]cm.CmdbAssemblyTemplate{
+			{AssetType: "compute_tray", Quantity: 18, ModelRevisionId: &tray},
+			{AssetType: "switch", Quantity: 2, ModelRevisionId: &tor, ExternalNetworkPurposes: ptr([]cm.CmdbAssemblyTemplateExternalNetworkPurposes{"oob"})},
+		})},
+		tray: {PortTemplates: ptr([]cm.CmdbPortTemplate{
+			{Name: "BMC", TemplatePath: "oob/host-bmc", PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1_000_000_000}},
+		})},
+		tor: {PortTemplates: ptr([]cm.CmdbPortTemplate{
+			{Name: "p1", TemplatePath: "front/p1", PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1_000_000_000}},
+		})},
+	}
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{{AssetType: "rack_scale_system", ModelRevisionId: &rack, Quantity: 14}}}
+	links := NetworkLinkPreview(in, "", models)
+	if !slices.ContainsFunc(links, func(link c.KickoffNetworkLinkPreview) bool {
+		return link.Link == "oob_access" && link.State == "compatible" && slices.Equal(link.SpeedsBps, []int64{1_000_000_000})
+	}) {
+		t.Fatalf("published rack-local BMC and switch ports must be usable without an external OOB access switch: %+v", links)
+	}
+}

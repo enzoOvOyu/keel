@@ -164,4 +164,9 @@ func TestArchitecturePreviewUsesOnlyKnowledgeSupportedReferences(t *testing.T) {
 	}) {
 		t.Fatalf("the selected reference must keep its applicable wiring options: %+v", options)
 	}
+	in.DeviceGroups = in.DeviceGroups[:1]
+	conditional := ArchitecturePreview(in, "train", models, []string{"dgx-b300-spectrum"})[0]
+	if len(value(conditional.ComputeArchitectures)) == 0 || conditional.RecommendedArchitectureId != nil {
+		t.Fatalf("an inventory gap should show a diagnostic reference without recommending it: %+v", conditional)
+	}
 }

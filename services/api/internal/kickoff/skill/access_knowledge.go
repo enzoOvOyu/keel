@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"keel/services/api/internal/kickoff/knowledge"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 const (
@@ -33,21 +34,38 @@ func outOfBandKnowledgeRequested(in Input) bool {
 // a GPU compute reference. Model ports provide the project-specific counts.
 func accessKnowledgeQueries(in Input, sources []knowledge.PlanningSource) []knowledge.PlanningQuery {
 	management, storage := accessKnowledgeTopics(in)
+	networks, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
+	var referenceIDs []string
+	for _, network := range networks {
+		referenceIDs = append(referenceIDs, network.ReferenceId)
+	}
+	var selectedURLs []string
+	if len(referenceIDs) > 0 {
+		for _, ref := range append(EngineeringCatalog().References, previewHardwareReferences(referenceIDs)...) {
+			if slices.Contains(referenceIDs, ref.ReferenceId) {
+				selectedURLs = append(selectedURLs, ref.SourceUrls...)
+			}
+		}
+	}
 	var out []knowledge.PlanningQuery
 	for _, source := range sources {
 		b300 := sameReferenceDocument(b300NetworkDocument, source.URL)
 		basepod := strings.HasPrefix(source.URL, basepodDeployPath) &&
 			(strings.HasSuffix(source.URL, "/network-overview.html") || strings.HasSuffix(source.URL, "/DG11192005-Deployment-Guide.pdf"))
-		rubin := source.URL == "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
-		if outOfBandKnowledgeRequested(in) && (b300 || basepod || rubin) {
+		// Search the selected architecture's network chapter before relying on
+		// a general reference for management or client access.
+		selected := slices.ContainsFunc(selectedURLs, func(url string) bool {
+			return sameReferenceDocument(url, source.URL)
+		})
+		if outOfBandKnowledgeRequested(in) && (selected || b300 || basepod) {
 			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: OutOfBandTopic,
 				Query: `"out of band" OR "out-of-band" OR BMC OR IPMI`})
 		}
-		if management && (b300 || basepod || rubin) {
+		if management && (selected || b300 || basepod) {
 			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: HostAccessTopic,
 				Query: `"in-band management" OR "in-band network" OR "bonded interface" OR "control plane" OR "multi-chassis link aggregation"`})
 		}
-		if storage && (b300 || basepod) {
+		if storage && (selected || b300 || basepod) {
 			out = append(out, knowledge.PlanningQuery{Source: source.Revision, Topic: StorageAccessTopic,
 				Query: `"dedicated storage" OR "storage fabric" OR "storage ethernet networks" OR "NFS storage"`})
 		}

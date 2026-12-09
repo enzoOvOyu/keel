@@ -645,35 +645,56 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if err := planning.ValidateArchitectureSelections(input, models); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 	}
-	if len(referenceChoices) > 0 && s.SkillEnabled && s.Skill != nil {
+	var confirmedNetworks []c.KickoffEffectiveComputeNetwork
+	var networks []c.KickoffEffectiveComputeNetwork
+	for _, req := range deref(deref(input.SiteConstraints).NetworkRequirements) {
+		if req.ComputeArchitectureId != nil {
+			confirmedNetworks = append(confirmedNetworks, c.KickoffEffectiveComputeNetwork{
+				NetworkGroup: req.NetworkGroup, ReferenceId: deref(req.ComputeReference),
+				Technology: c.KickoffEffectiveComputeNetworkTechnology(deref(req.ComputeTechnology)), PatternId: string(deref(req.ComputePattern)),
+			})
+		}
+	}
+	networks = append(networks, confirmedNetworks...)
+	for _, group := range referenceChoices {
+		for _, choice := range group.Choices {
+			if !slices.ContainsFunc(networks, func(n c.KickoffEffectiveComputeNetwork) bool {
+				return n.NetworkGroup == group.NetworkGroup && n.ReferenceId == choice.Reference.ReferenceId
+			}) {
+				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
+					ReferenceId: choice.Reference.ReferenceId, Technology: c.KickoffEffectiveComputeNetworkTechnology(choice.Technology), PatternId: choice.PatternId})
+			}
+		}
+	}
+	if len(networks) > 0 && s.Skill != nil {
 		var pack *uuid.UUID
 		if err := s.IAM.Pool.QueryRow(ctx, `SELECT (versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&pack); err != nil {
 			return err
 		}
-		if pack != nil {
-			networks := make([]c.KickoffEffectiveComputeNetwork, 0, len(referenceChoices))
-			for _, group := range referenceChoices {
-				choice := group.Choices[0]
-				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
-					ReferenceId: choice.Reference.ReferenceId, Technology: "roce", PatternId: choice.PatternId})
+		profiles := make([]string, 0, len(input.EquipmentProfiles))
+		for _, profile := range input.EquipmentProfiles {
+			profiles = append(profiles, string(profile))
+		}
+		knowledgeContext := skill.PlanningContext(input, nil, networks...)
+		knowledgeContext["network_architecture_skill"] = true
+		evidence, missing, _, _ := s.Skill.DemandReferenceEvidence(ctx, skill.Input{
+			PackRevision: pack, Context: knowledgeContext, EquipmentProfiles: profiles,
+		}, networks)
+		for _, network := range confirmedNetworks {
+			if slices.Contains(missing, network.ReferenceId) {
+				return planningError("COMPUTE_ARCHITECTURE_CHANGED", fmt.Sprintf(
+					"%s：固定知识包缺少所选参考 %s 的组网或定容证据，请返回网络连接要求重新核对 / Review the selected reference in Network Requirements", network.NetworkGroup, network.ReferenceId))
 			}
-			profiles := make([]string, 0, len(input.EquipmentProfiles))
-			for _, profile := range input.EquipmentProfiles {
-				profiles = append(profiles, string(profile))
-			}
-			evidence, _, _, _ := s.Skill.DemandReferenceEvidence(ctx, skill.Input{
-				PackRevision: pack, Context: skill.PlanningContext(input, nil, networks...), EquipmentProfiles: profiles,
-			}, networks)
-			for _, group := range referenceChoices {
-				for i := range group.Choices {
-					choice := &group.Choices[i]
-					for _, item := range evidence {
-						if skill.EvidenceMatchesReference(choice.Reference, item) {
-							addArchitectureEvidence(&choice.Evidence, item)
-						}
-						if len(deref(choice.Evidence)) >= 2 {
-							break
-						}
+		}
+		for _, group := range referenceChoices {
+			for i := range group.Choices {
+				choice := &group.Choices[i]
+				for _, item := range evidence {
+					if skill.EvidenceMatchesReference(choice.Reference, item) {
+						addArchitectureEvidence(&choice.Evidence, item)
+					}
+					if len(deref(choice.Evidence)) >= 2 {
+						break
 					}
 				}
 			}
