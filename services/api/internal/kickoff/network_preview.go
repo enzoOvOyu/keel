@@ -1,6 +1,8 @@
 package kickoff
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/storage"
 )
 
 func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) error {
@@ -100,6 +103,30 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
 		return nil
 	}
+	// 已完成的推荐与确认使用同一份返回值，包含候选、画布、端口预算和证据。
+	var store storage.ObjectStore
+	var objectKey string
+	if s.Store != nil && pack != nil && s.SkillEnabled && s.Skill != nil {
+		store, err = s.Store(r.Context())
+		if err == nil {
+			hash := sha256.New()
+			err = json.NewEncoder(hash).Encode([]any{planning.Version, skill.NetworkArchitectureVersion, pack, group, input, models})
+			if err != nil {
+				return err
+			}
+			objectKey = fmt.Sprintf("kickoff/%s/%s/network-previews/%s/%s/%x.json", actor.TenantID, project, deref(actor.DeploymentID), r.URL.Query().Get("plan_id"), hash.Sum(nil))
+			if body, readErr := store.Get(r.Context(), objectKey); readErr == nil {
+				var saved []c.KickoffNetworkLinkPreview
+				readErr = json.NewDecoder(body).Decode(&saved)
+				body.Close()
+				if readErr == nil && len(saved) > 0 {
+					w.Header().Set("X-Keel-Preview-Cache", "hit")
+					iam.JSON(w, http.StatusOK, saved)
+					return nil
+				}
+			}
+		}
+	}
 	input = planning.ResolveAccessArchitecture(input, models)
 	refs := planning.ArchitectureReferenceTargets(input, group, models)
 	var selection skill.NetworkArchitecture
@@ -151,6 +178,13 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		}
 	} else {
 		links = planning.ArchitecturePreview(input, group, models, []string{})
+	}
+	if objectKey != "" && selection.Reviewed && len(links) > 0 && links[0].RecommendedArchitectureId != nil {
+		if writeErr := putPlanningArtifact(r.Context(), store, objectKey, "application/json", marsh(links)); writeErr != nil {
+			slog.WarnContext(r.Context(), "persist network recommendation", "project_id", project, "error", writeErr)
+		} else {
+			w.Header().Set("X-Keel-Preview-Cache", "stored")
+		}
 	}
 	iam.JSON(w, http.StatusOK, links)
 	return nil
