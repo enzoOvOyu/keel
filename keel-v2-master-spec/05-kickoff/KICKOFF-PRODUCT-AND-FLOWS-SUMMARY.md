@@ -45,3 +45,7 @@ Kickoff is low-interaction and backend-heavy. It uses CMDB's single asset rule a
 - 项目 `9f44d7c7-59d1-4986-b798-f3884023d765` 的 14 柜草稿已验证手动选定正式型号修订、预览切换与确认回放。Shuffle 方案为 32 Leaf／16 Spine，SN6800-LD 直连为 8 Leaf／4 Spine，两者均有 16,128 条参考 Lane。直连验收生成 ID 为 `01a259b9-d0c6-76e8-961c-52d7b4fdc08c`。[浏览器与数据验收](../../docs/qa/kickoff-network-recommendation/README.md)
 - 同项目另一个 14 柜混合生成记录有 1,863 条物理连接，1,799 条已匹配目录物料。模拟桥架加长后，同一条回路目录线缆由 15 m 变为 30 m。模拟降低四个网络柜功率后有 13 台待落位，恢复容量即恢复落位。[容量及落位回归入口](../../services/api/internal/kickoff/planning/document_placement_test.go)
 - 7 柜 DDN 历史实跑生成双平面结构及 976 条配套端接，缺双平面托盘映射，计算端接为 0。28 柜 VAST 历史实跑 `01a25901-9053-7b68-b19e-54ac4baaf67b` 有两 SU、32,256 条计算参考 Lane，以及 524 条带内、526 条存储、2,218 条带外端接。现有最新验收到推荐和规划生成。施工核验仍需项目光纤 SKU、端口对应，以及经 Shuffle 方案的实物通道表。正式入库与下游交付需另有该项目的发布记录。
+
+## HGX B300 NVL8 NCP 推荐
+
+按已发布 HGX 整机型号和变体命中文档。NVIS138-NCPRA-B300 v2 属于 HGX NVL8 NCP Spectrum-X，DGX B300、B300 GPU 组件、HGX 底板与 GB300 NVL72 使用各自的身份和参考。Go 用证据支持的具体方案定容，效果通过 `hgx_ncp_sizing` 进入原推荐页和画布。双平面光纤直连，四平面的 Shuffle 条件由接入、上联和层数分别决定。融合网按主机数量核算，BF3 双口作为共有的南北向物理接入，HPS 前端独立计数。本阶段验收范围为推荐，确认与施工端接编译单独验收。[规则索引](../../docs/knowledge/HGX-B300-NCP-SPX-RULES.md) · [推荐页验收](../../docs/qa/kickoff-hgx-b300-ncp/README.md)

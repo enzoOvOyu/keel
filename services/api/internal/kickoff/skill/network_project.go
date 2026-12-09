@@ -139,7 +139,8 @@ type ConvergedRule struct {
 	UpperParts   []string        `json:"upper_part_numbers,omitempty"`
 	Anchor       string          `json:"anchor,omitempty"`
 	Page         int             `json:"page"`
-	RacksPerUnit int             `json:"racks_per_unit"`
+	RacksPerUnit int             `json:"racks_per_unit,omitempty"`
+	NodesPerUnit int             `json:"nodes_per_unit,omitempty"`
 	Partitions   []string        `json:"partitions"`
 	Bands        []ConvergedBand `json:"bands"`
 }

@@ -30,7 +30,7 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 	add := func(choice c.KickoffComputeArchitectureChoice) {
 		id := deref(choice.ArchitectureId)
 		family := architectureTradeoff(choice)
-		if id != "" && !seen[id] && (!families[family] || id == selected) && planning.SelectableArchitecture(choice) {
+		if id != "" && !seen[id] && (!families[family] || id == selected) && (planning.SelectableArchitecture(choice) || choice.HgxNcpSizing != nil) {
 			families[family] = true
 			seen[id] = true
 			display = append(display, choice)
@@ -69,7 +69,7 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 				return e.OriginalChunkId != nil && deref(e.Page) == fmt.Sprint(layout.Page)
 			})
 		}
-		if published && (deref(choice.Feasible) || choice.ReferenceSizing != nil || choice.ReferenceLayout != nil) {
+		if published && (deref(choice.Feasible) || choice.ReferenceSizing != nil || choice.ReferenceLayout != nil || choice.HgxNcpSizing != nil) {
 			add(choice)
 		}
 	}
@@ -145,6 +145,9 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 // the failure boundary, optical implementation, tiers, wiring and port budget.
 func architectureTradeoff(choice c.KickoffComputeArchitectureChoice) string {
 	prefix := fmt.Sprintf("%s/%s/%s/%s", choice.Technology, choice.PatternId, choice.Reference.ReferenceId, deref(choice.AccessWiring))
+	if s := choice.HgxNcpSizing; s != nil {
+		return fmt.Sprintf("%s/ncp/%d/%d/%d", prefix, s.Tiers, s.Planes, s.NodesPerSu)
+	}
 	if l := choice.ReferenceLayout; l != nil {
 		return fmt.Sprintf("%s/layout/%d/%d", prefix, l.Tiers, l.Planes)
 	}

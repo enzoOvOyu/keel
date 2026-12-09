@@ -415,7 +415,7 @@ export function NetworkPlanningInputs({
     choice.confirmation?.design_digest === selectedRequirement.confirmed_design?.design_digest &&
     choice.confirmation?.knowledge_pack_revision_id === selectedRequirement.confirmed_design?.knowledge_pack_revision_id;
   const canApply = completeScope && !disabled && !rates.isFetching && value === settledInput &&
-    !!activeChoice && !isConfirmed(activeChoice);
+    !!activeChoice && (!activeChoice.hgx_ncp_sizing || !!activeChoice.confirmation) && !isConfirmed(activeChoice);
   const confirmArchitecture = () => {
     if (!canApply || !activeChoice) return;
     const chosen = activeChoice;
@@ -463,6 +463,16 @@ export function NetworkPlanningInputs({
               )}
             </p>
           )}
+        {activeChoice?.hgx_ncp_sizing && activeChoice.findings?.map(finding =>
+          <p key={finding.subject} className="text-sm text-warning">
+            {w(finding.message.split(" / ")[0], finding.message.split(" / ").at(-1) ?? finding.message)}
+          </p>
+        )}
+        {activeChoice?.hgx_ncp_sizing && !activeChoice.confirmation && (
+          <p className="text-xs text-muted-foreground">
+            {w("当前为网络推荐。端接与光路编译完成后可确认用于规划生成。", "Network recommendation available. Plan confirmation requires compiled circuits and optical paths.")}
+          </p>
+        )}
         {canApply && (
           <Button type="button" onClick={confirmArchitecture}>
             <Check className="size-4" />
@@ -757,6 +767,7 @@ export function NetworkPlanningInputs({
     separateRacks,
     pod: req("compute").compute_pod,
     sizing: activeChoice?.reference_sizing,
+    hgxSizing: activeChoice?.hgx_ncp_sizing,
     referenceLayout: activeChoice?.reference_layout ?? previewCompute?.documented_layout,
     projectFabric: previewCompute?.project_fabric,
     computeUnavailable: !!previewCompute?.architecture_missing && !activeChoice && !previewCompute.documented_layout,

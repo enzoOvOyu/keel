@@ -2,6 +2,7 @@ const names: Record<string, string> = {
     "dgx-gb300-xdr": "DGX GB300 SuperPOD · Quantum-X800",
     "dgx-b300-xdr": "DGX B300 SuperPOD · Quantum-X800",
     "dgx-b300-spectrum": "DGX B300 SuperPOD · Spectrum-X",
+    "hgx-b300-ncp-spectrum": "HGX B300 NVL8 · NCP Spectrum-X",
     "hgx-b300": "HGX B300 AI Factory",
     "hgx-h100-h200-b200": "HGX H100 / H200 / B200 AI Factory",
     "gb300-nvl72": "GB300 NVL72 AI Factory",

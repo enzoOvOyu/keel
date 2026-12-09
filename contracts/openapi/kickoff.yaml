@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.78.0
+  version: 1.79.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8598,6 +8598,7 @@ components:
         confirmation: {$ref: '#/components/schemas/KickoffConfirmedNetworkDesign'}
         recommendation: {$ref: '#/components/schemas/KickoffArchitectureRecommendation'}
         architecture_id: {type: string}
+        hgx_ncp_sizing: {$ref: '#/components/schemas/KickoffHgxNcpSizing'}
         reference_sizing: {$ref: '#/components/schemas/KickoffComputeReferenceSizing'}
         reference_layout: {$ref: '#/components/schemas/KickoffComputeReferenceLayout'}
         feasible: {type: boolean, description: Physical wiring qualification for this input.}
@@ -8619,6 +8620,26 @@ components:
         reference: {$ref: '#/components/schemas/KickoffEngineeringReference'}
         pattern_id: {type: string}
         technology: {type: string, enum: [ethernet, roce, infiniband]}
+    KickoffHgxNcpSizing:
+      type: object
+      additionalProperties: false
+      description: HGX B300 NCP design point and project switch budget. Per-plane rates are one-way.
+      required: [document_id, page, nodes, nodes_per_su, su_count, tiers, planes, rails_per_leaf, lane_gbps, leaf_count, spine_count, super_spine_count, access_shuffle, uplink_shuffle]
+      properties:
+        document_id: {type: string}
+        page: {type: integer, minimum: 1}
+        nodes: {type: integer, minimum: 1}
+        nodes_per_su: {type: integer, minimum: 1}
+        su_count: {type: integer, minimum: 1}
+        tiers: {type: integer, minimum: 1}
+        planes: {type: integer, minimum: 1}
+        rails_per_leaf: {type: integer, minimum: 1}
+        lane_gbps: {type: integer, minimum: 1}
+        leaf_count: {type: integer, minimum: 1}
+        spine_count: {type: integer, minimum: 1}
+        super_spine_count: {type: integer, minimum: 0}
+        access_shuffle: {type: boolean}
+        uplink_shuffle: {type: boolean}
     KickoffComputeReferenceLayout:
       type: object
       additionalProperties: false

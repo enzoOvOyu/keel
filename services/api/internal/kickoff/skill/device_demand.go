@@ -68,6 +68,18 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 				return item.Approved && item.Locator["canonical_url"] == doc.URL && item.Locator["original_chunk_id"] != nil && page != nil && *page == layout.Page
 			})
 		}
+		if doc := referenceGuide(ref); doc != nil && len(doc.SizingPages) > 0 {
+			supported = true
+			for _, requiredPage := range doc.SizingPages {
+				if !slices.ContainsFunc(in.Evidence, func(item Evidence) bool {
+					page, _ := item.Locator["page"].(*int)
+					return item.Approved && item.Locator["canonical_url"] == doc.URL && item.Locator["original_chunk_id"] != nil && page != nil && *page == requiredPage
+				}) {
+					supported = false
+					break
+				}
+			}
+		}
 		if err != nil || !supported {
 			missing = append(missing, ref)
 		}

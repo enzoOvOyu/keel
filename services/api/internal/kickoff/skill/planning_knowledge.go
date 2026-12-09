@@ -52,6 +52,10 @@ func sameReferenceDocument(reference, source string) bool {
 	if a.Hostname() == "partners.nvidia.com" && strings.EqualFold(a.Path, "/DocumentDetails") {
 		return strings.EqualFold(b.Path, a.Path) && a.Query().Get("DocID") != "" && a.Query().Get("DocID") == b.Query().Get("DocID")
 	}
+	if a.Hostname() == "partners.nvidia.com" && a.Path == "/" && a.Fragment != "" {
+		return b.Path == a.Path && b.Fragment == a.Fragment
+	}
+
 	// NVIDIA 的 Enterprise RA 已从 /enterprise-reference-architectures/<产品>/latest/
 	// 迁移至 /reference-architectures/<产品>/。只接受同一出版方、同一产品族。
 	family := func(u *url.URL) string {
@@ -490,7 +494,7 @@ func referenceWiringSource(pages []string, sources map[uuid.UUID]knowledge.Plann
 	for id, source := range sources {
 		sourcePage := strings.SplitN(source.URL, "#", 2)[0]
 		for _, page := range pages {
-			if !sameReferenceDocument(page, sourcePage) {
+			if !sameReferenceDocument(page, source.URL) {
 				continue
 			}
 			priority := 0

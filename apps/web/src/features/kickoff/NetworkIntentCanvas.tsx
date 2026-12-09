@@ -158,6 +158,7 @@ export function NetworkIntentCanvas({
   w,
   sizing,
   referenceLayout,
+  hgxSizing,
   projectFabric,
   computeUnavailable,
 }: {
@@ -174,6 +175,7 @@ export function NetworkIntentCanvas({
   linkRates?: LinkPreview[];
   w: NetworkWords;
   sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
+  hgxSizing?: components["schemas"]["KickoffHgxNcpSizing"];
   referenceLayout?: components["schemas"]["KickoffComputeReferenceLayout"];
 }) {
   const [legendSelection, setLegendSelection] = useState<{
@@ -312,7 +314,23 @@ export function NetworkIntentCanvas({
         0,
         w("Compute Fabric · GPU 东西向", "Compute Fabric · GPU east–west"),
       );
-      if (sizing) {
+      if (hgxSizing) {
+        const s = hgxSizing;
+        const tiers = [
+          ["hgx", "HGX B300 NVL8", w(`${s.nodes} 台 · ${s.su_count} SU`, `${s.nodes} servers · ${s.su_count} SU`)],
+          ...(s.access_shuffle ? [["access-shuffle", "Shuffle", w("接入分纤", "Access fibers")]] : []),
+          ["hgx-leaf", "Leaf", w(`${s.leaf_count} 台 · ${s.planes} 平面`, `${s.leaf_count} switches · ${s.planes} planes`)],
+          ...(s.uplink_shuffle ? [["uplink-shuffle", "Shuffle", w("上联分纤", "Uplink fibers")]] : []),
+          ["hgx-spine", "Spine", String(s.spine_count)],
+          ...(s.super_spine_count > 0 ? [["hgx-super-spine", "SuperSpine", String(s.super_spine_count)]] : []),
+        ];
+        tiers.forEach(([id, title, detail], index) => {
+          target(id, "compute", index * columnPitch, 34, title, detail);
+          if (index > 0) {
+            relation(tiers[index - 1][0], id, index <= (s.access_shuffle ? 2 : 1) ? "compute_access" : "compute_uplink", s.lane_gbps);
+          }
+        });
+      } else if (sizing) {
         const total = (count: number) => w(`${count} 台`, `${count} switches`);
         target(
           "rubin-trays",
@@ -680,6 +698,7 @@ export function NetworkIntentCanvas({
     linkRates,
     sizing,
     referenceLayout,
+  hgxSizing,
     projectFabric,
     computeUnavailable,
     w,

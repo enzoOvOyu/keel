@@ -4630,9 +4630,12 @@ type KickoffComputeArchitectureChoice struct {
 	Evidence     *[]KickoffArchitectureEvidence   `json:"evidence,omitempty"`
 
 	// Feasible Physical wiring qualification for this input.
-	Feasible  *bool                   `json:"feasible,omitempty"`
-	Findings  *[]KickoffPlanningIssue `json:"findings,omitempty"`
-	PatternId string                  `json:"pattern_id"`
+	Feasible *bool                   `json:"feasible,omitempty"`
+	Findings *[]KickoffPlanningIssue `json:"findings,omitempty"`
+
+	// HgxNcpSizing HGX B300 NCP design point and project switch budget. Per-plane rates are one-way.
+	HgxNcpSizing *KickoffHgxNcpSizing `json:"hgx_ncp_sizing,omitempty"`
+	PatternId    string               `json:"pattern_id"`
 
 	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
 	Preview *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
@@ -5345,6 +5348,24 @@ type KickoffFileUpload struct {
 	DeploymentId *openapi_types.UUID `json:"deployment_id,omitempty"`
 	File         openapi_types.File  `json:"file"`
 	ProjectId    openapi_types.UUID  `json:"project_id"`
+}
+
+// KickoffHgxNcpSizing HGX B300 NCP design point and project switch budget. Per-plane rates are one-way.
+type KickoffHgxNcpSizing struct {
+	AccessShuffle   bool   `json:"access_shuffle"`
+	DocumentId      string `json:"document_id"`
+	LaneGbps        int    `json:"lane_gbps"`
+	LeafCount       int    `json:"leaf_count"`
+	Nodes           int    `json:"nodes"`
+	NodesPerSu      int    `json:"nodes_per_su"`
+	Page            int    `json:"page"`
+	Planes          int    `json:"planes"`
+	RailsPerLeaf    int    `json:"rails_per_leaf"`
+	SpineCount      int    `json:"spine_count"`
+	SuCount         int    `json:"su_count"`
+	SuperSpineCount int    `json:"super_spine_count"`
+	Tiers           int    `json:"tiers"`
+	UplinkShuffle   bool   `json:"uplink_shuffle"`
 }
 
 // KickoffHostAddress defines model for KickoffHostAddress.

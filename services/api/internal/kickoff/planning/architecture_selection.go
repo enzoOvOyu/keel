@@ -162,6 +162,10 @@ func ArchitectureReferenceTargets(in c.KickoffInteractiveInput, group string, mo
 	if len(hosts) == 0 {
 		return nil
 	}
+	if reference, ok := hgxNcpMatch(matrixReferenceMatches(in, group, nodes, hosts, models)); ok {
+		return []c.KickoffEffectiveComputeNetwork{{NetworkGroup: group, ReferenceId: reference.Reference.ReferenceId,
+			PatternId: reference.PatternId, Technology: "roce"}}
+	}
 	var targets []c.KickoffEffectiveComputeNetwork
 	for _, ref := range exactSUReferences(in, models, group, hosts, skill.EngineeringCatalog(), true) {
 		pattern := value(ref.RecommendedComputePattern)
@@ -187,6 +191,12 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 	}
 	if len(hosts) == 0 {
 		return nil
+	}
+	if reference, ok := hgxNcpMatch(matrixReferenceMatches(in, group, nodes, hosts, models)); ok {
+		if !allows(reference.Reference.ReferenceId) {
+			return nil
+		}
+		return hgxNcpOptions(in, group, nodes, reference, models)
 	}
 	if scheduledComputeGroups(in)[group] {
 		options := matrixArchitectureOptions(in, group, nodes, hosts, models, allows)

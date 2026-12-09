@@ -108,7 +108,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		solve := func(sources []string, doc *skill.FabricInterpretation) ([]c.KickoffComputeArchitectureChoice, *c.KickoffProjectFabric) {
 			links = planning.ArchitecturePreview(input, group, models, sources)
 			links[0].ProjectFabric = planning.ProjectFabric(input, group, models, doc, nil)
-			return slices.DeleteFunc(slices.Clone(deref(links[0].ComputeArchitectures)), func(c c.KickoffComputeArchitectureChoice) bool { return !planning.SelectableArchitecture(c) }), links[0].ProjectFabric
+			return slices.DeleteFunc(slices.Clone(deref(links[0].ComputeArchitectures)), func(c c.KickoffComputeArchitectureChoice) bool {
+				return !planning.SelectableArchitecture(c) && c.HgxNcpSizing == nil
+			}), links[0].ProjectFabric
 		}
 		selection, err = s.selectNetworkArchitecture(r, project, pack, input, models, refs, solve)
 		if err != nil {
@@ -125,6 +127,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		if pack != nil {
 			for i := range deref(links[0].ComputeArchitectures) {
 				choice := &(*links[0].ComputeArchitectures)[i]
+				if choice.HgxNcpSizing != nil {
+					continue
+				}
 				receipt := c.KickoffConfirmedNetworkDesign{ArchitectureId: deref(choice.ArchitectureId), KnowledgePackRevisionId: *pack, Evidence: choice.Evidence, ProjectFabric: links[0].ProjectFabric}
 				var originals []uuid.UUID
 				for _, ev := range deref(choice.Evidence) {

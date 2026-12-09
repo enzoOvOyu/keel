@@ -11549,6 +11549,23 @@ export interface components {
             /** Format: uuid */
             evidence_id?: string;
         };
+        /** @description HGX B300 NCP design point and project switch budget. Per-plane rates are one-way. */
+        KickoffHgxNcpSizing: {
+            document_id: string;
+            page: number;
+            nodes: number;
+            nodes_per_su: number;
+            su_count: number;
+            tiers: number;
+            planes: number;
+            rails_per_leaf: number;
+            lane_gbps: number;
+            leaf_count: number;
+            spine_count: number;
+            super_spine_count: number;
+            access_shuffle: boolean;
+            uplink_shuffle: boolean;
+        };
         /** @description Per-rack reference scale-up domain. These figures describe the document, not field observations. */
         KickoffNVLinkReferenceDomain: {
             generation: number;
@@ -11621,6 +11638,7 @@ export interface components {
             confirmation?: components["schemas"]["KickoffConfirmedNetworkDesign"];
             recommendation?: components["schemas"]["KickoffArchitectureRecommendation"];
             architecture_id?: string;
+            hgx_ncp_sizing?: components["schemas"]["KickoffHgxNcpSizing"];
             reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
             reference_layout?: components["schemas"]["KickoffComputeReferenceLayout"];
             /** @description Physical wiring qualification for this input. */

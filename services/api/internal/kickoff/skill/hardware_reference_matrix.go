@@ -51,11 +51,12 @@ func ReferenceAssemblyElevation(ref string, variant uuid.UUID) *AssemblyElevatio
 }
 
 type referenceDocument struct {
-	Assembly   *AssemblyElevationExample `json:"assembly_elevation,omitempty"`
-	Elevations []RackElevationExample    `json:"elevations,omitempty"`
-	URL        string                    `json:"url"`
-	SHA256     string                    `json:"sha256"`
-	Pages      []referencePage           `json:"pages"`
+	Assembly    *AssemblyElevationExample `json:"assembly_elevation,omitempty"`
+	Elevations  []RackElevationExample    `json:"elevations,omitempty"`
+	URL         string                    `json:"url"`
+	SHA256      string                    `json:"sha256"`
+	SizingPages []int                     `json:"sizing_pages,omitempty"`
+	Pages       []referencePage           `json:"pages"`
 }
 
 type referencePage struct {

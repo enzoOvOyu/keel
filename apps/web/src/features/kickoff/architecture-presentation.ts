@@ -2,6 +2,17 @@ import type { components } from "@keel/api-client/schema";
 import { computeReferenceName } from "./compute-reference";
 
 export function architecturePresentation(choice: components["schemas"]["KickoffComputeArchitectureChoice"], w: (zh: string, en: string) => string) {
+  const ncp = choice.hgx_ncp_sizing;
+  if (ncp) {
+    const rails = ncp.rails_per_leaf === 2 ? w("双 Rail 分组", "Paired rails") : w("Rail 隔离", "Isolated rails");
+    const path = ncp.access_shuffle ? w("接入经 Shuffle", "Shuffle access") : w("接入直连", "Direct access");
+    const perHostLoss = ncp.rails_per_leaf * ncp.lane_gbps;
+    return {
+      title: w(`${ncp.tiers} 层 ${ncp.planes} 平面 · ${rails}`, `${ncp.tiers} tiers · ${ncp.planes} planes · ${rails}`),
+      detail: w(`${ncp.nodes_per_su} 台／SU · ${path} · ${ncp.lane_gbps}G／Lane`, `${ncp.nodes_per_su} nodes/SU · ${path} · ${ncp.lane_gbps}G/lane`),
+      explanation: w(`单台 Leaf 故障最多影响 ${Math.min(ncp.nodes, ncp.nodes_per_su)} 台节点，每台损失 ${perHostLoss} Gb/s 单向接入能力。`, `One leaf outage affects up to ${Math.min(ncp.nodes, ncp.nodes_per_su)} nodes, each losing ${perHostLoss} Gb/s of one-way access capacity.`),
+    };
+  }
   const s = choice.reference_sizing;
   if (s) {
     const optics = s.optical_technology === "multi_asic_cpo" ? w("多 ASIC CPO", "Multi-ASIC CPO")

@@ -106,7 +106,11 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	rule := doc.Rule
 	f := &c.KickoffProjectFabric{ReferenceId: doc.Reference, SourceRevisionId: doc.Source, Page: rule.Page, Partitions: slices.Clone(rule.Partitions), Status: "ready", Pools: []c.KickoffFabricPortPool{}, Demands: []c.KickoffFabricPortDemand{}, Gaps: []string{}}
 	gaps := map[string]bool{}
-	var racks int
+	var referenceMembers int
+	unitSize, unitName := rule.RacksPerUnit, "柜"
+	if rule.NodesPerUnit > 0 {
+		unitSize, unitName = rule.NodesPerUnit, "台"
+	}
 	var needs []fabricPortNeed
 	var switches []fabricChassis
 	stock := map[string]int{}
@@ -155,6 +159,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				}
 			}
 			slots := trayAccessSlots(dev, purpose, "dedicated")
+			if rule.NodesPerUnit > 0 && part == "compute_inband" && usesGPUFabric(dev.kind, dev.role) && purpose == "management" {
+				slots = Slots(dev.model, "storage_inband_capable")
+			}
 			added := 0
 			appliance := storageAppliance(dev)
 			for _, p := range slots {
@@ -193,7 +200,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			if !matches {
 				continue
 			}
-			racks += g.Quantity
+			referenceMembers += g.Quantity
 			for _, a := range value(m.AssemblyTemplates) {
 				if a.AssetType != "compute_tray" || a.Quantity < 1 {
 					continue
@@ -209,6 +216,18 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			}
 		} else {
 			d := device{kind: g.AssetType, role: hostPlanningRole(g), model: m, groupInput: g}
+			if rule.NodesPerUnit > 0 && usesGPUFabric(d.kind, d.role) {
+				if !slices.ContainsFunc(skill.MatchingHardwareReferences(m.ModelId, m.VariantId, g.AssetType, 1, "roce"), func(choice c.KickoffComputeArchitectureChoice) bool {
+					return choice.Reference.ReferenceId == doc.Reference
+				}) {
+					continue
+				}
+				referenceMembers += g.Quantity
+				// The two BF3 ports are shared north–south exits. HPS uses
+				// the existing upper layer, not a duplicate server port.
+				add(m.ModelRevisionId, "", d, g.Quantity, "management", "compute_inband", true)
+				continue
+			}
 			if storageAppliance(d) {
 				if storageActive && !storageBackendOnly(d, trayAccessSlots(d, "storage", "dedicated")) {
 					add(m.ModelRevisionId, "", d, g.Quantity, "storage", "hps", true)
@@ -225,19 +244,19 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			}
 		}
 	}
-	if racks == 0 {
+	if referenceMembers == 0 {
 		return nil
 	}
-	f.Units = (racks + rule.RacksPerUnit - 1) / rule.RacksPerUnit
+	f.Units = (referenceMembers + unitSize - 1) / unitSize
 	for _, n := range needs {
 		f.Demands = append(f.Demands, n.row)
 	}
 	i := slices.IndexFunc(rule.Bands, func(b skill.ConvergedBand) bool {
-		return racks >= rule.RacksPerUnit && f.Units >= b.Min && f.Units <= b.Max
+		return (rule.NodesPerUnit > 0 || referenceMembers >= unitSize) && f.Units >= b.Min && f.Units <= b.Max
 	})
 	if i < 0 {
 		f.Status = "outside_reference"
-		f.Gaps = []string{fmt.Sprintf("%d 柜超出本参考的融合网适用范围（%d–%d 柜）", racks, rule.Bands[0].Min*rule.RacksPerUnit, rule.Bands[len(rule.Bands)-1].Max*rule.RacksPerUnit)}
+		f.Gaps = []string{fmt.Sprintf("%d %s超出本参考的融合网适用范围（最多 %d %s）", referenceMembers, unitName, rule.Bands[len(rule.Bands)-1].Max*unitSize, unitName)}
 		return f
 	}
 	band := rule.Bands[i]
@@ -247,6 +266,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	// explicitly requested read/write target. Back-end replication is separate.
 	var client, front int64
 	for _, n := range needs {
+		if rule.NodesPerUnit > 0 && n.row.Partition == "compute_inband" {
+			client += n.row.SpeedBps * int64(n.row.Count)
+		}
 		if n.row.Partition == "hps" {
 			if n.appliance {
 				front += n.row.SpeedBps * int64(n.row.Count)
