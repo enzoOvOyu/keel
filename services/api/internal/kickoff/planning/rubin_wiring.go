@@ -29,6 +29,56 @@ func rubinNativePort(port cm.CmdbPortTemplate, channel int) cm.CmdbPortTemplate 
 	return port
 }
 
+// Switch template coordinates describe a lane. Resolve its physical fiber socket
+// independently of whether this hop goes through a shuffle panel.
+func rubinSwitchSocket(p cm.CmdbPortTemplate) string {
+	if socket, _, ok := strings.Cut(p.TemplatePath, rubinNativeChannelPath); ok {
+		return socket
+	}
+	cage, child, split := strings.Cut(p.TemplatePath, planningModePath)
+	if !split {
+		return ""
+	}
+	switch {
+	case strings.EqualFold(value(p.Connector), "MMC-16"):
+		return cage
+	case strings.EqualFold(value(p.Connector), "OSFP"):
+		mode, lane, _ := strings.Cut(child, "/")
+		n, err := strconv.Atoi(lane)
+		if mode == "8x200G" && err == nil && n >= 1 && n <= 8 {
+			return fmt.Sprintf("%s/MPO-%d", cage, 1+(n-1)/4)
+		}
+	}
+	return ""
+}
+
+// A direct four-channel cable must have the same peer socket on every used
+// lane in both directions. Shared or shuffled exits keep their design coordinates.
+func qualifyDirectSocketPairs(links []pair) {
+	type socket struct{ device, path string }
+	peers := make(map[socket]socket)
+	fanout := make(map[socket]bool)
+	bind := func(local, remote socket) {
+		if previous, ok := peers[local]; ok && previous != remote {
+			fanout[local] = true
+		}
+		peers[local] = remote
+	}
+	for _, link := range links {
+		if link.refSocketA == "" || link.refSocketB == "" {
+			continue
+		}
+		a, b := socket{link.a, link.refSocketA}, socket{link.b, link.refSocketB}
+		bind(a, b)
+		bind(b, a)
+	}
+	for i := range links {
+		link := &links[i]
+		link.refDirectSpan = link.refDirectSpan && link.refSocketA != "" && link.refSocketB != "" &&
+			!fanout[socket{link.a, link.refSocketA}] && !fanout[socket{link.b, link.refSocketB}]
+	}
+}
+
 // RubinDesigns attaches the exact inventory and sizing of each alternative to
 // the common site plan. A supplied physical schedule keeps its original keys.
 func RubinDesigns(base []ReferencePlan, choices []c.KickoffPlanningReferenceChoices) []ReferencePlan {
@@ -166,10 +216,7 @@ func compileRubinWiring(ds []device, sizingByGroup map[string]c.KickoffComputeRe
 			continue
 		}
 		sizing := sizingByGroup[group]
-		sharing := 1
-		if sizing.Implementation == "SN6800-LD" {
-			sharing = 4
-		}
+		sharing := referencePlaneSharing(sizing)
 		requested := value(sizing.PlannedAccessLanes) + sizing.LeafCount*sharing*sizing.UplinksPerLeaf
 		if requested > remaining {
 			finding := issue("network", "RUBIN_REFERENCE_DETAIL_LIMIT", group,
@@ -195,6 +242,13 @@ func compileRubinWiring(ds []device, sizingByGroup map[string]c.KickoffComputeRe
 		schedule.groups[group], schedule.upstream[group] = true, true
 	}
 	return issues
+}
+
+func referencePlaneSharing(s c.KickoffComputeReferenceSizing) int {
+	if s.PlanesPerSwitch != nil {
+		return *s.PlanesPerSwitch
+	}
+	return max(1, (s.Planes*s.UnitCount*s.Rails)/max(s.LeafCount, 1))
 }
 
 func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeReferenceSizing) ([]pair, error) {
@@ -224,11 +278,18 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 	slices.SortFunc(racks, order)
 	slices.SortFunc(leaves, order)
 	slices.SortFunc(spines, order)
-	sharing := 1
-	if sizing.Implementation == "SN6800-LD" {
-		sharing = 4
-	}
+	sharing := referencePlaneSharing(sizing)
 	chassisGroups := sizing.Planes / sharing
+	radix := value(sizing.LaneRadixPerPlane)
+	if radix == 0 {
+		radix = 512
+	}
+	rate := sizing.AccessLaneGbps * bitsPerGb
+	traysPerRack := value(sizing.PlannedAccessLanes) / max(1, sizing.Racks*sizing.Rails*sizing.Planes)
+	trayLanes := map[[2]int]c.KickoffReferenceTrayLane{}
+	for _, c := range value(sizing.TrayLanes) {
+		trayLanes[[2]int{c.Plane, c.Rail}] = c
+	}
 	leafSlots := map[*[]cm.CmdbPortTemplate][]cm.CmdbPortTemplate{}
 	traySlots := map[*[]cm.CmdbPortTemplate]map[string]cm.CmdbPortTemplate{}
 	switchPorts := func(d device) []cm.CmdbPortTemplate {
@@ -242,7 +303,7 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 			for _, port := range value(cacheKey) {
 				byPath[port.TemplatePath] = port
 			}
-			for cage := 1; cage <= 512; cage++ {
+			for cage := 1; cage <= radix; cage++ {
 				p := byPath["cpo/connectors/"+strconv.Itoa(cage)]
 				if p.TemplatePath == "" || !strings.EqualFold(value(p.Connector), "MMC-16") {
 					break
@@ -251,7 +312,7 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 			}
 		} else {
 			for _, p := range switchSlots(d.model, "compute") {
-				if p.PortKind == "ethernet" && slices.Contains(p.SupportedSpeedBps, rubinLaneRate) {
+				if p.PortKind == "ethernet" && slices.Contains(p.SupportedSpeedBps, rate) {
 					slots = append(slots, p)
 				}
 			}
@@ -260,28 +321,35 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 		return slots
 	}
 	for _, sw := range slices.Concat(leaves, spines) {
-		if len(switchPorts(sw)) < 512 {
-			return nil, fmt.Errorf("%s 的已发布配置缺少 512 个可用 Lane 位置 / %s lacks 512 qualified lane positions", sw.key, sw.key)
+		if len(switchPorts(sw)) < radix {
+			return nil, fmt.Errorf("%s 需要 %d 个已登记 Lane 位置 / requires %d qualified lane positions", sw.key, radix, radix)
 		}
 	}
 	switchPort := func(d device, slot, plane int) cm.CmdbPortTemplate {
 		p := switchPorts(d)[slot]
 		if sharing == 4 {
-			return rubinNativePort(p, (plane-1)%sharing+1)
+			lane := rubinNativePort(p, (plane-1)%sharing+1)
+			lane.SupportedSpeedBps = []int{rate}
+			return lane
 		}
 		return p
 	}
 	links := make([]pair, 0, value(sizing.PlannedAccessLanes)+sizing.LeafCount*sharing*sizing.UplinksPerLeaf)
-	add := func(a, b device, ap, bp cm.CmdbPortTemplate, plane, rail int) {
+	add := func(a, b device, ap, bp cm.CmdbPortTemplate, plane, rail, unit int, sourceSocket string) {
+		socketA, socketB := rubinSwitchSocket(ap), rubinSwitchSocket(bp)
+		shuffled := sizing.UplinkShuffle
+		if sourceSocket != "" {
+			socketA, shuffled = sourceSocket, sizing.AccessShuffle
+		}
 		links = append(links, pair{a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp,
 			plane: "compute", technology: "ethernet", purpose: "roce", group: group,
-			planningPlane: strconv.Itoa(plane), rail: strconv.Itoa(rail), linkRateBPS: rubinLaneRate,
-			referenceOnly: true})
+			planningPlane: strconv.Itoa(plane), rail: strconv.Itoa(rail), planningUnit: computeUnitKey(rubinNCPReference, unit), linkRateBPS: rate, refSocketA: socketA, refSocketB: socketB,
+			referenceOnly: true, refDirectSpan: !shuffled})
 	}
 	for rackIndex, rack := range racks {
 		members := trays[rack.key]
-		if len(members) != rubinTraysPerRack {
-			return nil, fmt.Errorf("%s 缺少 18 个计算托盘 / %s lacks its 18 compute trays", rack.key, rack.key)
+		if len(members) != traysPerRack {
+			return nil, fmt.Errorf("%s 需要 %d 个计算托盘 / expected %d compute trays", rack.key, traysPerRack, traysPerRack)
 		}
 		slices.SortFunc(members, order)
 		for trayIndex, tray := range members {
@@ -292,16 +360,21 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 					traySlots[key][p.TemplatePath] = p
 				}
 			}
-			nodeInSU := rackIndex%rubinRacksPerSU*rubinTraysPerRack + trayIndex
+			nodeInSU := rackIndex%sizing.RacksPerSu*traysPerRack + trayIndex
 			for plane := 1; plane <= sizing.Planes; plane++ {
 				for rail := 1; rail <= sizing.Rails; rail++ {
-					hostPort := traySlots[key][rubinNCPTrayLane(plane, rail).templatePath()]
-					if !slices.Contains(hostPort.SupportedSpeedBps, rubinLaneRate) {
-						return nil, fmt.Errorf("%s 必须使用已发布的八平面 200G 托盘配置 / %s requires the published octal-plane 200G profile", tray.key, tray.key)
+					lane := trayLanes[[2]int{plane, rail}]
+					port := rubinTrayLane{cage: lane.Cage, lane: lane.Lane}
+					hostPort := traySlots[key][port.templatePath()]
+					if lane.Cage == 0 {
+						return nil, fmt.Errorf("%s 的参考配线表缺 Plane %d / Rail %d / Reference tray mapping missing for this plane and rail", tray.key, plane, rail)
 					}
-					slot := (rackIndex/rubinRacksPerSU*sizing.Rails+rail-1)*chassisGroups + (plane-1)/sharing
+					if !slices.Contains(hostPort.SupportedSpeedBps, rate) {
+						return nil, fmt.Errorf("%s 的端口 %s 未登记 %d Gb/s 模式 / Tray port has no published mode at the design rate", tray.key, port.templatePath(), sizing.AccessLaneGbps)
+					}
+					slot := (rackIndex/sizing.RacksPerSu*sizing.Rails+rail-1)*chassisGroups + (plane-1)/sharing
 					leaf := leaves[slot]
-					add(tray, leaf, hostPort, switchPort(leaf, nodeInSU, plane), plane, rail)
+					add(tray, leaf, hostPort, switchPort(leaf, nodeInSU, plane), plane, rail, rackIndex/sizing.RacksPerSu+1, fmt.Sprintf("OSFP-%d / MPO-%d", lane.Cage, lane.Mpo))
 				}
 			}
 		}
@@ -310,6 +383,17 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 	// gives each spine the same load and keeps the start of the uplink bank aligned.
 	perGroupSpines := sizing.SpineCount / chassisGroups
 	lanesPerPeer := sizing.UplinksPerLeaf / perGroupSpines
+	stride := lanesPerPeer
+	if sharing == 1 && !sizing.UplinkShuffle {
+		// A direct twin-DR4 or MMC socket carries four lanes to the same peer.
+		// Use spare lane positions at block boundaries without increasing the
+		// number of active uplinks. Check both chassis before reserving padding.
+		aligned := ((lanesPerPeer + 3) / 4) * 4
+		leafPeers := sizing.LeafCount / chassisGroups
+		if aligned*perGroupSpines <= radix-radix/2 && aligned*leafPeers <= radix {
+			stride = aligned
+		}
+	}
 	for leafIndex, leaf := range leaves {
 		chassis := leafIndex % chassisGroups
 		leafRank := leafIndex / chassisGroups
@@ -317,13 +401,14 @@ func rubinReferencePairs(group string, ds []device, sizing c.KickoffComputeRefer
 			for peer := 0; peer < perGroupSpines; peer++ {
 				spine := spines[peer*chassisGroups+chassis]
 				for lane := 0; lane < lanesPerPeer; lane++ {
-					a := 256 + peer*lanesPerPeer + lane
-					b := leafRank*lanesPerPeer + lane
-					add(leaf, spine, switchPort(leaf, a, plane), switchPort(spine, b, plane), plane, leafRank%sizing.Rails+1)
+					a := radix/2 + peer*stride + lane
+					b := leafRank*stride + lane
+					add(leaf, spine, switchPort(leaf, a, plane), switchPort(spine, b, plane), plane, leafRank%sizing.Rails+1, leafRank/sizing.Rails+1, "")
 				}
 			}
 		}
 	}
+	qualifyDirectSocketPairs(links)
 	return links, nil
 }
 
@@ -336,4 +421,107 @@ func ApplyRubinDesignModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm
 		groups[group] = true
 	}
 	return applyRubinSwitchModes(in, models, groups)
+}
+
+// Physical material demand is counted at the occupied chassis cage or connector
+// pair. One cage can carry several independent Plane/Rail records.
+func referenceOpticalMaterials(links []pair, devices map[string]device, catalog []cm.CmdbModelRevision) []c.KickoffPlanningRecord {
+	type socket struct{ device, path string }
+	type material struct{ group, kind, connectorA, connectorB string }
+	cages := map[material]map[socket]bool{}
+	spans := map[material]map[[2]socket]bool{}
+	sortKeys := func(a, b material) int {
+		if a.group != b.group {
+			return strings.Compare(a.group, b.group)
+		}
+		if a.kind != b.kind {
+			return strings.Compare(a.kind, b.kind)
+		}
+		if a.connectorA != b.connectorA {
+			return strings.Compare(a.connectorA, b.connectorA)
+		}
+		return strings.Compare(a.connectorB, b.connectorB)
+	}
+	for _, link := range links {
+		if !link.referenceOnly {
+			continue
+		}
+		for _, ep := range []struct {
+			device string
+			port   cm.CmdbPortTemplate
+		}{{link.a, link.ap}, {link.b, link.bp}} {
+			cage, _, split := strings.Cut(ep.port.TemplatePath, planningModePath)
+			if !split || !strings.EqualFold(value(ep.port.Connector), "OSFP") {
+				continue
+			}
+			kind := "tray"
+			if devices[ep.device].kind != "compute_tray" {
+				// SN6600-LD supports this RHS twin DR4 module. Integrated CPO has no switch module.
+				if str(Ext(devices[ep.device].model), "manufacturer_part_number") != "920-9N62F-00LI-GC1" {
+					continue
+				}
+				kind = "switch"
+			}
+			key := material{group: link.group, kind: kind}
+			if cages[key] == nil {
+				cages[key] = map[socket]bool{}
+			}
+			cages[key][socket{ep.device, cage}] = true
+		}
+		if link.refDirectSpan {
+			kind := "uplink"
+			if devices[link.a].kind == "compute_tray" {
+				kind = "access"
+			}
+			connector := func(path string) string {
+				if strings.Contains(path, "MPO-") {
+					return "MPO-12/APC"
+				}
+				return "MMC-16"
+			}
+			key := material{link.group, kind, connector(link.refSocketA), connector(link.refSocketB)}
+			if spans[key] == nil {
+				spans[key] = map[[2]socket]bool{}
+			}
+			spans[key][[2]socket{{link.a, link.refSocketA}, {link.b, link.refSocketB}}] = true
+		}
+	}
+	var optic *uuid.UUID
+	for _, m := range catalog {
+		if IsRubinReferenceOptic(m) {
+			if optic != nil && *optic != m.ModelRevisionId {
+				optic = nil
+				break
+			}
+			optic = ptr(m.ModelRevisionId)
+		}
+	}
+	var rows []c.KickoffPlanningRecord
+	for _, key := range slices.SortedFunc(maps.Keys(cages), sortKeys) {
+		msg := "托盘 OSFP / Occupied compute tray cages"
+		if key.kind == "switch" {
+			msg = "交换机 OSFP / Occupied switch cages"
+		}
+		rows = append(rows, c.KickoffPlanningRecord{
+			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-optics:" + key.group, Label: rubinTrayOpticOPN,
+			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(cages[key])), ModelRevisionId: optic,
+			ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")),
+			QuantityBasis:   ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement),
+			Status:          "reference_requirement", Message: ptr(msg),
+		})
+	}
+	for _, key := range slices.SortedFunc(maps.Keys(spans), sortKeys) {
+		label := "Leaf–Spine"
+		if key.kind == "access" {
+			label = "托盘–Leaf"
+		}
+		label += " · " + key.connectorA + " ↔ " + key.connectorB
+		rows = append(rows, c.KickoffPlanningRecord{
+			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-spans:" + key.group, Label: label,
+			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(spans[key])),
+			ConnectorA: ptr(key.connectorA), ConnectorB: ptr(key.connectorB), Medium: ptr("singlemode"),
+			Status: "reference_requirement", Message: ptr("唯一连接器对；待匹配项目长度和线缆料号 / Unique connector pairs; project length and cable SKU pending"),
+		})
+	}
+	return rows
 }

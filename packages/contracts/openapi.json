@@ -58437,6 +58437,80 @@
           "expected_input_version"
         ]
       },
+      "KickoffAssemblyWiringLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_revision_id",
+          "group_key",
+          "page",
+          "source",
+          "target",
+          "per_rack",
+          "quantity"
+        ],
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "group_key": {
+            "type": "string"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "per_rack": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rate_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "included_material": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KickoffArchitectureRecommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference.",
+        "required": [
+          "reason",
+          "reason_en",
+          "source_revision_id"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "reason_en": {
+            "type": "string"
+          },
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "KickoffNVLinkReferenceDomain": {
         "type": "object",
         "additionalProperties": false,
@@ -58597,6 +58671,22 @@
           "implementation": {
             "type": "string"
           },
+          "planes_per_switch": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lane_radix_per_plane": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "optical_technology": {
+            "type": "string",
+            "enum": [
+              "pluggable",
+              "single_asic_cpo",
+              "multi_asic_cpo"
+            ]
+          },
           "racks": {
             "type": "integer",
             "minimum": 1
@@ -58724,6 +58814,9 @@
           "technology"
         ],
         "properties": {
+          "recommendation": {
+            "$ref": "#/components/schemas/KickoffArchitectureRecommendation"
+          },
           "architecture_id": {
             "type": "string"
           },
@@ -59019,6 +59112,13 @@
           "speeds_bps"
         ],
         "properties": {
+          "assembly_wiring": {
+            "type": "array",
+            "description": "Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffAssemblyWiringLine"
+            }
+          },
           "link": {
             "type": "string",
             "enum": [
@@ -59937,6 +60037,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "assembly_wiring": {
+            "type": "array",
+            "description": "Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffAssemblyWiringLine"
+            }
+          },
           "compute_reference_choices": {
             "type": "array",
             "description": "Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification.",
@@ -60511,6 +60618,17 @@
           },
           "port_path_b": {
             "type": "string"
+          },
+          "connector_path_a": {
+            "type": "string",
+            "description": "Reference physical exit shared by the associated lanes."
+          },
+          "connector_path_b": {
+            "type": "string"
+          },
+          "optical_span_key": {
+            "type": "string",
+            "description": "Stable design span between two physical connectors for direct attachment."
           },
           "logical_plane": {
             "type": "string"

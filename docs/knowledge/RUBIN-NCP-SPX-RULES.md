@@ -17,7 +17,7 @@ Match physical variants against exact orderable part numbers. The CPO switch mod
 
 The implemented reference budget covers one SU through 128 SU. Smaller requests remain on the separately matched dual-plane references. Keep the XDR lookup separate by its exact NVOnline document identifier, 1154094. These are engineering evidence boundaries, rather than capability inference from a shared product name.
 
-PDF 第 16 页的柜内管理分工绑定已发布整柜装配模板。Host BMC 和 NVLink 托盘的三个 1 Gb/s 端口进入第二台柜内 ToR，BF4 BMC 进入第一台。两台 ToR 使用 SN2201_M 的 MGX 直流版 `920-9N110-00R1-NC0`，各规划两条 100 Gb/s 柜外上联。独立故障对端按本期约束核验。功率架保留四个预期成员，现场端口由适用物料修订补齐。第 39 页的 227 kW 按整柜建设参考值进入功耗核算，型号最大功耗仍待 OEM 证据。
+PDF 第 16 页的柜内管理分工绑定已发布整柜装配模板。Host BMC 和 NVLink 托盘的三个 1 Gb/s 端口进入第二台柜内 ToR，BF4 BMC 进入第一台。两台 ToR 使用 SN2201_M 的 MGX 直流版 `920-9N110-00R1-NC0`，各规划两条 100 Gb/s 柜外上联。独立故障对端按本期约束核验。每柜四个电源架按发布修订各生成一条 1 GbE BMC 到行尾管理交换机的规划端接。随柜的 power-brake 铜线在整柜物料中单列。第 39 页的 227 kW 按整柜建设参考值进入功耗核算，型号最大功耗仍待 OEM 证据。
 
 在 14 柜和 28 柜的已发布配置实跑中，计算网直接引用第 23、29–32、34–35、37 页共八页。知识检索响应命中用于编制该结构化规则的 NCP 索引。第 16、39 页通过已发布型号驱动 OOB 与供电字段。原始 PDF 的全文检索命中率未测得。第 9 页的小规模双平面设计独立于八平面的 Lane 表。
 

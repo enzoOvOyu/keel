@@ -1,3 +1,4 @@
+import { AssemblyWiringTable } from "./AssemblyWiringTable";
 import { useEffect, useState, type ReactNode } from "react";
 import { RubinArchitectureCanvas } from "./RubinArchitectureCanvas";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -402,6 +403,7 @@ export function PlanningReview({
     const a = r.item?.attributes;
     const ref = r.reference_circuit;
     const device = side === "a" ? a?.endpoint_a_device ?? ref?.device_a : a?.endpoint_b_device ?? ref?.device_b;
+    const socket = side === "a" ? ref?.connector_path_a : ref?.connector_path_b;
     const port = side === "a" ? a?.endpoint_a_port ?? ref?.port_path_a : a?.endpoint_b_port ?? ref?.port_path_b;
     return (
       <div className="min-w-48">
@@ -415,7 +417,7 @@ export function PlanningReview({
             </span>
           )}
         {port && (
-          <div className="mt-1 text-xs text-muted-foreground">{port}</div>
+          <div className="mt-1 text-xs text-muted-foreground">{socket ? `${socket} · ${port}` : port}</div>
         )}
       </div>
     );
@@ -652,6 +654,7 @@ export function PlanningReview({
               document.getElementById("planning-review-results")?.scrollIntoView({ block: "start" });
             }} />
         </div>}
+        <AssemblyWiringTable rows={solution?.assembly_wiring} w={w} />
         {showReference && solution?.compute_reference_choices?.map(({ network_group, choices: referenceOptions }) => {
           const applied = solution.effective_network_requirements?.find(
             requirement => requirement.plane === "compute" && requirement.network_group === network_group,

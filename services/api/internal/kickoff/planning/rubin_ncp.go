@@ -58,9 +58,20 @@ var rubinNCPImplementations = []rubinNCPImplementation{
 // NCP #1151654, slides 23 and 29–37. Each single-ASIC leaf has
 // a 512-lane radix. The multi-ASIC design groups four logical planes
 // per chassis and budgets the same radix independently for each ASIC.
-func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.KickoffComputeReferenceSizing {
-	const planes, rails, lanesPerASIC = 8, 4, 512
-	units := (racks + rubinRacksPerSU - 1) / rubinRacksPerSU
+func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int, document ...skill.DocumentSwitch) c.KickoffComputeReferenceSizing {
+	planes, rails, lanesPerASIC, traysPerRack, racksPerSU, laneGbps := 8, 4, 512, rubinTraysPerRack, rubinRacksPerSU, 200
+	optics := "pluggable"
+	if variant.accessShuffle && variant.name == "SN6810-LD" {
+		optics = "single_asic_cpo"
+	} else if !variant.accessShuffle {
+		optics = "multi_asic_cpo"
+	}
+	if len(document) > 0 {
+		d := document[0]
+		planes, rails, lanesPerASIC, traysPerRack, racksPerSU, laneGbps = d.Planes, d.Rails, d.Radix, d.TraysPerRack, d.RacksPerSU, d.LaneGbps
+		optics = d.Optics
+	}
+	units := (racks + racksPerSU - 1) / racksPerSU
 	logicalLeaves := units * rails
 	perPlaneSpines := 1
 	for uplinks%perPlaneSpines != 0 || logicalLeaves*(uplinks/perPlaneSpines) > lanesPerASIC {
@@ -82,21 +93,25 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.Ki
 				Cage: lane.cage, Mpo: lane.mpo, Lane: lane.lane, Cx9: lane.cx9, Gpu: lane.gpu})
 		}
 	}
+	if len(document) > 0 {
+		trayLanes = slices.Clone(document[0].TrayLanes)
+	}
 	return c.KickoffComputeReferenceSizing{
 		DocumentId: "1151654", DocumentRevision: "2026-08-12", SourcePages: pages,
-		Implementation: variant.name, Racks: racks, RacksPerSu: rubinRacksPerSU, UnitCount: units,
+		PlanesPerSwitch: ptr(variant.planeSharing), LaneRadixPerPlane: ptr(lanesPerASIC), OpticalTechnology: ptr(c.KickoffComputeReferenceSizingOpticalTechnology(optics)),
+		Implementation: variant.name, Racks: racks, RacksPerSu: racksPerSU, UnitCount: units,
 		Planes: planes, Rails: rails, LeafCount: logicalLeaves * physicalGroups,
-		SpineCount: perPlaneSpines * physicalGroups, AccessLaneGbps: 200,
+		SpineCount: perPlaneSpines * physicalGroups, AccessLaneGbps: laneGbps,
 		AccessShuffle: variant.accessShuffle, UplinkShuffle: variant.accessShuffle && units >= 33,
 		UplinksPerLeaf: uplinks, TrayLanes: &trayLanes,
-		TrayOpticPartNumber: ptr(rubinTrayOpticOPN), TrayOpticCount: ptr(racks * rubinTraysPerRack * 4),
-		PlannedAccessLanes: ptr(racks * rubinTraysPerRack * planes * rails), NominalTrayAccessGbps: ptr(planes * rails * 200),
+		TrayOpticPartNumber: ptr(rubinTrayOpticOPN), TrayOpticCount: ptr(racks * traysPerRack * 4),
+		PlannedAccessLanes: ptr(racks * traysPerRack * planes * rails), NominalTrayAccessGbps: ptr(planes * rails * laneGbps),
 		ConvergedTwoTierMaxSu: ptr(4), ConvergedReferenceMaxSu: ptr(32),
 		Southbound: &c.KickoffSouthboundReference{
 			Dpu: "BlueField-4", PortsPerTray: 2, PortGbps: 400, SourcePages: []int{41, 42, 43},
 		},
 		NvlinkDomain: &c.KickoffNVLinkReferenceDomain{
-			Generation: 6, GpuPackages: 72, ComputeTrays: rubinTraysPerRack, VeraCpus: 36,
+			Generation: 6, GpuPackages: 72, ComputeTrays: traysPerRack, VeraCpus: 36,
 			SwitchTrays: 9, NvswitchAsics: 36, SourcePages: []int{12, 13, 14},
 		},
 	}
@@ -194,14 +209,49 @@ func applyRubinOpticDefaults(in c.KickoffInteractiveInput, models map[uuid.UUID]
 		return in
 	}
 	byKey := map[string]string{}
+	mappings := map[string]map[[2]int]rubinTrayLane{}
+	reqs := networkRequirements(in.SiteConstraints)
 	for _, group := range in.DeviceGroups {
 		if group.AssetType == "rack_scale_system" && groups[value(group.NetworkGroup)] {
-			byKey[group.GroupKey] = value(group.NetworkGroup)
+			byKey[group.GroupKey] = group.GroupKey
+			network := value(group.NetworkGroup)
+			selected := value(reqs[networkRequirementKey{network, "compute"}].ComputeArchitectureId)
+			for _, design := range skill.ProgramSwitches(models[value(group.ModelRevisionId)]) {
+				if len(design.TrayLanes) == 0 {
+					continue
+				}
+				byCoordinate := make(map[[2]int]rubinTrayLane, len(design.TrayLanes))
+				for _, l := range design.TrayLanes {
+					byCoordinate[[2]int{l.Plane, l.Rail}] = rubinTrayLane{cage: l.Cage, mpo: l.Mpo, lane: l.Lane, cx9: l.Cx9, gpu: l.Gpu}
+				}
+				matches := func(budget int) bool {
+					return selected == architectureID(network, rubinNCPReference, "roce-rail-leaf-spine", "roce", fmt.Sprintf("%s/%d", design.Name, budget))
+				}
+				if matches(design.Uplinks) || matches(256) {
+					mappings[group.GroupKey] = byCoordinate
+					break
+				}
+				// Until a switch design is selected, bind only coordinates shared
+				// by every implementation in the published document program.
+				if common, ok := mappings[group.GroupKey]; ok {
+					maps.DeleteFunc(common, func(k [2]int, lane rubinTrayLane) bool { return byCoordinate[k] != lane })
+				} else {
+					mappings[group.GroupKey] = byCoordinate
+				}
+			}
 		}
 	}
-	attach := func(device, port string, expected rubinTrayLane) *c.KickoffOpticalShuffleOptic {
-		if _, ok := scheduledDeviceGroup(device, byKey); !ok {
+	attach := func(device, port string, plane, rail int) *c.KickoffOpticalShuffleOptic {
+		group, ok := scheduledDeviceGroup(device, byKey)
+		if !ok {
 			return nil
+		}
+		expected := rubinNCPTrayLane(plane, rail)
+		if table, exists := mappings[group]; exists {
+			expected, ok = table[[2]int{plane, rail}]
+			if !ok {
+				return nil
+			}
 		}
 		if port != expected.templatePath() {
 			return nil
@@ -221,12 +271,11 @@ func applyRubinOpticDefaults(in c.KickoffInteractiveInput, models map[uuid.UUID]
 		if plane == 0 || rail == 0 {
 			continue
 		}
-		lane := rubinNCPTrayLane(plane, rail)
 		if route.SourceOptic == nil {
-			route.SourceOptic = attach(route.SourceDevice, route.SourcePort, lane)
+			route.SourceOptic = attach(route.SourceDevice, route.SourcePort, plane, rail)
 		}
 		if route.DestinationOptic == nil {
-			route.DestinationOptic = attach(route.DestinationDevice, route.DestinationPort, lane)
+			route.DestinationOptic = attach(route.DestinationDevice, route.DestinationPort, plane, rail)
 		}
 	}
 	site.OpticalShuffleRoutes = &routes
@@ -297,7 +346,30 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 	base.PatternId = "roce-rail-leaf-spine"
 	hasSchedule := scheduledComputeGroups(in)[group]
 	var options []c.KickoffComputeArchitectureChoice
-	for _, variant := range rubinNCPImplementations {
+	variants := rubinNCPImplementations
+	docRules := map[string][]skill.DocumentSwitch{}
+	for _, host := range in.DeviceGroups {
+		if value(host.NetworkGroup) != group || host.AssetType != "rack_scale_system" {
+			continue
+		}
+		switches := skill.ProgramSwitches(models[value(host.ModelRevisionId)])
+		if len(switches) == 0 {
+			continue
+		}
+		variants = nil
+		for _, sw := range switches {
+			// This wiring operator maps the four-plane ASIC group in the eight-plane design.
+			if sw.PartNumber == "" || sw.RacksPerSU < 1 || sw.MaximumSU < 1 || sw.TraysPerRack < 1 || sw.LaneGbps != 200 || sw.Radix < 2 || sw.Rails != 4 || sw.Planes != 8 || sw.Uplinks < 1 ||
+				sw.RacksPerSU*sw.TraysPerRack+sw.Uplinks > sw.Radix || (sw.PlanesPerChassis != 1 && sw.PlanesPerChassis != 4) ||
+				racks < sw.RacksPerSU || racks > sw.MaximumSU*sw.RacksPerSU || ((racks+sw.RacksPerSU-1)/sw.RacksPerSU)*sw.Rails > sw.Radix {
+				continue
+			}
+			variants = append(variants, rubinNCPImplementation{sw.Name, sw.PartNumber, sw.PlanesPerChassis, sw.AccessShuffle})
+			docRules[sw.Name] = []skill.DocumentSwitch{sw}
+		}
+		break
+	}
+	for _, variant := range variants {
 		var leaves, spines, flexible int
 		for _, device := range in.DeviceGroups {
 			if value(device.NetworkGroup) != group || !computeSwitchGroup(device) ||
@@ -314,11 +386,19 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 			}
 		}
 		budgets := []int{252}
+		doc := docRules[variant.name]
+		if len(doc) > 0 {
+			budgets[0] = doc[0].Uplinks
+		}
 		if racks == 16*rubinRacksPerSU && variant.accessShuffle {
 			budgets = append(budgets, 256)
 		}
 		for _, uplinks := range budgets {
-			sizing := rubinNCPSizing(racks, variant, uplinks)
+			sizing := rubinNCPSizing(racks, variant, uplinks, doc...)
+			if len(doc) > 0 {
+				pages := doc[0].Pages
+				sizing.SourcePages = slices.Compact(slices.Sorted(slices.Values(append(slices.Clone(sizing.SourcePages), pages...))))
+			}
 			sizing.StockedSwitches = leaves + spines + flexible
 			choice := base
 			choice.Reference.ScalableUnitSize = sizing.RacksPerSu
@@ -494,19 +574,23 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 			racks = append(racks, d.key)
 		}
 	}
-	if len(racks) != sizing.Racks {
+	if len(racks) != sizing.Racks || sizing.RacksPerSu <= 0 {
 		return fmt.Errorf("整柜实例与 NCP 定容不一致 / Rack instances do not match the NCP sizing scope")
 	}
 	slices.Sort(racks)
 	rackSU := make(map[string]int, len(racks))
 	for i, rack := range racks {
-		rackSU[rack] = i/rubinRacksPerSU + 1
+		rackSU[rack] = i/sizing.RacksPerSu + 1
 	}
 	add := func(m map[string]map[int]bool, k string, p int) {
 		if m[k] == nil {
 			m[k] = map[int]bool{}
 		}
 		m[k][p] = true
+	}
+	expectedTrayPaths := map[[2]int]string{}
+	for _, lane := range value(sizing.TrayLanes) {
+		expectedTrayPaths[[2]int{lane.Plane, lane.Rail}] = rubinTrayLane{cage: lane.Cage, lane: lane.Lane}.templatePath()
 	}
 	for _, link := range links {
 		if link.group != group {
@@ -554,7 +638,7 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 				trayPort = link.bp.TemplatePath
 			}
 			if strings.HasPrefix(trayPort, "cluster/OSFP") && strings.Contains(trayPort, planningModePath+"8x200G/") &&
-				trayPort != rubinNCPTrayLane(plane, r.rail).templatePath() {
+				trayPort != expectedTrayPaths[[2]int{plane, r.rail}] {
 				return fmt.Errorf("%s 的 %s 与参考 Plane／Rail 映射不一致 / %s port %s does not match the reference plane/rail", a.key, trayPort, a.key, trayPort)
 			}
 			leafRail[leaf] = r.rail

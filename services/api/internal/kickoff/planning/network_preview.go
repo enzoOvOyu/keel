@@ -30,6 +30,11 @@ func NetworkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	return out
 }
 
+// A source-supported logical plan can be selected before the project optical schedule exists.
+func SelectableArchitecture(choice c.KickoffComputeArchitectureChoice) bool {
+	return value(choice.Feasible) || selectableRubinReference(choice)
+}
+
 // ArchitecturePreview includes candidates and an independently calculated preview for each.
 func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision, supported ...[]string) []c.KickoffNetworkLinkPreview {
 	out := networkLinkPreview(in, group, models, nil)
@@ -254,6 +259,9 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 	}
 	if in.IncludeOob == nil || *in.IncludeOob {
 		access := previewRates("oob_access", bmc, oob, "ethernet", true)
+		if rows := assemblyWiringLines(input.DeviceGroups, models); len(rows) > 0 {
+			access.AssemblyWiring = &rows
+		}
 		if len(rackAccessRates) > 0 && oob.models == 0 {
 			slices.Sort(rackAccessRates)
 			access.SpeedsBps, access.State = slices.Compact(rackAccessRates), "compatible"

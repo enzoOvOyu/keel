@@ -155,7 +155,10 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 			expected = target
 		}
 		ncpToR := leaf.assemblyPath == ncpBF4ToR || leaf.assemblyPath == ncpHostToR
-		if ncpToR {
+		if rule := leaf.assemblyWiring.MemberRule(leaf.assemblyPath, ""); rule != nil && rule.Peer == "@aggregation" {
+			limit, expected, uplinkRate = max(requiredUplinks, rule.Count), max(requiredUplinks, rule.Count), int(rule.Rate)
+			ncpToR = true
+		} else if leaf.assemblyWiring == nil && ncpToR {
 			limit, expected, uplinkRate = max(limit, 2), max(expected, 2), 100*bitsPerGb
 		}
 		peers := map[string]bool{}
@@ -199,7 +202,7 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 			}
 			message := fmt.Sprintf("带外上联需要 %d 个对端，已接 %d 个。请核对接入和汇聚两端剩余的%s 兼容端口 / OOB uplinks have %d of %d peers. Review unused compatible%s ports on both the access and aggregation switches.", expected, count, rateName, count, expected, rateName)
 			if ncpToR && requiredUplinks == 1 {
-				message = fmt.Sprintf("Rubin NCP 带外 ToR 需要 %d 条 100 Gb/s 上联，已规划 %d 条 / Rubin NCP management ToR requires %d 100 Gb/s uplinks; %d planned", expected, count, expected, count)
+				message = fmt.Sprintf("带外 ToR 需要 %d 条 %d Gb/s 上联，已规划 %d 条 / Management ToR requires %d uplinks at %d Gb/s; %d planned", expected, uplinkRate/bitsPerGb, count, expected, uplinkRate/bitsPerGb, count)
 			}
 			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, message, expected-count)
 			i.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: leaf.groupInput.NetworkGroup, Plane: ptr("oob"),

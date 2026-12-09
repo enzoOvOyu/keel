@@ -1,0 +1,9 @@
+{
+  "type": "object", "required": ["designs", "access_evidence_ids"], "additionalProperties": false,
+  "properties": {
+    "designs": {"type":"array","items":{"type":"object","additionalProperties":false,"required":["architecture_id","evidence_id","reason","reason_en"],"properties":{
+      "architecture_id":{"type":"string"},"evidence_id":{"type":"string","format":"uuid"},"reason":{"type":"string","minLength":1,"maxLength":180},"reason_en":{"type":"string","minLength":1,"maxLength":300}
+    }}},
+    "access_evidence_ids":{"type":"array","items":{"type":"string","format":"uuid"}}
+  }
+}

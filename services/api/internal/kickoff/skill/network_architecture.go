@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,9 +19,11 @@ var networkArchitecturePrompt string
 type NetworkArchitecture struct {
 	References []string
 	Evidence   []Evidence
+	Reviewed   bool
+	Designs    []NetworkDesignChoice
 }
 
-func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork) NetworkArchitecture {
+func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork, solve func([]string) []c.KickoffComputeArchitectureChoice) NetworkArchitecture {
 	if in.Context == nil {
 		in.Context = map[string]any{}
 	}
@@ -112,47 +115,60 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 			}
 		}
 	}
-	if len(choices) == 0 && len(access) == 0 || r.Gateway == nil {
+	// Retrieval decides which design families have evidence. Compute each one's actual
+	// implementation using the current BOM and room before the model compares alternatives.
+	candidates := solve(result.References)
+	designs := make([]map[string]any, 0, len(candidates))
+	for _, d := range candidates {
+		designs = append(designs, networkDesignInput(d))
+	}
+	if len(designs) == 0 && len(access) == 0 || r.Gateway == nil {
 		return result
 	}
 	input, _ := in.Context["input"].(map[string]any)
-	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
 	reply, err := r.Gateway.GenerateStructured(ctx, Request{
-		TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID,
-		PackRevision: in.PackRevision, OperationID: uuid.New(), MaxOutputTokens: 850, Task: "kickoff.network_architecture",
-		Prompt: networkArchitecturePrompt, PromptVersion: "network-architecture-v2", SkillVersion: "network-architecture-v2", SchemaVersion: "2.0.0",
-		Schema:  json.RawMessage(`{"type":"object","additionalProperties":false,"required":["reference_matches","access_evidence_ids"],"properties":{"reference_matches":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["reference_id","evidence_id"],"properties":{"reference_id":{"type":"string"},"evidence_id":{"type":"string"}}}},"access_evidence_ids":{"type":"array","items":{"type":"string"}}}}`),
-		Context: marshal(map[string]any{"compute_targets": targets, "device_groups": input["device_groups"], "references": choices, "access_evidence": access, "rack_count": input["rack_count"], "matched_models": architectureModelScope(in.Context)}),
+		TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, PackRevision: in.PackRevision,
+		OperationID: uuid.New(), Task: "kickoff.network_architecture", Prompt: networkArchitecturePrompt,
+		PromptVersion: "network-architecture-v3", SkillVersion: "network-architecture-v3", SchemaVersion: "3.0.0",
+		Schema:  networkRecommendationSchema,
+		Context: marshal(map[string]any{"project": input, "models": architectureModelScope(in.Context), "document_programs": in.Context["document_programs"], "references": choices, "computed_designs": designs, "access_evidence": access}),
 	})
-	var order struct {
-		Matches []struct {
-			ReferenceID string `json:"reference_id"`
-			EvidenceID  string `json:"evidence_id"`
-		} `json:"reference_matches"`
-		Access []string `json:"access_evidence_ids"`
+	var decision struct {
+		Designs []NetworkDesignChoice `json:"designs"`
+		Access  []string              `json:"access_evidence_ids"`
 	}
-	if err == nil && json.Unmarshal(reply.JSON, &order) == nil {
-		var ranked []string
-		for _, match := range order.Matches {
-			if slices.ContainsFunc(choices, func(choice referenceEvidence) bool {
-				return choice.ID == match.ReferenceID && slices.ContainsFunc(choice.Excerpt, func(c citation) bool { return c.ID.String() == match.EvidenceID })
-			}) {
-				ranked = append(ranked, match.ReferenceID)
-			}
-		}
-		result.References = orderNetworkReferences(result.References, ranked)
-		slices.SortStableFunc(result.Evidence, func(a, b Evidence) int {
-			aRank, bRank := slices.Index(order.Access, a.ID.String()), slices.Index(order.Access, b.ID.String())
-			if aRank < 0 {
-				aRank = len(order.Access)
-			}
-			if bRank < 0 {
-				bRank = len(order.Access)
-			}
-			return aRank - bRank
+	if err != nil || json.Unmarshal(reply.JSON, &decision) != nil {
+		return result
+	}
+	seenDesign := map[string]bool{}
+	for _, d := range decision.Designs {
+		idx := slices.IndexFunc(candidates, func(c c.KickoffComputeArchitectureChoice) bool {
+			return c.ArchitectureId != nil && *c.ArchitectureId == d.ID
 		})
+		if idx < 0 || seenDesign[d.ID] || strings.TrimSpace(d.Reason) == "" || strings.TrimSpace(d.ReasonEN) == "" {
+			continue
+		}
+		ref := candidates[idx].Reference.ReferenceId
+		if !slices.ContainsFunc(choices, func(r referenceEvidence) bool {
+			return r.ID == ref && slices.ContainsFunc(r.Excerpt, func(c citation) bool { return c.ID == d.EvidenceID })
+		}) {
+			continue
+		}
+		seenDesign[d.ID] = true
+		result.Designs = append(result.Designs, d)
 	}
+	result.Reviewed = len(result.Designs) > 0 || len(decision.Designs) == 0
+	slices.SortStableFunc(result.Evidence, func(a, b Evidence) int {
+		rank := func(e Evidence) int {
+			if n := slices.Index(decision.Access, e.ID.String()); n >= 0 {
+				return n
+			}
+			return len(decision.Access)
+		}
+		return rank(a) - rank(b)
+	})
 	return result
 }
 

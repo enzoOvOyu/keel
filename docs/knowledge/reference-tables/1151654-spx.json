@@ -1,0 +1,347 @@
+{
+  "source_sha256": "3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8",
+  "design": {
+    "racks_per_su": 14,
+    "maximum_su": 128,
+    "trays_per_rack": 18,
+    "planes": 8,
+    "rails": 4,
+    "lane_gbps": 200,
+    "uplinks_per_plane": 252
+  },
+  "switches": [
+    {
+      "name": "SN6600-LD",
+      "part_number": "920-9N62F-00LI-GC1",
+      "planes_per_chassis": 1,
+      "access_shuffle": true,
+      "optics": "pluggable",
+      "pages": [
+        23,
+        29,
+        30,
+        32,
+        34,
+        35
+      ]
+    },
+    {
+      "name": "SN6810-LD",
+      "part_number": "920-9N64K-00LI-GC0",
+      "planes_per_chassis": 1,
+      "access_shuffle": true,
+      "optics": "single_asic_cpo",
+      "pages": [
+        23,
+        29,
+        30,
+        32,
+        34,
+        35
+      ]
+    },
+    {
+      "name": "SN6800-LD",
+      "part_number": "920-9N67K-00LA-GC0",
+      "planes_per_chassis": 4,
+      "access_shuffle": false,
+      "optics": "multi_asic_cpo",
+      "pages": [
+        23,
+        29,
+        31,
+        37
+      ]
+    }
+  ],
+  "tray_lanes": [
+    {
+      "plane": 1,
+      "rail": 1,
+      "cage": 1,
+      "mpo": 1,
+      "lane": 1,
+      "cx9": 1,
+      "gpu": 1
+    },
+    {
+      "plane": 2,
+      "rail": 1,
+      "cage": 1,
+      "mpo": 1,
+      "lane": 2,
+      "cx9": 1,
+      "gpu": 1
+    },
+    {
+      "plane": 3,
+      "rail": 1,
+      "cage": 1,
+      "mpo": 1,
+      "lane": 3,
+      "cx9": 1,
+      "gpu": 1
+    },
+    {
+      "plane": 4,
+      "rail": 1,
+      "cage": 1,
+      "mpo": 1,
+      "lane": 4,
+      "cx9": 1,
+      "gpu": 1
+    },
+    {
+      "plane": 5,
+      "rail": 1,
+      "cage": 3,
+      "mpo": 3,
+      "lane": 1,
+      "cx9": 3,
+      "gpu": 1
+    },
+    {
+      "plane": 6,
+      "rail": 1,
+      "cage": 3,
+      "mpo": 3,
+      "lane": 2,
+      "cx9": 3,
+      "gpu": 1
+    },
+    {
+      "plane": 7,
+      "rail": 1,
+      "cage": 3,
+      "mpo": 3,
+      "lane": 3,
+      "cx9": 3,
+      "gpu": 1
+    },
+    {
+      "plane": 8,
+      "rail": 1,
+      "cage": 3,
+      "mpo": 3,
+      "lane": 4,
+      "cx9": 3,
+      "gpu": 1
+    },
+    {
+      "plane": 1,
+      "rail": 2,
+      "cage": 1,
+      "mpo": 2,
+      "lane": 5,
+      "cx9": 2,
+      "gpu": 2
+    },
+    {
+      "plane": 2,
+      "rail": 2,
+      "cage": 1,
+      "mpo": 2,
+      "lane": 6,
+      "cx9": 2,
+      "gpu": 2
+    },
+    {
+      "plane": 3,
+      "rail": 2,
+      "cage": 1,
+      "mpo": 2,
+      "lane": 7,
+      "cx9": 2,
+      "gpu": 2
+    },
+    {
+      "plane": 4,
+      "rail": 2,
+      "cage": 1,
+      "mpo": 2,
+      "lane": 8,
+      "cx9": 2,
+      "gpu": 2
+    },
+    {
+      "plane": 5,
+      "rail": 2,
+      "cage": 3,
+      "mpo": 4,
+      "lane": 5,
+      "cx9": 4,
+      "gpu": 2
+    },
+    {
+      "plane": 6,
+      "rail": 2,
+      "cage": 3,
+      "mpo": 4,
+      "lane": 6,
+      "cx9": 4,
+      "gpu": 2
+    },
+    {
+      "plane": 7,
+      "rail": 2,
+      "cage": 3,
+      "mpo": 4,
+      "lane": 7,
+      "cx9": 4,
+      "gpu": 2
+    },
+    {
+      "plane": 8,
+      "rail": 2,
+      "cage": 3,
+      "mpo": 4,
+      "lane": 8,
+      "cx9": 4,
+      "gpu": 2
+    },
+    {
+      "plane": 1,
+      "rail": 3,
+      "cage": 5,
+      "mpo": 5,
+      "lane": 1,
+      "cx9": 5,
+      "gpu": 3
+    },
+    {
+      "plane": 2,
+      "rail": 3,
+      "cage": 5,
+      "mpo": 5,
+      "lane": 2,
+      "cx9": 5,
+      "gpu": 3
+    },
+    {
+      "plane": 3,
+      "rail": 3,
+      "cage": 5,
+      "mpo": 5,
+      "lane": 3,
+      "cx9": 5,
+      "gpu": 3
+    },
+    {
+      "plane": 4,
+      "rail": 3,
+      "cage": 5,
+      "mpo": 5,
+      "lane": 4,
+      "cx9": 5,
+      "gpu": 3
+    },
+    {
+      "plane": 5,
+      "rail": 3,
+      "cage": 7,
+      "mpo": 7,
+      "lane": 1,
+      "cx9": 7,
+      "gpu": 3
+    },
+    {
+      "plane": 6,
+      "rail": 3,
+      "cage": 7,
+      "mpo": 7,
+      "lane": 2,
+      "cx9": 7,
+      "gpu": 3
+    },
+    {
+      "plane": 7,
+      "rail": 3,
+      "cage": 7,
+      "mpo": 7,
+      "lane": 3,
+      "cx9": 7,
+      "gpu": 3
+    },
+    {
+      "plane": 8,
+      "rail": 3,
+      "cage": 7,
+      "mpo": 7,
+      "lane": 4,
+      "cx9": 7,
+      "gpu": 3
+    },
+    {
+      "plane": 1,
+      "rail": 4,
+      "cage": 5,
+      "mpo": 6,
+      "lane": 5,
+      "cx9": 6,
+      "gpu": 4
+    },
+    {
+      "plane": 2,
+      "rail": 4,
+      "cage": 5,
+      "mpo": 6,
+      "lane": 6,
+      "cx9": 6,
+      "gpu": 4
+    },
+    {
+      "plane": 3,
+      "rail": 4,
+      "cage": 5,
+      "mpo": 6,
+      "lane": 7,
+      "cx9": 6,
+      "gpu": 4
+    },
+    {
+      "plane": 4,
+      "rail": 4,
+      "cage": 5,
+      "mpo": 6,
+      "lane": 8,
+      "cx9": 6,
+      "gpu": 4
+    },
+    {
+      "plane": 5,
+      "rail": 4,
+      "cage": 7,
+      "mpo": 8,
+      "lane": 5,
+      "cx9": 8,
+      "gpu": 4
+    },
+    {
+      "plane": 6,
+      "rail": 4,
+      "cage": 7,
+      "mpo": 8,
+      "lane": 6,
+      "cx9": 8,
+      "gpu": 4
+    },
+    {
+      "plane": 7,
+      "rail": 4,
+      "cage": 7,
+      "mpo": 8,
+      "lane": 7,
+      "cx9": 8,
+      "gpu": 4
+    },
+    {
+      "plane": 8,
+      "rail": 4,
+      "cage": 7,
+      "mpo": 8,
+      "lane": 8,
+      "cx9": 8,
+      "gpu": 4
+    }
+  ]
+}

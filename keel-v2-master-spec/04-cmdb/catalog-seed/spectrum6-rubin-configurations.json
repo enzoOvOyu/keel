@@ -879,7 +879,7 @@
     "model_type": "rack_scale_system",
     "entity_scope": "rack_scale_system",
     "variant_name": "NCP Spectrum-X 8-plane reference",
-    "revision_label": "NCP 1151654 \u00b7 14-rack SU and row-managed power shelves",
+    "revision_label": "NCP 1151654 · cabinet and end-of-row wiring profile",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
     "limitations": "NVIDIA NCP reference. The installed OEM revision supplies electrical limits, slot positions and physical part identity.",
@@ -888,8 +888,67 @@
         "schema_version": "cmdb.infrastructure.v1",
         "category": "rack_scale_system"
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7",
+      "extension_schema_id": "ac38a7fe-3f09-4184-b0a4-f1b1ff95a8c4",
       "extensions": {
+        "assembly_wiring": {
+          "page": 16,
+          "rules": [
+            {
+              "member": "compute-trays",
+              "port": "oob/bf4-bmc",
+              "peer": "oob/bf4-tor",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "compute-trays",
+              "port": "oob/host-bmc",
+              "peer": "oob/host-tor",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "nvlink-switch-trays",
+              "port": "oob/mgmt-1",
+              "peer": "oob/host-tor",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "nvlink-switch-trays",
+              "port": "oob/mgmt-2",
+              "peer": "oob/host-tor",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "nvlink-switch-trays",
+              "port": "oob/service",
+              "peer": "oob/host-tor",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "power-shelves",
+              "port": "oob/row-bmc",
+              "peer": "@row",
+              "rate_bps": 1000000000
+            },
+            {
+              "member": "oob/bf4-tor",
+              "peer": "@aggregation",
+              "count": 2,
+              "rate_bps": 100000000000
+            },
+            {
+              "member": "oob/host-tor",
+              "peer": "@aggregation",
+              "count": 2,
+              "rate_bps": 100000000000
+            }
+          ],
+          "materials": [
+            {
+              "component": "power-shelves/inter-shelf/power-brake-cable",
+              "label": "Power brake · CAT6 / CAT5e"
+            }
+          ]
+        },
         "power_profiles": [
           {
             "basis": "approximate",
@@ -902,15 +961,16 @@
     "field_sources": {
       "specification.extensions.power_profiles": [
         "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
+      ],
+      "component_templates.power-shelves/inter-shelf/power-brake-cable": [
+        "https://partners.nvidia.com/DocumentDetails?DocID=1151654"
       ]
     },
     "component_templates": [
       {
-        "template_path": "gpu/rubin",
-        "component_type": "gpu",
-        "quantity": 72,
-        "model_revision_id": null,
-        "slot_template_ref": null
+        "template_path": "power-shelves/inter-shelf/power-brake-cable",
+        "component_type": "other",
+        "quantity": 4
       }
     ],
     "slot_templates": [],
@@ -918,7 +978,7 @@
     "port_templates": [
       {
         "template_path": "nvlink-switch-trays/oob/mgmt-1",
-        "name": "Reference tray management 1",
+        "name": "NVLink COMe management 1",
         "connector": "RJ45",
         "port_kind": "ethernet",
         "supported_speed_bps": [
@@ -927,7 +987,7 @@
       },
       {
         "template_path": "nvlink-switch-trays/oob/mgmt-2",
-        "name": "Reference tray management 2",
+        "name": "NVLink COMe management 2",
         "connector": "RJ45",
         "port_kind": "ethernet",
         "supported_speed_bps": [
@@ -936,7 +996,7 @@
       },
       {
         "template_path": "nvlink-switch-trays/oob/service",
-        "name": "Reference tray OOB",
+        "name": "NVLink switch BMC",
         "connector": "RJ45",
         "port_kind": "ethernet",
         "supported_speed_bps": [
@@ -948,7 +1008,9 @@
         "name": "Power shelf BMC",
         "connector": "RJ45",
         "port_kind": "ethernet",
-        "supported_speed_bps": [1000000000]
+        "supported_speed_bps": [
+          1000000000
+        ]
       }
     ],
     "assembly_templates": [
@@ -991,13 +1053,16 @@
         "asset_type": "power_shelf",
         "quantity": 4,
         "port_template_prefix": "power-shelves",
-        "external_network_purposes": ["oob"]
+        "external_network_purposes": [
+          "oob"
+        ]
       }
     ],
     "other_source_urls": [
       "https://docs.nvidia.com/dgx/dgxvr-user-guide/hardware.html"
     ],
     "field_source_revisions": {
+      "specification.extensions.assembly_wiring": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.nvlink-switch-trays": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.oob/bf4-tor": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.oob/host-tor": "1151654 / 2026-08-12 / p. 16",
@@ -1006,7 +1071,8 @@
       "port_templates.nvlink-switch-trays/oob/mgmt-1": "1151654 / 2026-08-12 / p. 16",
       "port_templates.nvlink-switch-trays/oob/mgmt-2": "1151654 / 2026-08-12 / p. 16",
       "port_templates.nvlink-switch-trays/oob/service": "1151654 / 2026-08-12 / p. 16",
-      "specification.extensions.power_profiles": "1151654 / 2026-08-12 / p. 39"
+      "specification.extensions.power_profiles": "1151654 / 2026-08-12 / p. 39",
+      "component_templates.power-shelves/inter-shelf/power-brake-cable": "1151654 / 2026-08-12 / p. 16"
     }
   }
 ]

@@ -387,8 +387,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	_ = json.Unmarshal(raw["generation_id"], &payload.GenerationID)
 	_ = json.Unmarshal(raw["actor_id"], &payload.ActorID)
 	principal := &iam.Principal{UserID: payload.ActorID, TenantID: &j.TenantID, ProjectID: &j.ProjectID}
-	var dep *uuid.UUID
-	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&dep); e != nil {
+	var dep, pack *uuid.UUID
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id,(versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&dep, &pack); e != nil {
 		return e
 	}
 	principal.DeploymentID = dep
@@ -519,6 +519,11 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if err := loadAssemblyMembers(ctx, *principal, reader, models); err != nil {
 		return err
 	}
+	if pinnedCatalog == nil {
+		if err := s.loadDocumentPrograms(ctx, pack, models); err != nil {
+			return err
+		}
+	}
 	if pinnedCatalog != nil {
 		// Only matching, explicitly requested revisions may extend a pinned snapshot.
 		for id, m := range pinnedCatalog.Models {
@@ -638,7 +643,10 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 				continue
 			}
 		}
-		models[m.ModelRevisionId] = m
+		// The BOM revision may already carry the program from this plan's fixed knowledge pack.
+		if _, bound := models[m.ModelRevisionId]; !bound {
+			models[m.ModelRevisionId] = m
+		}
 	}
 	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
 	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
@@ -658,10 +666,6 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	if len(networks) > 0 && s.Skill != nil {
-		var pack *uuid.UUID
-		if err := s.IAM.Pool.QueryRow(ctx, `SELECT (versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&pack); err != nil {
-			return err
-		}
 		profiles := make([]string, 0, len(input.EquipmentProfiles))
 		for _, profile := range input.EquipmentProfiles {
 			profiles = append(profiles, string(profile))
@@ -705,10 +709,26 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
 		sized = planning.ApplyRubinDesignModes(sized, models, d)
 		for _, group := range referenceChoices {
+			var chosen *c.KickoffComputeArchitectureChoice
+			for _, req := range deref(deref(design.SiteConstraints).NetworkRequirements) {
+				if req.NetworkGroup != group.NetworkGroup || req.Plane != "compute" {
+					continue
+				}
+				for j := range group.Choices {
+					if deref(req.ComputeArchitectureId) == deref(group.Choices[j].ArchitectureId) {
+						chosen = &group.Choices[j]
+						break
+					}
+				}
+			}
+			if chosen == nil {
+				continue
+			}
+			issues = append(issues, deref(chosen.Findings)...)
 			if _, exists := d.Rubin[group.NetworkGroup]; exists {
 				version, requiresSpine := 2, true
 				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
-					ReferenceId: group.Choices[0].Reference.ReferenceId, PatternId: "roce-rail-leaf-spine",
+					ReferenceId: chosen.Reference.ReferenceId, PatternId: "roce-rail-leaf-spine",
 					Technology: "roce", RoceVersion: &version, SpineRequired: &requiresSpine})
 			}
 		}

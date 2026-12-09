@@ -34,6 +34,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, rev
 	}
 	multipleNetworks := len(networkGroups) > 1
 	summaries := map[string]any{}
+	documentRules := map[string]any{}
 	for id, raw := range models {
 		if multipleNetworks && !selected[id] {
 			continue
@@ -71,6 +72,9 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, rev
 		label := ""
 		if m.Specification.Extensions != nil {
 			label, _ = (*m.Specification.Extensions)["manufacturer_part_number"].(string)
+			if ext := *m.Specification.Extensions; selected[id] && ext["kickoff_document_facts"] != nil {
+				documentRules[id] = map[string]any{"source": ext["kickoff_document_source"], "rules": ext["kickoff_document_facts"], "physical_implementations": ext["kickoff_document_switches"], "assembly_wiring": ext["assembly_wiring"]}
+			}
 		}
 		if label == "" && len(m.SourceEvidence) > 0 {
 			label = strings.TrimSuffix(m.SourceEvidence[0].SourceTitle, " official exact reference facts")
@@ -184,7 +188,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any, rev
 		notes = *input.CustomerNotes
 	}
 	siteNotes := append(append([]string(nil), input.Constraints...), notes...)
-	return map[string]any{"input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": RequestedOOB(input), "include_host_management": HasHostAccessDemand(input.DeviceGroups), "include_storage": RequestedStorage(input), "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
+	return map[string]any{"document_programs": documentRules, "input": map[string]any{"site_scope": siteScope, "display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": RequestedOOB(input), "include_host_management": HasHostAccessDemand(input.DeviceGroups), "include_storage": RequestedStorage(input), "objectives": input.Objectives, "constraints": input.Constraints, "site_notes": siteNotes, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations, "preferred_references": preferred, "multiple_network_groups": multipleNetworks}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {

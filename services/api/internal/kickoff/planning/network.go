@@ -315,6 +315,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					continue
 				}
 				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
+					!(plane == "oob" && rowOOBShelf(d)) &&
 					!(plane == "management" && d.kind == "compute_tray" && len(trayAccessSlots(d, plane, mode)) > 0) &&
 					!(plane == "management" && mode == "converged" && hasAssemblyPurpose(d.externalPurposes, "storage")) {
 					continue
@@ -387,6 +388,14 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 					if plane == "management" && len(slots) == 0 &&
 						(len(Slots(d.model, "oob_management")) > 0 || storageAppliance(d) && len(deviceEndpointSlots(d, "oob")) > 0) {
+						continue
+					}
+				}
+				if plane == "oob" && d.assemblyWiring != nil && !rackOOBSwitch(d) {
+					slots = slices.DeleteFunc(slots, func(p cm.CmdbPortTemplate) bool {
+						return !rowAccessPort(d.assemblyWiring, d.assemblyPath, p.TemplatePath)
+					})
+					if len(slots) == 0 {
 						continue
 					}
 				}

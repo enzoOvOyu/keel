@@ -23,6 +23,10 @@ type computeUnit struct {
 	accessGroup         string
 }
 
+func computeUnitKey(reference string, ordinal int) string {
+	return reference + "/SU-" + strconv.Itoa(ordinal)
+}
+
 // A Compute Unit is derived from the selected reference and stable device
 // order within a user-defined network group. Rack-scale descendants reuse the
 // unit of the purchased rack, so trays never inflate the SU or power totals.
@@ -97,7 +101,7 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 			}
 		}
 		out[d.key] = computeUnit{
-			key: ref.ReferenceId + "/SU-" + strconv.Itoa(unit+1), group: group,
+			key: computeUnitKey(ref.ReferenceId, unit+1), group: group,
 			pattern: recipe.pattern, reference: ref, ordinal: unit, nodeOrdinal: node, accessGroup: accessGroup,
 		}
 	}

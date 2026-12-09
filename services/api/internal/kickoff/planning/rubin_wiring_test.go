@@ -47,6 +47,9 @@ func TestRubinReferencePairsKeepEachChannelUnique(t *testing.T) {
 	}
 	occupied := map[[2]string]bool{}
 	for _, link := range links {
+		if link.planningUnit != computeUnitKey(rubinNCPReference, 1) {
+			t.Fatalf("access and uplinks must share the rack SU identity, got %s", link.planningUnit)
+		}
 		if !link.referenceOnly || pairRate(link) != rubinLaneRate || link.planningPlane == "" || link.rail == "" {
 			t.Fatalf("invalid planned lane: %+v", link)
 		}
@@ -116,5 +119,22 @@ func TestRubinWiringKeepsConfirmedReferenceVariant(t *testing.T) {
 	if len(designs) != 1 || designs[0].Rubin[group].Implementation != "SN6800-LD" ||
 		designs[0].Input.DeviceGroups[0].GroupKey != "multi-leaf" {
 		t.Fatalf("confirmed reference must drive the physical inventory and sizing of the run: %+v", designs)
+	}
+}
+
+func TestReferenceFiberExitsDoNotTurnFanoutIntoPatchCables(t *testing.T) {
+	port := cm.CmdbPortTemplate{Connector: ptr("OSFP"), TemplatePath: "ports/21/planning-mode/8x200G/5"}
+	if exit := rubinSwitchSocket(port); exit != "ports/21/MPO-2" {
+		t.Fatalf("unexpected transceiver exit %q", exit)
+	}
+	links := []pair{
+		{a: "leaf1", refSocketA: "MPO1", b: "spine1", refSocketB: "MPO1", refDirectSpan: true},
+		{a: "leaf1", refSocketA: "MPO1", b: "spine2", refSocketB: "MPO1", refDirectSpan: true},
+		{a: "leaf2", refSocketA: "MPO1", b: "spine1", refSocketB: "MPO2", refDirectSpan: true},
+		{a: "tray", refSocketA: "MPO1", b: "leaf1", refSocketB: "MPO7", refDirectSpan: false},
+	}
+	qualifyDirectSocketPairs(links)
+	if links[0].refDirectSpan || links[1].refDirectSpan || !links[2].refDirectSpan || links[3].refDirectSpan {
+		t.Fatalf("shared or shuffled lanes counted as direct fiber assemblies")
 	}
 }

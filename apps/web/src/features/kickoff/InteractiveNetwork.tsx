@@ -35,6 +35,7 @@ import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ErrorNotice } from "../admin/common";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
+import { AssemblyWiringTable } from "./AssemblyWiringTable";
 import { RubinReferenceParameters } from "./RubinReferenceParameters";
 import {
   deviceCount,
@@ -501,7 +502,12 @@ export function NetworkPlanningInputs({
                       partner: w("伙伴参考", "Partner RA"),
                     } as Record<string, string>
                   )[choice.reference.reference_track ?? ""],
-                  choice.reference_layout ? w(`${choice.reference_layout.tiers} 层 · 最多 ${choice.reference_layout.maximum_racks} 柜 · 第 ${choice.reference_layout.page} 页`, `${choice.reference_layout.tiers} tiers · up to ${choice.reference_layout.maximum_racks} racks · p. ${choice.reference_layout.page}`) : displayReference(choice.reference),
+                  choice.reference_sizing
+                    ? [choice.reference_sizing.optical_technology==="pluggable" ? w("可插拔光模块","Pluggable optics") : choice.reference_sizing.optical_technology==="single_asic_cpo" ? w("单 ASIC CPO","Single-ASIC CPO") : choice.reference_sizing.optical_technology==="multi_asic_cpo" ? w("多 ASIC CPO","Multi-ASIC CPO") : choice.reference_sizing.implementation,
+                       choice.reference_sizing.access_shuffle ? w("经 Shuffle 接入","Access via shuffle") : w("直连接入","Direct access"),
+                       `${choice.reference_sizing.leaf_count} Leaf / ${choice.reference_sizing.spine_count} Spine`,
+                       w(`每 ASIC 上联 ${choice.reference_sizing.uplinks_per_leaf} Lane`, `${choice.reference_sizing.uplinks_per_leaf} uplink lanes per ASIC`)].join(" · ")
+                    : choice.reference_layout ? w(`${choice.reference_layout.tiers} 层 · 最多 ${choice.reference_layout.maximum_racks} 柜 · 第 ${choice.reference_layout.page} 页`, `${choice.reference_layout.tiers} tiers · up to ${choice.reference_layout.maximum_racks} racks · p. ${choice.reference_layout.page}`) : displayReference(choice.reference),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -523,6 +529,11 @@ export function NetworkPlanningInputs({
               )}
             </p>
           )}
+        {activeChoice?.recommendation && (
+          <p className="text-sm text-foreground">
+            {w(activeChoice.recommendation.reason, activeChoice.recommendation.reason_en)}
+          </p>
+        )}
         {canApply && (
           <Button type="button" onClick={confirmArchitecture}>
             <Check className="size-4" />
@@ -1500,6 +1511,7 @@ export function NetworkPlanningInputs({
                 </p>
               ) : null}
 
+              <AssemblyWiringTable rows={oobPreview?.assembly_wiring} w={w} />
               {activeChoice?.reference_sizing && (
                 <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} evidence={activeChoice.evidence} w={w} />
               )}

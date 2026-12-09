@@ -11448,6 +11448,28 @@ export interface components {
             confirm_commit: boolean;
             expected_input_version: number;
         };
+        KickoffAssemblyWiringLine: {
+            /** Format: uuid */
+            model_revision_id: string;
+            group_key: string;
+            page: number;
+            source: string;
+            target: string;
+            per_rack: number;
+            quantity: number;
+            /** Format: int64 */
+            rate_bps?: number;
+            included_material?: boolean;
+        };
+        /** @description Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference. */
+        KickoffArchitectureRecommendation: {
+            reason: string;
+            reason_en: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            /** Format: uuid */
+            evidence_id?: string;
+        };
         /** @description Per-rack reference scale-up domain. These figures describe the document, not field observations. */
         KickoffNVLinkReferenceDomain: {
             generation: number;
@@ -11480,6 +11502,10 @@ export interface components {
             document_revision: string;
             source_pages: number[];
             implementation: string;
+            planes_per_switch?: number;
+            lane_radix_per_plane?: number;
+            /** @enum {string} */
+            optical_technology?: "pluggable" | "single_asic_cpo" | "multi_asic_cpo";
             racks: number;
             racks_per_su: number;
             unit_count: number;
@@ -11513,6 +11539,7 @@ export interface components {
             maximum_racks: number;
         };
         KickoffComputeArchitectureChoice: {
+            recommendation?: components["schemas"]["KickoffArchitectureRecommendation"];
             architecture_id?: string;
             reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
             reference_layout?: components["schemas"]["KickoffComputeReferenceLayout"];
@@ -11612,6 +11639,8 @@ export interface components {
             section?: string;
         };
         KickoffNetworkLinkPreview: {
+            /** @description Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records. */
+            assembly_wiring?: components["schemas"]["KickoffAssemblyWiringLine"][];
             /** @enum {string} */
             link: "compute_access" | "compute_uplink" | "compute_core_uplink" | "management_access" | "storage_access" | "storage_appliance_access" | "storage_converged" | "oob_access" | "oob_uplink";
             /** @enum {string} */
@@ -11862,6 +11891,8 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            /** @description Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records. */
+            assembly_wiring?: components["schemas"]["KickoffAssemblyWiringLine"][];
             /** @description Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification. */
             compute_reference_choices?: components["schemas"]["KickoffPlanningReferenceChoices"][];
             /** @description Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups. */
@@ -11984,6 +12015,11 @@ export interface components {
             device_key_b: string;
             port_path_a: string;
             port_path_b: string;
+            /** @description Reference physical exit shared by the associated lanes. */
+            connector_path_a?: string;
+            connector_path_b?: string;
+            /** @description Stable design span between two physical connectors for direct attachment. */
+            optical_span_key?: string;
             logical_plane: string;
             rail: string;
             scalable_unit?: string;

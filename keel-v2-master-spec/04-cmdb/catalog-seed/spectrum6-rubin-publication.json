@@ -243,7 +243,7 @@
         "key": "vera-rubin-nvl72-ncp-octal-rack",
         "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
         "variant_id": "df7a979b-7e01-47df-929e-6d262c7c8ebe",
-        "model_revision_id": "438c1e31-a2ab-47c0-b8ab-be4138b6c190",
+        "model_revision_id": "a1ab7abc-e598-458a-81d3-bf2e2febab1e",
         "state": "published",
         "port_template_count": 4,
         "assembly_template_count": 5,
@@ -251,9 +251,11 @@
         "planning_power_reference_w": 227000,
         "planning_power_source": "1151654 / 2026-08-12 / p. 39",
         "oob_based_on_revision_id": "6219ef41-df55-40fb-8f25-c5d773fc77e8",
-        "approved_evidence_count": 11,
+        "approved_evidence_count": 14,
         "content_verified": true,
-        "row_bmc_based_on_revision_id": "9c6ef929-c062-4de2-8cdf-f1813d68ca9b"
+        "row_bmc_based_on_revision_id": "9c6ef929-c062-4de2-8cdf-f1813d68ca9b",
+        "rack_wiring_based_on_revision_id": "438c1e31-a2ab-47c0-b8ab-be4138b6c190",
+        "profile_based_on_revision_id": "3d1768dc-e018-4000-b87d-d64f838fd154"
       }
     ]
   }

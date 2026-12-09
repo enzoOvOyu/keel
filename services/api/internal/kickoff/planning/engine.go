@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-09.1"
+const Version = "planning-2026-12-09.4"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -68,6 +68,7 @@ type Result struct {
 	Metrics       map[string]float32
 }
 type device struct {
+	assemblyWiring               *skill.AssemblyWiring
 	externalPurposes             []string
 	key, group, role, kind, face string
 	parent, assemblyPath         string
@@ -115,6 +116,8 @@ type pair struct {
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
 	passive                                    *passiveSpan
+	refSocketA, refSocketB                     string
+	refDirectSpan                              bool
 	referenceOnly                              bool
 }
 
@@ -536,6 +539,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, physical, cables, variant, policy, kinds, cableIndex)
 	retainOpticSelections(records, connections)
 	records = append(records, connections...)
+	if rows := assemblyWiringLines(variant.DeviceGroups, models); len(rows) > 0 {
+		solution.AssemblyWiring = &rows
+		records = append(records, includedRackMaterials(rows)...)
+	}
 	records = append(records, bom...)
 	solution.ConnectionCount = len(physical)
 	for _, link := range physical {
@@ -1066,6 +1073,13 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				DeviceA: e.a, DeviceB: e.b, DeviceKeyA: e.a, DeviceKeyB: e.b, PortPathA: e.ap.TemplatePath, PortPathB: e.bp.TemplatePath,
 				LogicalPlane: e.planningPlane, Rail: e.rail, ScalableUnit: ptr(e.planningUnit),
 			}
+			if e.refSocketA != "" && e.refSocketB != "" {
+				record.ReferenceCircuit.ConnectorPathA = &e.refSocketA
+				record.ReferenceCircuit.ConnectorPathB = &e.refSocketB
+			}
+			if e.refDirectSpan {
+				record.ReferenceCircuit.OpticalSpanKey = ptr(plannedConnectionKey(pair{plane: "reference-optical-span", a: e.a, pa: e.refSocketA, b: e.b, pb: e.refSocketB}))
+			}
 			lo, hi, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 			if basis != "unknown" {
 				record.LengthMinM, record.LengthMaxM = ptr(lo+p.ServiceSlackM), ptr(hi+p.ServiceSlackM)
@@ -1478,8 +1492,17 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		lo, hi, basis := cableRouteRange(a, b, byRack[a.rack], byRack[b.rack], mediumGraphs[medium], mediumCaches[medium], p)
 		return lo + p.ServiceSlackM, hi + p.ServiceSlackM, basis
 	}
-	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, byDevice, routeAssembly)
-	opticalBOM, selectedOptical, opticalMeters, opticalSlack := selectOpticalSplitters(pairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly)
+	// An optical lane reserves planning coordinates. Only field links participate
+	// in cable selection, per-route gaps, and purchase quantities.
+	bom = append(bom, referenceOpticalMaterials(pairs, byDevice, catalog)...)
+	fieldPairs := make([]pair, 0, len(pairs))
+	for _, link := range pairs {
+		if !link.referenceOnly {
+			fieldPairs = append(fieldPairs, link)
+		}
+	}
+	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(fieldPairs, out, index, in, byDevice, routeAssembly)
+	opticalBOM, selectedOptical, opticalMeters, opticalSlack := selectOpticalSplitters(fieldPairs, out, index, in, byDevice, opticRows, opticSeen, catalog, routeAssembly)
 	if selectedChannels+selectedOptical > 0 {
 		bom = append(bom, channelBOM...)
 		bom = append(bom, opticalBOM...)
@@ -1493,7 +1516,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	channelRecords := map[string]string{}
 	unknown = 0
 	for _, r := range out {
-		if r.Kind == "connection" {
+		if r.Kind == "connection" && r.ReferenceCircuit == nil {
 			channelRecords[r.RecordKey] = r.Status
 			if r.LengthBasis == nil {
 				unknown++
@@ -1501,8 +1524,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 	}
 	unmatched := []pair{}
-	fieldLinks := make([]pair, 0, len(pairs))
-	for _, e := range pairs {
+	fieldLinks := make([]pair, 0, len(fieldPairs))
+	for _, e := range fieldPairs {
 		if channelRecords["40-"+plannedConnectionKey(e)] == "assembly_sku" {
 			continue
 		}
@@ -2438,7 +2461,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			ds = append(ds, d)
 			byKey[d.key] = len(ds) - 1
 		}
-		if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" ||
+		if (r.Kind == "bom" && r.Status == "included_in_assembly") || r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" ||
 			(len(rewire) == 0 && r.Kind == "port" && r.Status == "reserved") {
 			kept = append(kept, r)
 		}
@@ -2456,9 +2479,39 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	rs, _ := rebuildRacks(ds, in, models, policy)
 	pairs := []pair{}
 	var wiringIssues []c.KickoffPlanningIssue
+	// A cable-only run keeps the selected architecture. Reconstruct reference
+	// circuits from their stable port paths, independently of displayed names.
+	var referenceLinks []pair
+	for _, record := range records {
+		ref := record.ReferenceCircuit
+		if ref == nil {
+			continue
+		}
+		pa := strings.TrimPrefix(value(record.EndpointA), ref.DeviceA+"/")
+		pb := strings.TrimPrefix(value(record.EndpointB), ref.DeviceB+"/")
+		referenceLinks = append(referenceLinks, pair{
+			a: ref.DeviceA, b: ref.DeviceB, pa: pa, pb: pb,
+			ap:    cm.CmdbPortTemplate{TemplatePath: ref.PortPathA, Name: pa, Connector: record.ConnectorA},
+			bp:    cm.CmdbPortTemplate{TemplatePath: ref.PortPathB, Name: pb, Connector: record.ConnectorB},
+			plane: value(record.Plane), group: value(record.GroupKey), technology: value(record.Technology), purpose: "roce",
+			refDirectSpan: ref.OpticalSpanKey != nil, refSocketA: value(ref.ConnectorPathA), refSocketB: value(ref.ConnectorPathB), planningPlane: ref.LogicalPlane, planningUnit: value(ref.ScalableUnit),
+			rail: ref.Rail, linkRateBPS: int(value(record.TargetSpeedBps)), referenceOnly: true,
+		})
+	}
 	if len(rewire) > 0 {
 		proposal := ApplyNetworkIntent(in, rewire[0])
 		routing := routingForPlacement(rs, in, policy)
+		if len(referenceLinks) > 0 {
+			schedule, err := scheduleOpticalCompute(ds, in.SiteConstraints)
+			if err == nil {
+				for _, link := range referenceLinks {
+					schedule.groups[link.group], schedule.upstream[link.group] = true, true
+					schedule.used[link.a+"/"+link.pa], schedule.used[link.b+"/"+link.pb] = true, true
+				}
+				schedule.links = append(schedule.links, referenceLinks...)
+				routing.opticalSchedule = &schedule
+			}
+		}
 		reservations := map[string][]sitePortReservation{}
 		var spines map[string]bool
 		pairs, wiringIssues, spines = networkWithSiteReservations(ds, proposal, in.SiteConstraints, reservations, routing)
@@ -2475,6 +2528,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 		wiringIssues = append(wiringIssues, issues...)
 	} else {
+		pairs = append(pairs, referenceLinks...)
 		for _, r := range records {
 			if r.Item == nil || r.Item.EntityType != "physical_connection" {
 				continue
@@ -2527,7 +2581,17 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 
 	sort.Slice(kept, func(i, j int) bool { return kept[i].RecordKey < kept[j].RecordKey })
 	result.Records[solution.SolutionKey] = kept
-	solution.ConnectionCount = len(pairs)
+	referenceCount := 0
+	for _, link := range pairs {
+		if link.referenceOnly {
+			referenceCount++
+		}
+	}
+	solution.ConnectionCount = len(pairs) - referenceCount
+	solution.ReferenceConnectionCount = nil
+	if referenceCount > 0 {
+		solution.ReferenceConnectionCount = ptr(referenceCount)
+	}
 	result.Solutions = append(result.Solutions, solution)
 	result.Metrics["connections"] = float32(solution.ConnectionCount)
 	result.Metrics["cable_ms"] = float32(time.Since(start).Microseconds()) / 1000

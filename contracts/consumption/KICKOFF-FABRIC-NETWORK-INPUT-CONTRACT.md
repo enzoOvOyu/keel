@@ -433,6 +433,8 @@ Kickoff 1.73.0 的 Rubin NCP 定容返回 `nvlink_domain` 与 `southbound`，分
 
 Kickoff 1.74.0 在同一候选的 `evidence` 返回可选的 `original_revision_id`、`original_chunk_id`、`page` 与已审核摘要。页证据按当前计划固定知识包、官方文档编号、原件 SHA-256、页码和页内定位核对。`origin=ragflow` 表示向量检索在此来源修订命中该摘要，`published_pack` 表示使用包内已批准材料。参考匹配按设备型号、配置变体、网络组与规模进行，CPU／存储／管理设备沿各自的接入规则展开。
 
+Kickoff 1.75.0 的网络预览与集中核查共用固定知识包和整柜型号修订。候选和选定方案中的 `assembly_wiring` 按设备组给出端口、对端、每柜数量、本期数量和 bps。随柜物料带 `included_material`，单独计数。第 16 页的柜内管理口、行尾电源架 BMC 和柜外管理上联各自有明确归属。计算网候选的 `reference_sizing` 同时给出 `planes_per_switch`、`lane_radix_per_plane` 与 `optical_technology`。参考 Lane 可携带 `connector_path_a`、`connector_path_b`。只有直连且双端连接器各自对应唯一对端时给出 `optical_span_key`；需要 Shuffle 的通道保留两个出口坐标。光模块与光缆需求记录标为 `reference_requirement`，模块按占用笼口计、直连线缆按连接器对计。有 SKU、适用端接与施工长度依据的实体线缆单独计数。候选的可选 `recommendation` 提供本项目取舍、证据 ID 和来源修订。用户选择的架构与本期设备、端接、物料共同生成。
+
 `reference_layout` 记录文档只确定架构时的编号、页码、层数、平面数和适用规模上限。NCP #1151654 第 9 页支持最多 14 柜的双平面、两层 Spectrum-X 方案，14 柜也可比较有据的八平面实现。选定的 `compute_architecture_id`、参考及模式进入本期生成版本。施工端口配线单独核对每个计算目标的双平面接入、Leaf 本平面上联及实物光路。`reference_connection_count` 只统计已生成的参考 Lane；`connection_count` 统计规划端接。带内／存储／带外按已发布端口分别统计。
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。

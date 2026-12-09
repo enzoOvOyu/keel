@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.74.0
+  version: 1.75.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8455,11 +8455,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KickoffSiteStorageGroup'
+    KickoffAssemblyWiringLine:
+      type: object
+      additionalProperties: false
+      required: [model_revision_id, group_key, page, source, target, per_rack, quantity]
+      properties:
+        model_revision_id: {type: string, format: uuid}
+        group_key: {type: string}
+        page: {type: integer, minimum: 1}
+        source: {type: string}
+        target: {type: string}
+        per_rack: {type: integer, minimum: 1}
+        quantity: {type: integer, minimum: 1}
+        rate_bps: {type: integer, format: int64, minimum: 1}
+        included_material: {type: boolean}
     KickoffNetworkLinkPreview:
       type: object
       additionalProperties: false
       required: [link, state, speeds_bps]
       properties:
+        assembly_wiring:
+          type: array
+          description: Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.
+          items: {$ref: '#/components/schemas/KickoffAssemblyWiringLine'}
         link:
           type: string
           enum: [compute_access, compute_uplink, compute_core_uplink, management_access, storage_access, storage_appliance_access, storage_converged, oob_access, oob_uplink]
@@ -8496,11 +8514,22 @@ components:
           description: Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
           type: array
           items: {type: integer, format: int64, minimum: 1}
+    KickoffArchitectureRecommendation:
+      type: object
+      additionalProperties: false
+      description: Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference.
+      required: [reason, reason_en, source_revision_id]
+      properties:
+        reason: {type: string}
+        reason_en: {type: string}
+        source_revision_id: {type: string, format: uuid}
+        evidence_id: {type: string, format: uuid}
     KickoffComputeArchitectureChoice:
       type: object
       additionalProperties: false
       required: [reference, pattern_id, technology]
       properties:
+        recommendation: {$ref: '#/components/schemas/KickoffArchitectureRecommendation'}
         architecture_id: {type: string}
         reference_sizing: {$ref: '#/components/schemas/KickoffComputeReferenceSizing'}
         reference_layout: {$ref: '#/components/schemas/KickoffComputeReferenceLayout'}
@@ -8544,6 +8573,9 @@ components:
         document_revision: {type: string}
         source_pages: {type: array, items: {type: integer, minimum: 1}}
         implementation: {type: string}
+        planes_per_switch: {type: integer, minimum: 1}
+        lane_radix_per_plane: {type: integer, minimum: 1}
+        optical_technology: {type: string, enum: [pluggable, single_asic_cpo, multi_asic_cpo]}
         racks: {type: integer, minimum: 1}
         racks_per_su: {type: integer, minimum: 1}
         unit_count: {type: integer, minimum: 1}
@@ -10079,6 +10111,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        assembly_wiring:
+          type: array
+          description: Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.
+          items: {$ref: '#/components/schemas/KickoffAssemblyWiringLine'}
         compute_reference_choices:
           type: array
           description: Reference options evaluated against the input version and BOM of this generation. A feasible option has passed reference wiring qualification.
@@ -10350,6 +10386,9 @@ components:
         device_key_b: {type: string}
         port_path_a: {type: string}
         port_path_b: {type: string}
+        connector_path_a: {type: string, description: Reference physical exit shared by the associated lanes.}
+        connector_path_b: {type: string}
+        optical_span_key: {type: string, description: Stable design span between two physical connectors for direct attachment.}
         logical_plane: {type: string}
         rail: {type: string}
         scalable_unit: {type: string}

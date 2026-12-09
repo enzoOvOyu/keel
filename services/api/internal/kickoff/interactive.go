@@ -364,6 +364,9 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			if e != nil {
 				return e
 			}
+			if e = s.loadDocumentPrograms(r.Context(), pack, models); e != nil {
+				return e
+			}
 			for id, model := range models {
 				modelContext[id.String()] = model
 				templates[id] = model

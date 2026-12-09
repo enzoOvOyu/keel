@@ -628,6 +628,27 @@ func (e KickoffComputeArchitectureChoiceTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffComputeReferenceSizingOpticalTechnology.
+const (
+	MultiAsicCpo  KickoffComputeReferenceSizingOpticalTechnology = "multi_asic_cpo"
+	Pluggable     KickoffComputeReferenceSizingOpticalTechnology = "pluggable"
+	SingleAsicCpo KickoffComputeReferenceSizingOpticalTechnology = "single_asic_cpo"
+)
+
+// Valid indicates whether the value is a known member of the KickoffComputeReferenceSizingOpticalTechnology enum.
+func (e KickoffComputeReferenceSizingOpticalTechnology) Valid() bool {
+	switch e {
+	case MultiAsicCpo:
+		return true
+	case Pluggable:
+		return true
+	case SingleAsicCpo:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDeviceDemandActionFocus.
 const (
 	KickoffDeviceDemandActionFocusCabling      KickoffDeviceDemandActionFocus = "cabling"
@@ -4341,6 +4362,27 @@ type KickoffArchitectureEvidence struct {
 // KickoffArchitectureEvidenceOrigin defines model for KickoffArchitectureEvidence.Origin.
 type KickoffArchitectureEvidenceOrigin string
 
+// KickoffArchitectureRecommendation Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference.
+type KickoffArchitectureRecommendation struct {
+	EvidenceId       *openapi_types.UUID `json:"evidence_id,omitempty"`
+	Reason           string              `json:"reason"`
+	ReasonEn         string              `json:"reason_en"`
+	SourceRevisionId openapi_types.UUID  `json:"source_revision_id"`
+}
+
+// KickoffAssemblyWiringLine defines model for KickoffAssemblyWiringLine.
+type KickoffAssemblyWiringLine struct {
+	GroupKey         string             `json:"group_key"`
+	IncludedMaterial *bool              `json:"included_material,omitempty"`
+	ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
+	Page             int                `json:"page"`
+	PerRack          int                `json:"per_rack"`
+	Quantity         int                `json:"quantity"`
+	RateBps          *int64             `json:"rate_bps,omitempty"`
+	Source           string             `json:"source"`
+	Target           string             `json:"target"`
+}
+
 // KickoffBatchResult defines model for KickoffBatchResult.
 type KickoffBatchResult struct {
 	CommandId openapi_types.UUID       `json:"command_id"`
@@ -4552,8 +4594,11 @@ type KickoffComputeArchitectureChoice struct {
 	PatternId    string                           `json:"pattern_id"`
 
 	// Preview Link rates and effective compute parameters for this exact candidate. Does not contain nested candidates.
-	Preview   *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
-	Reference KickoffEngineeringReference  `json:"reference"`
+	Preview *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
+
+	// Recommendation Project-specific comparison of this exact evaluated design. Evidence links to an approved excerpt from its reference.
+	Recommendation *KickoffArchitectureRecommendation `json:"recommendation,omitempty"`
+	Reference      KickoffEngineeringReference        `json:"reference"`
 
 	// ReferenceLayout Published logical topology at the specified scale. Physical assignments come from a qualified circuit schedule.
 	ReferenceLayout *KickoffComputeReferenceLayout `json:"reference_layout,omitempty"`
@@ -4587,17 +4632,20 @@ type KickoffComputeReferenceSizing struct {
 	DocumentId              string `json:"document_id"`
 	DocumentRevision        string `json:"document_revision"`
 	Implementation          string `json:"implementation"`
+	LaneRadixPerPlane       *int   `json:"lane_radix_per_plane,omitempty"`
 	LeafCount               int    `json:"leaf_count"`
 	NominalTrayAccessGbps   *int   `json:"nominal_tray_access_gbps,omitempty"`
 
 	// NvlinkDomain Per-rack reference scale-up domain. These figures describe the document, not field observations.
-	NvlinkDomain       *KickoffNVLinkReferenceDomain `json:"nvlink_domain,omitempty"`
-	Planes             int                           `json:"planes"`
-	PlannedAccessLanes *int                          `json:"planned_access_lanes,omitempty"`
-	Racks              int                           `json:"racks"`
-	RacksPerSu         int                           `json:"racks_per_su"`
-	Rails              int                           `json:"rails"`
-	SourcePages        []int                         `json:"source_pages"`
+	NvlinkDomain       *KickoffNVLinkReferenceDomain                   `json:"nvlink_domain,omitempty"`
+	OpticalTechnology  *KickoffComputeReferenceSizingOpticalTechnology `json:"optical_technology,omitempty"`
+	Planes             int                                             `json:"planes"`
+	PlanesPerSwitch    *int                                            `json:"planes_per_switch,omitempty"`
+	PlannedAccessLanes *int                                            `json:"planned_access_lanes,omitempty"`
+	Racks              int                                             `json:"racks"`
+	RacksPerSu         int                                             `json:"racks_per_su"`
+	Rails              int                                             `json:"rails"`
+	SourcePages        []int                                           `json:"source_pages"`
 
 	// Southbound Reference DPU and access roles. Optional roles do not indicate ordered project equipment.
 	Southbound      *KickoffSouthboundReference `json:"southbound,omitempty"`
@@ -4614,6 +4662,9 @@ type KickoffComputeReferenceSizing struct {
 	UplinkShuffle       bool    `json:"uplink_shuffle"`
 	UplinksPerLeaf      int     `json:"uplinks_per_leaf"`
 }
+
+// KickoffComputeReferenceSizingOpticalTechnology defines model for KickoffComputeReferenceSizing.OpticalTechnology.
+type KickoffComputeReferenceSizingOpticalTechnology string
 
 // KickoffComputeUnitPlan defines model for KickoffComputeUnitPlan.
 type KickoffComputeUnitPlan struct {
@@ -5905,6 +5956,9 @@ type KickoffNetworkLinkPreview struct {
 	// ArchitectureMissing Reason why the compute group has no evidence-backed candidate.
 	ArchitectureMissing *string `json:"architecture_missing,omitempty"`
 
+	// AssemblyWiring Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.
+	AssemblyWiring *[]KickoffAssemblyWiringLine `json:"assembly_wiring,omitempty"`
+
 	// CompatibleSpeedsBps Link rates common to the selected endpoint pools before applying the requested storage rate. Omitted for non-storage links.
 	CompatibleSpeedsBps *[]int64 `json:"compatible_speeds_bps,omitempty"`
 
@@ -6452,7 +6506,10 @@ type KickoffPlanningSheet struct {
 // KickoffPlanningSolution defines model for KickoffPlanningSolution.
 type KickoffPlanningSolution struct {
 	AlgorithmVersion string `json:"algorithm_version"`
-	CableCount       int    `json:"cable_count"`
+
+	// AssemblyWiring Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records.
+	AssemblyWiring *[]KickoffAssemblyWiringLine `json:"assembly_wiring,omitempty"`
+	CableCount     int                          `json:"cable_count"`
 
 	// ComputeAccessGroupNodes Historical project wiring group size. Official SU sizes and references are recorded per group in compute_units.
 	ComputeAccessGroupNodes *int                              `json:"compute_access_group_nodes,omitempty"`
@@ -6699,15 +6756,21 @@ type KickoffReconcileResult struct {
 
 // KickoffReferenceCircuit defines model for KickoffReferenceCircuit.
 type KickoffReferenceCircuit struct {
-	DeviceA      string  `json:"device_a"`
-	DeviceB      string  `json:"device_b"`
-	DeviceKeyA   string  `json:"device_key_a"`
-	DeviceKeyB   string  `json:"device_key_b"`
-	LogicalPlane string  `json:"logical_plane"`
-	PortPathA    string  `json:"port_path_a"`
-	PortPathB    string  `json:"port_path_b"`
-	Rail         string  `json:"rail"`
-	ScalableUnit *string `json:"scalable_unit,omitempty"`
+	// ConnectorPathA Reference physical exit shared by the associated lanes.
+	ConnectorPathA *string `json:"connector_path_a,omitempty"`
+	ConnectorPathB *string `json:"connector_path_b,omitempty"`
+	DeviceA        string  `json:"device_a"`
+	DeviceB        string  `json:"device_b"`
+	DeviceKeyA     string  `json:"device_key_a"`
+	DeviceKeyB     string  `json:"device_key_b"`
+	LogicalPlane   string  `json:"logical_plane"`
+
+	// OpticalSpanKey Stable design span between two physical connectors for direct attachment.
+	OpticalSpanKey *string `json:"optical_span_key,omitempty"`
+	PortPathA      string  `json:"port_path_a"`
+	PortPathB      string  `json:"port_path_b"`
+	Rail           string  `json:"rail"`
+	ScalableUnit   *string `json:"scalable_unit,omitempty"`
 }
 
 // KickoffReferenceTrayLane defines model for KickoffReferenceTrayLane.

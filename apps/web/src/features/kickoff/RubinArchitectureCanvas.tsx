@@ -14,12 +14,14 @@ export function RubinArchitectureCanvas({
   evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
   w: (zh: string, en: string) => string;
 }) {
-  const packed = sizing.implementation === "SN6800-LD";
+  // Earlier frozen plans predate the explicit plane-sharing field.
+  const sharing = sizing.planes_per_switch ?? (sizing.implementation === "SN6800-LD" ? 4 : 1);
   const { nodes, edges } = useMemo(() => {
     const nodes: Node[] = [];
     const edges: Edge[] = [];
-    const columns = packed ? 2 : sizing.planes;
-    const width = packed ? 245 : 103;
+    const columns = Math.ceil(sizing.planes / sharing);
+    const trays = sizing.nvlink_domain?.compute_trays;
+    const width = sharing > 1 ? 245 : 103;
     const total = columns * (width + 22);
     const fabric = {
       id: "fabric",
@@ -32,8 +34,8 @@ export function RubinArchitectureCanvas({
       position: { x: total / 2 - 190, y: 206 },
       data: {
         label: w(
-          `${sizing.racks} 柜 · ${sizing.unit_count} SU · 每柜 18 托盘`,
-          `${sizing.racks} racks · ${sizing.unit_count} SU · 18 trays per rack`,
+          `${sizing.racks} 柜 · ${sizing.unit_count} SU${trays ? ` · 每柜 ${trays} 托盘` : ""}`,
+          `${sizing.racks} racks · ${sizing.unit_count} SU${trays ? ` · ${trays} trays per rack` : ""}`,
         ),
       },
       style: { width: 380 },
@@ -41,7 +43,7 @@ export function RubinArchitectureCanvas({
     nodes.push(fabric, floor);
     for (let col = 0; col < columns; col++) {
       const id = `plane-${col + 1}`;
-      const title = packed ? `Plane ${col * 4 + 1}–${col * 4 + 4}` : `Plane ${col + 1}`;
+      const title = sharing > 1 ? `Plane ${col * sharing + 1}–${Math.min((col + 1) * sharing, sizing.planes)}` : `Plane ${col + 1}`;
       nodes.push({
         id,
         position: { x: col * (width + 22), y: 91 },
@@ -54,7 +56,7 @@ export function RubinArchitectureCanvas({
       );
     }
     return { nodes, edges };
-  }, [packed, sizing, w]);
+  }, [sharing, sizing, w]);
 
   return (
     <figure className="border-b bg-background">

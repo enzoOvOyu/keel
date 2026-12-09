@@ -1,10 +1,13 @@
 package planning
 
 import (
+	"path"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -20,8 +23,18 @@ func rackOOBSwitch(d device) bool {
 
 // 已发布装配模板的列端 BMC 接项目带外接入交换机。
 func rowOOBShelf(d device) bool {
-	return d.kind == "power_shelf" && hasAssemblyPurpose(d.externalPurposes, "oob") &&
-		slices.ContainsFunc(value(d.model.PortTemplates), func(p cm.CmdbPortTemplate) bool { return p.TemplatePath == "oob/row-bmc" })
+	return (d.assemblyWiring != nil || hasAssemblyPurpose(d.externalPurposes, "oob")) &&
+		slices.ContainsFunc(value(d.model.PortTemplates), func(p cm.CmdbPortTemplate) bool {
+			return rowAccessPort(d.assemblyWiring, d.assemblyPath, p.TemplatePath)
+		})
+}
+
+func rowAccessPort(wiring *skill.AssemblyWiring, member, port string) bool {
+	if wiring == nil {
+		return port == "oob/row-bmc"
+	}
+	rule := wiring.MemberRule(member, port)
+	return rule != nil && rule.Peer == "@row"
 }
 
 func rackOOBAccessByAssembly(ds []device) map[string][]rackOOBAccess {
@@ -40,6 +53,12 @@ const ncpBF4ToR = "oob/bf4-tor/1"
 const ncpHostToR = "oob/host-tor/1"
 
 func rackOOBTarget(d device, port cm.CmdbPortTemplate, peers []rackOOBAccess) string {
+	if d.assemblyWiring != nil {
+		if rule := d.assemblyWiring.MemberRule(d.assemblyPath, port.TemplatePath); rule != nil {
+			return rule.Peer
+		}
+		return ""
+	}
 	hasNCPToR := false
 	for _, peer := range peers {
 		if peer.device.assemblyPath == ncpBF4ToR || peer.device.assemblyPath == ncpHostToR {
@@ -66,7 +85,7 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 	var issues []c.KickoffPlanningIssue
 	for _, d := range ds {
 		peers := access[d.parent]
-		if len(peers) == 0 || rackOOBSwitch(d) || rowOOBShelf(d) {
+		if len(peers) == 0 || rackOOBSwitch(d) || (d.assemblyWiring == nil && rowOOBShelf(d)) {
 			continue
 		}
 		ports := deviceEndpointSlots(d, "oob")
@@ -80,6 +99,12 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 			report("OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "整柜成员缺带外管理口模板 / Rack member has no OOB port template")
 		}
 		for _, port := range ports {
+			if d.assemblyWiring != nil {
+				rule := d.assemblyWiring.MemberRule(d.assemblyPath, port.TemplatePath)
+				if rule == nil || strings.HasPrefix(rule.Peer, "@") {
+					continue
+				}
+			}
 			end := d.key + "/" + port.Name
 			if value(port.Connector) == "" || speed(port) == 0 {
 				report("ENDPOINT_SPEED_UNKNOWN", end, "柜内带外口缺接头或速率，端接待补 / Rack OOB port has no connector or speed")
@@ -98,13 +123,16 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 			if !used[end] && isCopperAccess(port) && networkPort(port, "ethernet") {
 				for i := range peers {
 					peer := &peers[i]
-					if targetPath != "" && peer.device.assemblyPath != targetPath {
+					if targetPath != "" && peer.device.assemblyPath != targetPath && path.Dir(peer.device.assemblyPath) != targetPath {
 						continue
 					}
 					if selected != nil && selected.used <= peer.used {
 						continue
 					}
 					for _, candidate := range peer.ports {
+						if rule := d.assemblyWiring.MemberRule(d.assemblyPath, port.TemplatePath); rule != nil && (!slices.Contains(candidate.SupportedSpeedBps, int(rule.Rate)) || !slices.Contains(port.SupportedSpeedBps, int(rule.Rate))) {
+							continue
+						}
 						if !used[peer.device.key+"/"+candidate.Name] && networkPort(candidate, "ethernet") && compatible(port, candidate) {
 							selected, target = peer, candidate
 							break
@@ -118,7 +146,11 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 			}
 			selected.used++
 			used[end], used[selected.device.key+"/"+target.Name] = true, true
-			links = append(links, pair{a: d.key, b: selected.device.key, pa: port.Name, pb: target.Name,
+			rate := 0
+			if rule := d.assemblyWiring.MemberRule(d.assemblyPath, port.TemplatePath); rule != nil {
+				rate = int(rule.Rate)
+			}
+			links = append(links, pair{linkRateBPS: rate, a: d.key, b: selected.device.key, pa: port.Name, pb: target.Name,
 				ap: port, bp: target, plane: "oob", technology: "ethernet", group: value(d.groupInput.NetworkGroup)})
 		}
 	}

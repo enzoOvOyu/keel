@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -23,6 +24,7 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 			issues = append(issues, issue("model", "ASSEMBLY_TEMPLATE_REQUIRED", d.group, "整柜配置缺少明确的子设备组成 / Rack-scale configuration has no member templates", 1))
 			continue
 		}
+		wiring := skill.CatalogAssemblyWiring(d.model)
 		for _, member := range value(d.model.AssemblyTemplates) {
 			model := assemblyMemberModel(d.model, member, models)
 			if member.AssetType == "compute_tray" {
@@ -53,7 +55,7 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				if member.AssetType == "switch" && hasAssemblyPurpose(external, "oob") {
 					role = "oob_switch"
 				}
-				child := device{referenceModelID: d.model.ModelId, externalPurposes: external, key: fmt.Sprintf("%s/%s-%03d", d.key, member.TemplatePath, n+1), group: d.group, kind: string(member.AssetType), role: role, model: m, groupInput: g, parent: d.key, assemblyPath: fmt.Sprintf("%s/%d", member.TemplatePath, n+1), face: string(value(member.MountingFace)), height: value(member.UHeight)}
+				child := device{assemblyWiring: wiring, referenceModelID: d.model.ModelId, externalPurposes: external, key: fmt.Sprintf("%s/%s-%03d", d.key, member.TemplatePath, n+1), group: d.group, kind: string(member.AssetType), role: role, model: m, groupInput: g, parent: d.key, assemblyPath: fmt.Sprintf("%s/%d", member.TemplatePath, n+1), face: string(value(member.MountingFace)), height: value(member.UHeight)}
 				if member.PortTemplatePrefix != nil {
 					child.moduleParent = &d.model
 					child.modulePortPrefix = *member.PortTemplatePrefix + "/"
@@ -220,17 +222,21 @@ func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, mode
 		}
 		return ports
 	}
-	if purpose == "oob" && slices.ContainsFunc(value(m.AssemblyTemplates), func(member cm.CmdbAssemblyTemplate) bool {
+	rackHasManagement := purpose == "oob" && slices.ContainsFunc(value(m.AssemblyTemplates), func(member cm.CmdbAssemblyTemplate) bool {
 		return member.AssetType == "switch" && templateAllowsPurpose(member, "oob")
-	}) {
-		return nil // Rack OOB endpoints use the cabinet's own access budget.
-	}
+	})
+	wiring := skill.CatalogAssemblyWiring(m)
 	var out []cm.CmdbPortTemplate
 	for _, member := range value(m.AssemblyTemplates) {
 		if (!templateAllowsPurpose(member, purpose) && !(purpose == "management" && member.AssetType == "compute_tray")) || purpose == "oob" && member.AssetType == "switch" {
 			continue
 		}
 		ports := externalSlots(assemblyMemberModel(m, member, models), member.AssetType == "switch")
+		if rackHasManagement {
+			ports = slices.DeleteFunc(ports, func(port cm.CmdbPortTemplate) bool {
+				return !rowAccessPort(wiring, member.TemplatePath+"/1", port.TemplatePath)
+			})
+		}
 		if purpose == "storage" {
 			ports = filteredStorageSlots(ports, value(memberStorageBondPorts(g, member)))
 		}

@@ -86,6 +86,13 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	if err := loadAssemblyMembers(r.Context(), *actor, reader, models); err != nil {
 		return err
 	}
+	pack, err := s.networkKnowledgePack(r, project)
+	if err != nil {
+		return err
+	}
+	if err = s.loadDocumentPrograms(r.Context(), pack, models); err != nil {
+		return err
+	}
 	if req.PlanningInput == nil {
 		iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
 		return nil
@@ -108,38 +115,50 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	}
 	refs := planning.ArchitectureReferenceTargets(fullInput, group, models)
 	var selection skill.NetworkArchitecture
+	var links []c.KickoffNetworkLinkPreview
 	if s.SkillEnabled && s.Skill != nil {
-		selection, err = s.selectNetworkArchitecture(r, project, input, models, refs)
+		solve := func(sources []string) []c.KickoffComputeArchitectureChoice {
+			links = planning.ArchitecturePreview(fullInput, group, models, sources)
+			return slices.DeleteFunc(slices.Clone(deref(links[0].ComputeArchitectures)), func(c c.KickoffComputeArchitectureChoice) bool { return !planning.SelectableArchitecture(c) })
+		}
+		selection, err = s.selectNetworkArchitecture(r, project, pack, input, models, refs, solve)
 		if err != nil {
 			return err
 		}
+		applyNetworkArchitectureEvidence(links, selection.Evidence, len(refs) > 0 && len(selection.References) == 0)
+		applyProjectDesigns(&links[0], selection, input, group)
+	} else {
+		links = planning.ArchitecturePreview(fullInput, group, models, []string{})
 	}
-	links := planning.ArchitecturePreview(fullInput, group, models, selection.References)
-	applyNetworkArchitectureEvidence(links, selection.Evidence, len(refs) > 0 && len(selection.References) == 0)
 	iam.JSON(w, http.StatusOK, links)
 	return nil
 }
 
-func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, targets []c.KickoffEffectiveComputeNetwork) (skill.NetworkArchitecture, error) {
+func (s *Service) networkKnowledgePack(r *http.Request, project uuid.UUID) (*uuid.UUID, error) {
 	var pack *uuid.UUID
 	actor := iam.Current(r)
 	if raw := r.URL.Query().Get("plan_id"); raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil {
-			return skill.NetworkArchitecture{}, iam.Invalid
+			return nil, iam.Invalid
 		}
 		err = s.IAM.Pool.QueryRow(r.Context(), `SELECT (j.versions->>'knowledge_pack_revision')::uuid FROM kickoff.interactive_plan p
  JOIN kickoff.import_job j ON j.import_id=p.plan_id WHERE p.plan_id=$1 AND j.project_id=$2 AND j.tenant_id=$3
  AND j.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, project, actor.TenantID, actor.DeploymentID).Scan(&pack)
 		if err == pgx.ErrNoRows {
-			return skill.NetworkArchitecture{}, iam.Missing
+			return nil, iam.Missing
 		}
 		if err != nil {
-			return skill.NetworkArchitecture{}, err
+			return nil, err
 		}
 	} else if err := s.IAM.Pool.QueryRow(r.Context(), "SELECT (SELECT revision_id FROM platform.knowledge_active WHERE singleton)").Scan(&pack); err != nil {
-		return skill.NetworkArchitecture{}, err
+		return nil, err
 	}
+	return pack, nil
+}
+
+func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, pack *uuid.UUID, input c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, targets []c.KickoffEffectiveComputeNetwork, solve func([]string) []c.KickoffComputeArchitectureChoice) (skill.NetworkArchitecture, error) {
+	actor := iam.Current(r)
 	modelContext := make(map[string]any)
 	for _, group := range input.DeviceGroups {
 		model, ok := models[deref(group.ModelRevisionId)]
@@ -160,7 +179,7 @@ func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, 
 	selection := s.Skill.SelectNetworkArchitecture(r.Context(), skill.Input{
 		TenantID: *actor.TenantID, ActorID: actor.UserID, ProjectID: project,
 		PackRevision: pack, Context: skill.PlanningContext(input, modelContext, targets...), EquipmentProfiles: profiles,
-	}, targets)
+	}, targets, solve)
 	var vector, published int
 	var storageVector int
 	for _, item := range selection.Evidence {
@@ -174,7 +193,7 @@ func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, 
 		}
 	}
 	slog.InfoContext(r.Context(), "kickoff network architecture evidence", "project_id", project, "pack_revision", pack,
-		"reference_ids", selection.References, "ragflow_chunks", vector, "storage_ragflow_chunks", storageVector, "published_chunks", published)
+		"reviewed", selection.Reviewed, "designs", len(selection.Designs), "reference_ids", selection.References, "ragflow_chunks", vector, "storage_ragflow_chunks", storageVector, "published_chunks", published)
 	return selection, nil
 }
 

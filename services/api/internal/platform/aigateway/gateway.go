@@ -132,16 +132,16 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if r.Task == "provision.command_assistance" {
 		profile = "flows.authoring"
 	}
-	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" || r.Task == "kickoff.customer_bom" || r.Task == "kickoff.network_architecture" {
+	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" || r.Task == "kickoff.customer_bom" || r.Task == "kickoff.network_architecture" || r.Task == "kickoff.architecture_document" {
 		profile = "kickoff.interactive_engineering_plan"
 	}
 
 	if operationTask(r.Task) {
-		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),CASE WHEN t.task_profile='fabric.planning' THEN t.timeout_seconds ELSE LEAST(t.timeout_seconds,p.timeout_seconds) END,p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
+		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),CASE WHEN t.task_profile='fabric.planning' OR $6::text='kickoff.architecture_document' THEN t.timeout_seconds ELSE LEAST(t.timeout_seconds,p.timeout_seconds) END,p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $2 THEN t.fallback_model_id ELSE t.primary_model_id END JOIN platform.ai_provider p USING(provider_id)
  WHERE t.task_profile=$4 AND p.enabled AND m.enabled AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
- AND ($5::uuid IS NULL OR 'approved_knowledge'=ANY(t.allowed_data_classes)) AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID, profile, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
+ AND ($5::uuid IS NULL OR 'approved_knowledge'=ANY(t.allowed_data_classes)) AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID, profile, r.PackRevision, r.Task).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
 	} else {
 		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),CASE WHEN t.task_profile='kickoff.interactive_engineering_plan' THEN t.timeout_seconds ELSE LEAST(t.timeout_seconds,p.timeout_seconds) END,p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
@@ -394,7 +394,7 @@ func requestReservation(m route, r Request) (int, error) {
 
 func operationTask(task string) bool {
 	switch task {
-	case "provision.command_assistance", "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing", "kickoff.customer_bom", "kickoff.network_architecture":
+	case "provision.command_assistance", "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing", "kickoff.customer_bom", "kickoff.network_architecture", "kickoff.architecture_document":
 		return true
 	default:
 		return false
