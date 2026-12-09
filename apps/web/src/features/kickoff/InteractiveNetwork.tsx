@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useSearchParams } from "react-router-dom";
@@ -240,13 +240,20 @@ export function NetworkPlanningInputs({
       resource_source_ids: undefined,
     },
   } satisfies PreviewInput;
-  const [requested, setRequested] = useState(() => !!focus || value.site_constraints?.network_requirements?.some(r => !!r.compute_architecture_id));
+  const hasInputs = value.resources.length > 0 && value.device_groups.some(
+    (group) => group.quantity > 0 && !!group.model_revision_id,
+  );
+  const [settledInput, setSettledInput] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledInput(value), 450);
+    return () => window.clearTimeout(timer);
+  }, [value]);
   const rates = useQuery({
     queryKey: [
       "interactive", scope?.project_id, scope?.deployment_id, planId,
       "network-link-preview", activeGroup, previewInput.planning_input,
     ],
-    enabled: requested && !!scope?.project_id && value.resources.length > 0 && value.device_groups.some((g) => g.quantity > 0),
+    enabled: hasInputs && value === settledInput && !!scope?.project_id,
     staleTime: 60_000,
     queryFn: async ({ signal }) =>
       unwrap(await api.POST("/kickoff/interactive/network-preview", {
@@ -258,7 +265,7 @@ export function NetworkPlanningInputs({
         body: previewInput,
       })),
   });
-  const updatingRates = rates.isFetching && !rates.data;
+  const updatingRates = hasInputs && !rates.data && (rates.isFetching || value !== settledInput);
   const previewCompute = rates.data?.find((link) => link.link === "compute_access");
   const choices = previewCompute?.compute_architectures ?? [];
   const [pendingSelections, setPendingSelections] = useState<
@@ -404,7 +411,7 @@ export function NetworkPlanningInputs({
   const selectable = (choice?: (typeof choices)[number]) =>
     !!choice &&
     (choice.feasible ||
-      (!!choice.reference_sizing &&
+      ((!!choice.reference_sizing || !!choice.reference_layout) &&
         choice.findings?.length === 1 &&
         choice.findings[0].code === "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"));
   const canApply =
@@ -467,8 +474,8 @@ export function NetworkPlanningInputs({
               <span>
                 {choice.reference_sizing
                   ? `Spectrum-X · ${choice.reference_sizing.implementation}`
-                  : computeReferenceName(choice.reference.reference_id)}
-                {!choice.reference_sizing ? ` · ${wiring}` : ""}
+                  : choice.reference_layout ? w("Spectrum-X · 双平面", "Spectrum-X · Dual plane") : computeReferenceName(choice.reference.reference_id)}
+                {!choice.reference_sizing && !choice.reference_layout ? ` · ${wiring}` : ""}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
                   {id === selectedReference ? w("已选定", "Selected")
                     : !choice.feasible ? selectable(choice)
@@ -494,7 +501,7 @@ export function NetworkPlanningInputs({
                       partner: w("伙伴参考", "Partner RA"),
                     } as Record<string, string>
                   )[choice.reference.reference_track ?? ""],
-                  displayReference(choice.reference),
+                  choice.reference_layout ? w(`${choice.reference_layout.tiers} 层 · 最多 ${choice.reference_layout.maximum_racks} 柜 · 第 ${choice.reference_layout.page} 页`, `${choice.reference_layout.tiers} tiers · up to ${choice.reference_layout.maximum_racks} racks · p. ${choice.reference_layout.page}`) : displayReference(choice.reference),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -817,6 +824,7 @@ export function NetworkPlanningInputs({
     separateRacks,
     pod: req("compute").compute_pod,
     sizing: activeChoice?.reference_sizing,
+    referenceLayout: activeChoice?.feasible ? undefined : activeChoice?.reference_layout,
   } satisfies Omit<
     ComponentProps<typeof NetworkIntentCanvas>,
     "linkRates" | "w"
@@ -1281,7 +1289,7 @@ export function NetworkPlanningInputs({
           <h2 className="font-semibold">
             {w("网络连接要求", "Network requirements")}
           </h2>
-          {requested && (
+          {hasInputs && (
             <Button
               type="button"
               size="sm"
@@ -1295,32 +1303,23 @@ export function NetworkPlanningInputs({
                 : w("可选调整", "Optional adjustments")}
             </Button>
           )}
-          <Button
-            type="button"
-            size="sm"
-            className={requested ? undefined : "ml-auto"}
-            disabled={
-              !value.resources.length ||
-              !value.device_groups.some((g) => g.quantity > 0) ||
-              rates.isFetching
-            }
-            onClick={() =>
-              requested ? void rates.refetch() : setRequested(true)
-            }
-          >
-            {rates.isFetching
-              ? w("正在计算网络候选", "Calculating network designs")
-              : requested
-                ? w("重新推荐", "Refresh network designs")
-                : w("推荐网络方案", "Recommend network designs")}
-          </Button>
+          {hasInputs && rates.isFetching && (
+            <span role="status" className="text-sm text-muted-foreground">
+              {w("正在匹配网络方案…", "Matching network designs…")}
+            </span>
+          )}
+          {rates.isError && (
+            <Button type="button" variant="outline" size="sm" onClick={() => void rates.refetch()}>
+              {w("重试", "Retry")}
+            </Button>
+          )}
         </header>
         {rates.error && (
           <div className="px-5 pt-3">
             <ErrorNotice error={rates.error} />
           </div>
         )}
-        {!requested ? (
+        {!hasInputs ? (
           <p className="px-5 py-4 text-sm text-muted-foreground">
             {w(
               "录入机房和设备后，按本期型号与工程约束计算网络候选。",
@@ -1502,13 +1501,13 @@ export function NetworkPlanningInputs({
               ) : null}
 
               {activeChoice?.reference_sizing && (
-                <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} w={w} />
+                <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} evidence={activeChoice.evidence} w={w} />
               )}
               {((!activeChoice?.reference_sizing && activeChoice?.evidence?.[0]) ||
                 (storageIntent && storagePreview?.architecture_evidence?.[0])) && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
                   {!activeChoice?.reference_sizing && activeChoice?.evidence?.[0] && (
-                    <span>{activeChoice.evidence[0].title}</span>
+                    <span>{activeChoice.reference_layout ? w(`NVIDIA NCP #${activeChoice.reference_layout.document_id} · 第 ${activeChoice.reference_layout.page} 页`, `NVIDIA NCP #${activeChoice.reference_layout.document_id} · p. ${activeChoice.reference_layout.page}`) : activeChoice.evidence[0].title}</span>
                   )}
                   {storageIntent && storagePreview?.architecture_evidence?.[0] && (
                     <span>{storagePreview.architecture_evidence[0].title}</span>

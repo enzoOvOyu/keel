@@ -3,13 +3,16 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 
 type Sizing = components["schemas"]["KickoffComputeReferenceSizing"];
+const pageLabels: Record<string, string> = { "Tray network exits": "托盘网络出口", "Rack external connections": "柜外接线示例", "NIC and DPU capabilities": "网卡与 DPU 能力" };
 type Words = (zh: string, en: string) => string;
 
 export function RubinReferenceParameters({
   sizing,
+  evidence,
   w,
 }: {
   sizing: Sizing;
+  evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
   w: Words;
 }) {
   const [showPorts, setShowPorts] = useState(false);
@@ -120,6 +123,15 @@ export function RubinReferenceParameters({
             </dd>
           </div>
         )}
+        {evidence?.filter((item) => item.page && item.section && item.original_chunk_id).map((item) => (
+          <div key={item.section} className="grid gap-1 py-2 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <dt className="font-medium">{w(
+              (pageLabels)[item.section!] ?? item.section!,
+              item.section!,
+            )}</dt>
+            <dd>{item.excerpt} <span className="ml-2 text-xs text-muted-foreground">{w(`第 ${item.page} 页`, `p. ${item.page}`)}</span></dd>
+          </div>
+        ))}
       </dl>
       {showPorts && sizing.tray_optic_part_number && (
         <p className="py-2 text-xs text-muted-foreground">

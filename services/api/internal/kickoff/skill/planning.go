@@ -110,7 +110,12 @@ var wiringProfiles = func() []WiringProfile {
 
 // DedicatedManagementPorts identifies shared-capability ports assigned to in-band
 // by a reviewed split-fabric cabling table for this exact equipment model.
-func DedicatedManagementPorts(model uuid.UUID) []string {
+func DedicatedManagementPorts(model, trayVariant uuid.UUID) []string {
+	for _, row := range hardwareReferences {
+		if row.SplitAccess != nil && row.SplitAccess.TrayVariantID == trayVariant && slices.Contains(row.ModelIDs, model) {
+			return row.SplitAccess.ManagementPorts
+		}
+	}
 	for _, profile := range wiringProfiles {
 		if len(profile.DedicatedManagementPorts) > 0 && slices.Contains(profile.ModelIDs, model) {
 			return profile.DedicatedManagementPorts

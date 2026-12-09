@@ -43,11 +43,13 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 	if len(choices) > 0 {
 		for i := range choices {
 			choice := &choices[i]
-			if choice.ReferenceSizing == nil || choice.DeviceGroups == nil {
+			if (choice.ReferenceSizing == nil && choice.ReferenceLayout == nil) || choice.DeviceGroups == nil {
 				continue
 			}
 			draft := setRubinDesignGroup(in, group, *choice)
-			draft = applyRubinSwitchModes(draft, models, map[string]bool{group: true})
+			if choice.ReferenceSizing != nil {
+				draft = applyRubinSwitchModes(draft, models, map[string]bool{group: true})
+			}
 			proposal := RecommendComputeProposal(draft, models)
 			choice.Preview = ptr(networkLinkPreview(draft, group, models, &proposal))
 		}
@@ -58,10 +60,12 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 				switch {
 				case value(choice.Feasible):
 					return 0
-				case selectableRubinReference(choice):
+				case selectableRubinReference(choice) && choice.ReferenceSizing != nil:
 					return 1
-				default:
+				case selectableRubinReference(choice):
 					return 2
+				default:
+					return 3
 				}
 			}
 			slices.SortStableFunc(choices, func(a, b c.KickoffComputeArchitectureChoice) int {
@@ -70,7 +74,7 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 				}
 				return slices.Index(supported[0], a.Reference.ReferenceId) - slices.Index(supported[0], b.Reference.ReferenceId)
 			})
-			if rank(choices[0]) == 2 {
+			if rank(choices[0]) == 3 {
 				top = -1
 			}
 		}

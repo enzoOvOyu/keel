@@ -304,13 +304,17 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": skill.PlanningPromptVersion, "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if len(families) == 0 && (in.Mode == "manual" || in.Mode == "ai") {
-		proposal.Rationale = "按项目设备、用途和端口目录生成非 GPU 基础设施规划。"
+		networks := selectedComputeNetworks(input)
+		proposal.Rationale = "按已选设备型号、端口和网络用途生成规划。"
+		if len(networks) > 0 {
+			proposal.Rationale = "按已选计算网参考及设备端口生成规划，带内、存储与带外按项目设备分配。"
+		}
 		if s.SkillEnabled && s.Skill != nil {
-			// The non-GPU recipe is computed from exact model ports. Record
-			// the applicable access/storage references without an AI gate.
+			knowledgeContext := skill.PlanningContext(input, nil, networks...)
+			knowledgeContext["network_architecture_skill"] = true
 			evidence, _, _, receipt := s.Skill.DemandReferenceEvidence(r.Context(), skill.Input{
-				PackRevision: pack, Context: skill.PlanningContext(input, nil),
-			}, nil)
+				PackRevision: pack, Context: knowledgeContext,
+			}, networks)
 			for _, item := range evidence {
 				if item.Approved && !slices.Contains(proposal.KnowledgeEvidenceRefs, item.ID) {
 					proposal.KnowledgeEvidenceRefs = append(proposal.KnowledgeEvidenceRefs, item.ID)

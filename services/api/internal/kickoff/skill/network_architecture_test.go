@@ -27,3 +27,17 @@ func TestDDNScopedKnowledgeDoesNotCertifyAnotherPlatform(t *testing.T) {
 		t.Fatal("the DDN source applicability must be tied to the storage product and BOM platform")
 	}
 }
+
+func TestVASTArchitectureRequiresPlatformScope(t *testing.T) {
+	src := knowledge.PlanningSource{URL: "https://www.vastdata.com/resources/forms/white-papers/ncp-high-performance-storage-reference-design-for-nvidia-gb200-and-gb300"}
+	if vastStorageTargetMatches(storageKnowledgeTarget{}, src) || !vastStorageTargetMatches(storageKnowledgeTarget{gb300Scope: true}, src) {
+		t.Fatal("VAST platform qualification escaped the selected compute group")
+	}
+}
+func TestRubinFacilityOverviewCannotAuthorizeCompute(t *testing.T) {
+	ref := previewHardwareReferences([]string{"vera-rubin-nvl72-ncp"})[0]
+	item := Evidence{Approved: true, Locator: map[string]any{"canonical_url": "https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview/"}}
+	if EvidenceMatchesReference(ref, item) {
+		t.Fatal("a reference directory cannot qualify the NCP cabling plan")
+	}
+}

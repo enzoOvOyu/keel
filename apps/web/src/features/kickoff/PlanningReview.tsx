@@ -657,11 +657,19 @@ export function PlanningReview({
             requirement => requirement.plane === "compute" && requirement.network_group === network_group,
           )?.compute_architecture_id;
           const choice = referenceOptions.find(item => item.architecture_id === applied);
+          if (choice?.reference_layout) {
+            const layout = choice.reference_layout;
+            return <section key={network_group} className="border-t px-5 py-3 text-sm">
+              <h3 className="font-semibold">{w("Spectrum-X 双平面计算网", "Spectrum-X dual-plane compute fabric")}</h3>
+              <p className="mt-1">{w(`${layout.tiers} 层 · ${layout.planes} 平面 · 最多 ${layout.maximum_racks} 柜`, `${layout.tiers} tiers · ${layout.planes} planes · up to ${layout.maximum_racks} racks`)} · NVIDIA NCP #{layout.document_id}, p. {layout.page}</p>
+              {choice.findings?.map(finding => <p key={finding.code} className="mt-1 text-muted-foreground">{w(finding.message.split(" / ")[0], finding.message.split(" / ")[1] ?? finding.message)}</p>)}
+            </section>;
+          }
           return choice?.reference_sizing ? <section key={network_group} className="border-t">
             <h3 className="px-5 py-3 text-sm font-semibold">
               {w("本候选计算网参考定容", "Selected design compute sizing")}{network_group && ` · ${network_group}`}
             </h3>
-            <RubinArchitectureCanvas sizing={choice.reference_sizing} w={w} />
+            <RubinArchitectureCanvas sizing={choice.reference_sizing} evidence={choice.evidence} w={w} />
           </section> : null;
         })}
         <PlanningSummary solution={solution} groups={matched.length ? matched : (inputGroups ?? [])} w={w} />

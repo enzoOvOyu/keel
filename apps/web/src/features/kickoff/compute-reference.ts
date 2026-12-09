@@ -8,6 +8,7 @@ const names: Record<string, string> = {
     "gb200-nvl72": "DGX GB200 SuperPOD",
     "vera-rubin-nvl72-enterprise": "Vera Rubin NVL72 · Enterprise Spectrum-X",
     "vera-rubin-nvl72-ncp": "Vera Rubin NVL72 · NCP Spectrum-X",
+    "vera-rubin-nvl72-ncp-dual": "Vera Rubin NVL72 · Spectrum-X A/B",
     "vera-rubin-nvl72-ncp-xdr": "Vera Rubin NVL72 · NCP InfiniBand",
     "dgx-h100-superpod-ib": "DGX H100 SuperPOD",
     "dgx-h200-superpod-ib": "DGX H200 SuperPOD",

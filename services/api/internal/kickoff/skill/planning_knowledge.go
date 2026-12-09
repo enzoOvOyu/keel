@@ -93,6 +93,16 @@ func planningReferenceExcerpt(reference, source, excerpt string) bool {
 
 func EvidenceMatchesReference(ref c.KickoffEngineeringReference, item Evidence) bool {
 	source, _ := item.Locator["canonical_url"].(string)
+	if doc := referenceGuide(ref.ReferenceId); doc != nil {
+		if !item.Approved || !sameReferenceDocument(doc.URL, source) {
+			return false
+		}
+		if item.Locator["original_chunk_id"] != nil {
+			page, _ := item.Locator["page"].(*int)
+			return page != nil && slices.ContainsFunc(doc.Pages, func(p referencePage) bool { return p.Page == *page })
+		}
+		return true
+	}
 	return item.Approved && slices.ContainsFunc(ref.SourceUrls, func(url string) bool {
 		return planningReferenceExcerpt(url, source, fmt.Sprint(item.Locator["section"])+" "+item.Text)
 	})
@@ -242,6 +252,11 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			}
 			continue
 		}
+		// A discovery directory may list multiple tracks. Only the scoped design
+		// document can justify sizing or wiring for a matrix-backed reference.
+		if guide := referenceGuide(ref.ReferenceId); guide != nil {
+			ref.SourceUrls = []string{guide.URL}
+		}
 		state.Catalog.References = append(state.Catalog.References, ref)
 		for _, source := range sources {
 			matches := false
@@ -253,6 +268,12 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 			}
 			if !matches {
 				continue
+			}
+			if doc := referenceGuide(ref.ReferenceId); doc != nil && sameReferenceDocument(doc.URL, source.URL) {
+				for _, page := range doc.Pages {
+					queries = append(queries, knowledge.PlanningQuery{Source: source.Revision, Topic: "reference_page", OriginalSHA: doc.SHA256,
+						Page: page.Page, Section: page.Section, Anchor: page.Anchor})
+				}
 			}
 			for topic, query := range topics {
 				key := source.Revision.String() + topic
@@ -299,11 +320,30 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	remaining := 32000
 	used := map[uuid.UUID]bool{}
 	var published []RegionKnowledge
+	for _, chunk := range chunks {
+		if chunk.OriginalChunkID == nil || chunk.OriginalRevision == nil {
+			continue
+		}
+		// Keep the source original local. The skill receives its reviewed page synopsis.
+		_, synopsis, _ := strings.Cut(chunk.Text, "\n")
+		synopsis, _, _ = strings.Cut(strings.TrimSpace(synopsis), "\n")
+		if synopsis == "" {
+			continue
+		}
+		in.Evidence = append(in.Evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: synopsis,
+			Locator: map[string]any{"topic": "reference_page", "origin": "published_pack", "source_revision_id": chunk.SourceRevisionId,
+				"canonical_url": chunk.CanonicalURL, "title": chunk.Title, "page": chunk.Page, "section": chunk.Section,
+				"original_revision_id": *chunk.OriginalRevision, "original_chunk_id": *chunk.OriginalChunkID}})
+		published = append(published, RegionKnowledge{Ref: chunk.ChunkId, ChunkID: chunk.ChunkId.String(), DocumentID: chunk.SourceRevisionId.String(), Title: chunk.Title, Version: chunk.DocumentVersion, SourceURL: chunk.CanonicalURL})
+	}
 	// Guarantee a fair opportunity for every applicable reference before filling topics.
 	for _, ref := range state.Catalog.References {
 		topics := map[string]bool{}
 		refBudget := 32000 / max(1, len(state.Catalog.References))
 		for _, chunk := range chunks {
+			if chunk.Topic == "reference_page" {
+				continue
+			}
 			matches := false
 			for _, u := range ref.SourceUrls {
 				if planningReferenceExcerpt(u, chunk.CanonicalURL, fmt.Sprint(chunk.Section)+" "+chunk.Text) {
@@ -505,11 +545,12 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match", Rejected: map[string]int{}}
 	reviewed, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
 	type search struct {
-		query  ragflow.Query
-		ref    string
-		topic  string
-		terms  []string
-		access bool
+		query        ragflow.Query
+		ref          string
+		topic        string
+		terms        []string
+		access       bool
+		pageEvidence *Evidence
 	}
 	var searches []search
 	for _, ref := range state.Catalog.References {
@@ -545,6 +586,21 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 					if len(counts) > 0 {
 						targeted.Question += " selected node or rack quantities " + strings.Join(counts, ", ")
 					}
+				}
+			}
+		}
+		if doc := referenceGuide(ref.ReferenceId); doc != nil {
+			for _, page := range doc.Pages {
+				for i := range in.Evidence {
+					item := &in.Evidence[i]
+					n, _ := item.Locator["page"].(*int)
+					if item.Locator["topic"] != "reference_page" || n == nil || *n != page.Page || item.Locator["canonical_url"] != doc.URL {
+						continue
+					}
+					q := targeted
+					q.SourceRevision = item.Locator["source_revision_id"].(uuid.UUID)
+					q.Question, q.Limit = page.Question, 4
+					searches = append(searches, search{query: q, ref: ref.ReferenceId, topic: "reference_page", pageEvidence: item})
 				}
 			}
 		}
@@ -608,21 +664,27 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		result ragflow.Result
 		err    error
 	}
+	// The exact BOM document pages are cheap, bounded queries and take
+	// precedence over generic access references in the same time budget.
+	sort.SliceStable(searches, func(i, j int) bool { return searches[i].pageEvidence != nil && searches[j].pageEvidence == nil })
 	results := make([]chan receipt, len(searches))
-	slots := make(chan struct{}, 4)
-	for i, request := range searches {
+	queue := make(chan int, len(searches))
+	for i := range searches {
 		results[i] = make(chan receipt, 1)
-		go func(request search, done chan receipt) {
-			select {
-			case slots <- struct{}{}:
-				defer func() { <-slots }()
-			case <-ctx.Done():
-				done <- receipt{err: ctx.Err()}
-				return
+		queue <- i
+	}
+	close(queue)
+	for range min(4, len(searches)) {
+		go func() {
+			for i := range queue {
+				if err := ctx.Err(); err != nil {
+					results[i] <- receipt{err: err}
+					continue
+				}
+				result, err := r.Retriever.Retrieve(ctx, searches[i].query)
+				results[i] <- receipt{result, err}
 			}
-			result, err := r.Retriever.Retrieve(ctx, request.query)
-			done <- receipt{result, err}
-		}(request, results[i])
+		}()
 	}
 	type includedExcerpt struct {
 		ref  uuid.UUID
@@ -650,6 +712,17 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			source, ok := sources[id]
 			if err != nil || !ok || request.query.SourceRevision != uuid.Nil && id != request.query.SourceRevision {
 				audit.Rejected["source_revision_outside_pack"]++
+				continue
+			}
+			if item := request.pageEvidence; item != nil {
+				// A topical hit can include neighbouring sections. Require the reviewed
+				// passage itself before attributing the vector result to the PDF page.
+				if strings.Contains(strings.Join(strings.Fields(chunk.Text), ""), strings.Join(strings.Fields(item.Text), "")) {
+					item.Locator["origin"], item.Locator["retrieval_id"] = "ragflow", result.ID
+					item.Locator["chunk_id"], item.Locator["document_id"] = chunk.ID, chunk.DocumentID
+					audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: item.ID, ChunkID: chunk.ID, Text: item.Text})
+					break
+				}
 				continue
 			}
 			var topicScope string
@@ -730,8 +803,8 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 }
 
 type storageKnowledgeTarget struct {
-	solution, product, transport string
-	gb200Scope                   bool
+	solution, product, transport         string
+	gb200Scope, gb300Scope, dgxB300Scope bool
 }
 
 func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
@@ -739,14 +812,30 @@ func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
 	scope, _ := input["site_scope"].(map[string]any)
 	groups, _ := scope["storage_groups"].([]c.KickoffSiteStorageGroup)
 	devices, _ := input["device_groups"].([]c.KickoffInteractiveDeviceGroup)
-	gb200Groups := map[string]bool{}
+	platforms := map[string]storageKnowledgeTarget{}
 	for _, device := range devices {
-		if device.Quantity > 0 && device.AssetType == "rack_scale_system" && device.Platform != nil && *device.Platform == "gb200" {
-			group := ""
-			if device.NetworkGroup != nil {
-				group = *device.NetworkGroup
-			}
-			gb200Groups[group] = true
+		if device.Quantity <= 0 || device.Platform == nil || device.AssetType != "rack_scale_system" {
+			continue
+		}
+		group := ""
+		if device.NetworkGroup != nil {
+			group = *device.NetworkGroup
+		}
+		scope := platforms[group]
+		switch *device.Platform {
+		case "gb200":
+			scope.gb200Scope = true
+		case "gb300":
+			scope.gb300Scope = true
+		}
+		platforms[group] = scope
+	}
+	networks, _ := in.Context["reviewed_compute_networks"].([]c.KickoffEffectiveComputeNetwork)
+	for _, n := range networks {
+		if n.ReferenceId == "dgx-b300-spectrum" || n.ReferenceId == "dgx-b300-xdr" {
+			scope := platforms[n.NetworkGroup]
+			scope.dgxB300Scope = true
+			platforms[n.NetworkGroup] = scope
 		}
 	}
 	seen := map[storageKnowledgeTarget]bool{}
@@ -755,8 +844,8 @@ func storageKnowledgeTargets(in Input) []storageKnowledgeTarget {
 		if group.Mode != "dedicated" || group.Intent == nil {
 			continue
 		}
-		target := storageKnowledgeTarget{solution: string(group.Intent.Solution), transport: string(group.Intent.Transport),
-			gb200Scope: gb200Groups[group.NetworkGroup]}
+		target := platforms[group.NetworkGroup]
+		target.solution, target.transport = string(group.Intent.Solution), string(group.Intent.Transport)
 		switch group.Intent.Solution {
 		case "ddn_ai400x3":
 			target.product = "DDN AI400X3"
@@ -801,12 +890,16 @@ func ddnStorageTargetMatches(target storageKnowledgeTarget, source knowledge.Pla
 	return ddnPlanningSource(source) && (target.gb200Scope || !storageProductToken(source.Title+" "+source.URL, "gb200"))
 }
 
-func vastPlanningSource(source knowledge.PlanningSource) bool {
-	return slices.Contains([]string{
-		"https://www.vastdata.com/whitepaper",
-		"https://www.vastdata.com/resources/forms/white-papers/architecting-the-ai-data-center-with-vast-ai-os-for-nvidia-dgx-b300-superpod",
-		"https://www.vastdata.com/resources/forms/white-papers/ncp-high-performance-storage-reference-design-for-nvidia-gb200-and-gb300",
-	}, source.URL)
+func vastStorageTargetMatches(target storageKnowledgeTarget, source knowledge.PlanningSource) bool {
+	switch source.URL {
+	case "https://www.vastdata.com/whitepaper":
+		return true
+	case "https://www.vastdata.com/resources/forms/white-papers/architecting-the-ai-data-center-with-vast-ai-os-for-nvidia-dgx-b300-superpod":
+		return target.dgxB300Scope
+	case "https://www.vastdata.com/resources/forms/white-papers/ncp-high-performance-storage-reference-design-for-nvidia-gb200-and-gb300":
+		return target.gb200Scope || target.gb300Scope
+	}
+	return false
 }
 
 func StorageProductEvidence(product string, item Evidence) bool {
@@ -831,7 +924,7 @@ func (r Runner) addPublishedStorageKnowledge(ctx context.Context, pack uuid.UUID
 			switch {
 			case target.solution == "ddn_ai400x3" && ddnStorageTargetMatches(target, source):
 				query = `"AI400X3" OR "RoCE" OR "400GbE" OR "GB200"`
-			case target.solution == "vast_dase" && vastPlanningSource(source):
+			case target.solution == "vast_dase" && vastStorageTargetMatches(target, source):
 				query = `"DASE" OR "host network" OR "front-end network" OR "NFS over RDMA"`
 			}
 			if query != "" && products[source.Revision] == "" {
@@ -884,7 +977,7 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 	if len(targets) == 1 {
 		var refs []uuid.UUID
 		for id, source := range sources {
-			if targets[0].solution == "ddn_ai400x3" && ddnStorageTargetMatches(targets[0], source) || targets[0].solution == "vast_dase" && vastPlanningSource(source) {
+			if targets[0].solution == "ddn_ai400x3" && ddnStorageTargetMatches(targets[0], source) || targets[0].solution == "vast_dase" && vastStorageTargetMatches(targets[0], source) {
 				refs = append(refs, id)
 			}
 		}
@@ -921,7 +1014,7 @@ func (r Runner) retrieveStorageKnowledge(ctx context.Context, sources map[uuid.U
 			case "ddn_ai400x3":
 				applies = ddnStorageTargetMatches(target, source) && storageProductToken(material, "ai400x3")
 			case "vast_dase":
-				applies = vastPlanningSource(source) && strings.Contains(material, "vast") &&
+				applies = vastStorageTargetMatches(target, source) && strings.Contains(material, "vast") &&
 					(strings.Contains(material, "dase") || strings.Contains(material, "c-node") && strings.Contains(material, "d-box"))
 			case "dell_powerscale_f710":
 				applies = strings.Contains(material, "powerscale") && storageProductToken(material, "f710")

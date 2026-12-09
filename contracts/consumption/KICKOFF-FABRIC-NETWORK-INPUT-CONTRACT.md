@@ -431,6 +431,9 @@ Kickoff 1.72.0 从已选八平面托盘配置和同组交换机库存生成逐�
 
 Kickoff 1.73.0 的 Rubin NCP 定容返回 `nvlink_domain` 与 `southbound`，分别区分每柜 NVLink 6 参考域、BlueField-4 南北向参考及现有 Spectrum-X 柜间端口预算。页码随事实返回。候选的证据可用 `origin` 区分 RAGFlow 实际注入与同包已发布文本。向量检索按 NVIDIA NVOnline #1151654 对应的知识来源修订限定，使用审核过的分主题规则索引。现场硬件、线缆与交付事实仍按项目实证记录。
 
+Kickoff 1.74.0 在同一候选的 `evidence` 返回可选的 `original_revision_id`、`original_chunk_id`、`page` 与已审核摘要。页证据按当前计划固定知识包、官方文档编号、原件 SHA-256、页码和页内定位核对。`origin=ragflow` 表示向量检索在此来源修订命中该摘要，`published_pack` 表示使用包内已批准材料。参考匹配按设备型号、配置变体、网络组与规模进行，CPU／存储／管理设备沿各自的接入规则展开。
+
+`reference_layout` 记录文档只确定架构时的编号、页码、层数、平面数和适用规模上限。NCP #1151654 第 9 页支持最多 14 柜的双平面、两层 Spectrum-X 方案，14 柜也可比较有据的八平面实现。选定的 `compute_architecture_id`、参考及模式进入本期生成版本。施工端口配线单独核对每个计算目标的双平面接入、Leaf 本平面上联及实物光路。`reference_connection_count` 只统计已生成的参考 Lane；`connection_count` 统计规划端接。带内／存储／带外按已发布端口分别统计。
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
 

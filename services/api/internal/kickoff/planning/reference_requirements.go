@@ -109,8 +109,11 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 			NetworkGroup: group, PatternId: "project-optical-schedule",
 			Technology: c.KickoffEffectiveComputeNetworkTechnology(tech),
 		}
-		if value(req.ComputeReference) == rubinNCPReference && req.ComputeArchitectureId != nil {
-			network.ReferenceId = rubinNCPReference
+		if req.ComputeArchitectureId != nil {
+			network.ReferenceId = value(req.ComputeReference)
+			if network.ReferenceId == rubinDualReference {
+				network.PatternId = string(value(req.ComputePattern))
+			}
 		}
 		if tech == c.KickoffGroupRoCE {
 			network.RoceVersion = ptr(2)
@@ -119,6 +122,12 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 	}
 	for _, group := range slices.Sorted(maps.Keys(recipes)) {
 		recipe := recipes[group]
+		req := requirements[networkRequirementKey{group, "compute"}]
+		if !scheduled[group] && req.ComputeArchitectureId != nil && value(req.ComputeReference) == rubinDualReference {
+			out = append(out, c.KickoffEffectiveComputeNetwork{NetworkGroup: group, ReferenceId: rubinDualReference,
+				PatternId: string(value(req.ComputePattern)), Technology: "roce", RoceVersion: ptr(2)})
+			continue
+		}
 		if recipe.conflict || scheduled[group] {
 			continue
 		}
@@ -137,7 +146,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		network.NetworkGroup, network.ReferenceId, network.PatternId = group, recipe.reference, recipe.pattern
 		var defaults []string
 		reqKey := networkRequirementKey{group, "compute"}
-		req := requirements[reqKey]
+		req = requirements[reqKey]
 		req.NetworkGroup, req.Plane = group, c.KickoffRequirementCompute
 		if req.ComputeTechnology != nil {
 			network.Technology = c.KickoffEffectiveComputeNetworkTechnology(*req.ComputeTechnology)

@@ -23353,12 +23353,18 @@ type KickoffApplyMapping struct {
 
 // KickoffArchitectureEvidence defines model for KickoffArchitectureEvidence.
 type KickoffArchitectureEvidence struct {
-	Excerpt          string                             `json:"excerpt"`
-	Origin           *KickoffArchitectureEvidenceOrigin `json:"origin,omitempty"`
-	Page             *string                            `json:"page,omitempty"`
-	Section          *string                            `json:"section,omitempty"`
-	SourceRevisionId openapi_types.UUID                 `json:"source_revision_id"`
-	Title            string                             `json:"title"`
+	Excerpt string                             `json:"excerpt"`
+	Origin  *KickoffArchitectureEvidenceOrigin `json:"origin,omitempty"`
+
+	// OriginalChunkId Local original passage that anchors the reviewed excerpt.
+	OriginalChunkId *openapi_types.UUID `json:"original_chunk_id,omitempty"`
+
+	// OriginalRevisionId Approved local PDF revision checked for the cited page.
+	OriginalRevisionId *openapi_types.UUID `json:"original_revision_id,omitempty"`
+	Page               *string             `json:"page,omitempty"`
+	Section            *string             `json:"section,omitempty"`
+	SourceRevisionId   openapi_types.UUID  `json:"source_revision_id"`
+	Title              string              `json:"title"`
 }
 
 // KickoffArchitectureEvidenceOrigin defines model for KickoffArchitectureEvidence.Origin.
@@ -23578,6 +23584,9 @@ type KickoffComputeArchitectureChoice struct {
 	Preview   *[]KickoffNetworkLinkPreview `json:"preview,omitempty"`
 	Reference KickoffEngineeringReference  `json:"reference"`
 
+	// ReferenceLayout Published logical topology at the specified scale. Physical assignments come from a qualified circuit schedule.
+	ReferenceLayout *KickoffComputeReferenceLayout `json:"reference_layout,omitempty"`
+
 	// ReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
 	ReferenceSizing *KickoffComputeReferenceSizing             `json:"reference_sizing,omitempty"`
 	Technology      KickoffComputeArchitectureChoiceTechnology `json:"technology"`
@@ -23588,6 +23597,15 @@ type KickoffComputeArchitectureChoiceAccessWiring string
 
 // KickoffComputeArchitectureChoiceTechnology defines model for KickoffComputeArchitectureChoice.Technology.
 type KickoffComputeArchitectureChoiceTechnology string
+
+// KickoffComputeReferenceLayout Published logical topology at the specified scale. Physical assignments come from a qualified circuit schedule.
+type KickoffComputeReferenceLayout struct {
+	DocumentId   string `json:"document_id"`
+	MaximumRacks int    `json:"maximum_racks"`
+	Page         int    `json:"page"`
+	Planes       int    `json:"planes"`
+	Tiers        int    `json:"tiers"`
+}
 
 // KickoffComputeReferenceSizing Reference dimensioning and BOM comparison. Counts do not imply verified port assignments or qualified optical assemblies.
 type KickoffComputeReferenceSizing struct {

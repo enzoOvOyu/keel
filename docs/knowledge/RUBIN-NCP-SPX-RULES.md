@@ -19,7 +19,7 @@ The implemented reference budget covers one SU through 128 SU. Smaller requests 
 
 PDF 第 16 页的柜内管理分工绑定已发布整柜装配模板。Host BMC 和 NVLink 托盘的三个 1 Gb/s 端口进入第二台柜内 ToR，BF4 BMC 进入第一台。两台 ToR 使用 SN2201_M 的 MGX 直流版 `920-9N110-00R1-NC0`，各规划两条 100 Gb/s 柜外上联。独立故障对端按本期约束核验。功率架保留四个预期成员，现场端口由适用物料修订补齐。第 39 页的 227 kW 按整柜建设参考值进入功耗核算，型号最大功耗仍待 OEM 证据。
 
-在 14 柜和 28 柜的已发布配置实跑中，计算网直接引用第 23、29–32、34–35、37 页共八页。知识检索响应命中用于编制该结构化规则的 NCP 索引。第 16、39 页通过已发布型号驱动 OOB 与供电字段。原始 PDF 的全文检索命中率未测得。第 9 页提示较小规模可使用单独的双平面设计，当前 7 柜的八平面 BOM 未匹配到可执行候选。
+在 14 柜和 28 柜的已发布配置实跑中，计算网直接引用第 23、29–32、34–35、37 页共八页。知识检索响应命中用于编制该结构化规则的 NCP 索引。第 16、39 页通过已发布型号驱动 OOB 与供电字段。原始 PDF 的全文检索命中率未测得。第 9 页的小规模双平面设计独立于八平面的 Lane 表。
 
 [SN2201_M 订货信息](https://networking-docs.nvidia.com/sn2201hw/ordering-information) · [Ordering information](https://networking-docs.nvidia.com/sn6000hw/1.3/ordering-information) · [Spectrum-6 interconnect](https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches) · [MMC-MPO pinout](https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications#mmc-mpo-pinout-mapping) · [NVOnline 1151654](https://partners.nvidia.com/DocumentDetails?DocID=1151654)
 
@@ -34,3 +34,24 @@ The octal-plane Spectrum-X reference uses 14 racks per SU, eight logical planes,
 ## Southbound BF4 and converged network, pages 40–51
 
 The reference BlueField-4 I/O module offers two 400G QSFP112 interfaces. The NCP converged design identifies Compute In-band and optional CMX, HPS storage, and Control Plane or Data Lake. Its reference covers two tiers through 4 SU and a design range through 32 SU. Dedicated OOB uses a separate management fabric. Project BIM/BOM, actual switch and appliance ports, and the selected storage product determine supported connections. The document supplies no evidence that the project ordered CMX or qualified a third-party storage internal fabric.
+
+## Tray network exits
+
+计算托盘正面分出三类出口。CX9 接计算网；BF4 承载 400 GbE 存储和带内融合网；BF4 BMC 与 Server BMC 接 1 GbE 带外网。图中的 XDR-800 是计算出口示例。Spectrum-X 的 Plane 和 Lane 取自对应的接线章节。
+PDF p. 15 · Compute tray front view. CX9 compute, BF4 converged Ethernet and dedicated BMC management are separate endpoint roles.
+
+## Rack external connections
+
+第 16 页的每柜示例有 18 个托盘。柜外 MPO-12 共 184 条，其中 CX9 到 IB 计算交换机 144 条、存储以太网 18 条、带内以太网 18 条、两台柜内管理 ToR 各上联 2 条。另有 4 条铜缆从电源架接行尾管理交换机。IB 示例中的 144 条光纤不能作为八平面 Spectrum-X 的 Lane 数。
+PDF p. 16 · Rack networking map. The illustrated inter-rack cable schedule separates compute, storage, in-band, OOB uplinks and end-of-row power shelf management.
+
+## NIC and DPU capabilities
+
+CX9 标称 2 × 800 Gb/s，采用 200G PAM4 SerDes；BF4 的 DPU 能力为 800 Gb/s。设备能力用于核对接口上限。项目使用的端口模式和链路速率由相应架构与两端设备共同确定。
+PDF p. 17 · ConnectX-9 and BlueField-4 capabilities. SerDes rate, NIC aggregate capability and the operating rate of a project link have distinct meanings.
+
+
+## Small-scale Spectrum-X
+
+Vera Rubin NVL72 的 NCP 规格矩阵给出最多 14 柜、两层、双平面的 Spectrum-X 计算网。两层为 Leaf 和 Spine。第 9 页支持架构选择；具体托盘出口、Leaf／Spine 物理端口和光路按适用的项目接线表确认。
+PDF p. 9 · Vera Rubin NVL72 two-tier dual-plane Spectrum-X for up to 14 racks. Its scale limit is distinct from the 14-rack octal-plane SU.

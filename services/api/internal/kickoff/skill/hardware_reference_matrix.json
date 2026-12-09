@@ -20,6 +20,7 @@
   {
     "id":"vera-rubin-nvl72-enterprise","family":"nvl72","track":"enterprise",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"ethernet-dual-plane","scalable_unit_size":3,"maximum_units":27,
+    "variant_ids":["395468fd-4692-4e79-a261-27a3c5f12255"],
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
     "sources":[
       "https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/overview",
@@ -34,8 +35,33 @@
     "id":"vera-rubin-nvl72-ncp","family":"nvl72","track":"ncp",
     "form_factor":"rack_scale_system","technology":"roce","pattern":"ncp-spectrum-reference","maximum_units":1792,
     "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
+    "variant_ids":["df7a979b-7e01-47df-929e-6d262c7c8ebe"],
+    "split_access":{"tray_variant_id":"6a1bc41b-055f-4848-8841-43ed105a34e0","management_ports":["storage-inband/BF4-P1"]},
+    "document_evidence": {
+      "url":"https://partners.nvidia.com/DocumentDetails?DocID=1151654",
+      "sha256":"3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8",
+      "pages":[
+        {"page":15,"section":"Tray network exits","anchor":"XDR-800","question":"Vera Rubin compute tray front view CX9 BF4 BMC 400GbE Core POD RailPOD"},
+        {"page":16,"section":"Rack external connections","anchor":"MPO-12 fibers: total 184x","question":"Vera Rubin rack external connections inter-rack MPO-12 storage in-band OOB SN2201 uplinks"},
+        {"page":17,"section":"NIC and DPU capabilities","anchor":"200G PAM4","question":"ConnectX-9 BlueField-4 NIC and DPU capabilities 2x800Gb/s 200G PAM4"}
+      ]
+    },
     "sources":["https://partners.nvidia.com/DocumentDetails?DocID=1151654","https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview/"],
-    "gap":"小于完整 14 柜时需匹配小规模双平面的详细端口规则 / Match the detailed dual-plane port rules for deployments smaller than the full 14-rack design"
+    "gap":"NCP 第 9 页给出最多 14 柜的两层双平面 Spectrum-X。当前型号是八平面配置；生成双平面施工端接需要匹配的双平面托盘、交换机配置和接线表 / NCP p. 9 specifies two-tier dual-plane Spectrum-X up to 14 racks. Dual-plane installation requires its tray and switch configurations and circuit map."
+  },
+  {
+    "id":"vera-rubin-nvl72-ncp-dual","family":"nvl72","track":"ncp",
+    "form_factor":"rack_scale_system","technology":"roce","pattern":"ethernet-dual-plane",
+    "model_ids":["8992dfd6-bcfa-436b-92df-4a45335ace43"],
+    "variant_ids":["df7a979b-7e01-47df-929e-6d262c7c8ebe"],
+    "reference_layout":{"document_id":"1151654","page":9,"planes":2,"tiers":2,"maximum_racks":14},
+    "document_evidence":{
+      "url":"https://partners.nvidia.com/DocumentDetails?DocID=1151654",
+      "sha256":"3edb9de1146b001471a245f59e0167258312feb14592821640400b656c413cb8",
+      "pages":[{"page":9,"section":"Small-scale Spectrum-X","anchor":"Up to 14 Racks","question":"Vera Rubin NCP up to 14 racks two-tier dual-plane Spectrum-X architecture"}]
+    },
+    "sources":["https://partners.nvidia.com/DocumentDetails?DocID=1151654"],
+    "gap":"双平面施工端接待本项目的托盘、Leaf、Spine 端口配线表确认 / The dual-plane installation requires the project tray, leaf and spine circuit schedule"
   },
   {
     "id":"vera-rubin-nvl72-ncp-xdr","family":"nvl72","track":"ncp",

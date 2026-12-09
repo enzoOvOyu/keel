@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"maps"
 	"slices"
 	"time"
 
@@ -20,12 +21,21 @@ type NetworkArchitecture struct {
 }
 
 func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork) NetworkArchitecture {
+	if in.Context == nil {
+		in.Context = map[string]any{}
+	}
 	in.Context["network_architecture_skill"] = true
 	evidence, missing, _, _ := r.DemandReferenceEvidence(ctx, in, targets)
 	result := NetworkArchitecture{Evidence: evidence}
+	type citation struct {
+		ID    uuid.UUID `json:"evidence_id"`
+		Topic any       `json:"topic"`
+		Page  any       `json:"page,omitempty"`
+		Text  string    `json:"text"`
+	}
 	type referenceEvidence struct {
-		ID      string   `json:"id"`
-		Excerpt []string `json:"excerpts"`
+		ID      string     `json:"id"`
+		Excerpt []citation `json:"excerpts"`
 	}
 	catalog := EngineeringCatalog().References
 	var targetIDs []string
@@ -45,17 +55,24 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 			continue
 		}
 		choice := referenceEvidence{ID: id}
-		topics := []string{""}
+		topics := []string{"scale_out", "compute_wiring", ""}
 		if id == "vera-rubin-nvl72-ncp" {
-			topics = []string{"nvlink_scale_up", "compute_wiring", "rubin_converged", ""}
+			topics = []string{"nvlink_scale_up", "compute_wiring", "rubin_converged", "scale_out", ""}
 		}
 		seen := map[uuid.UUID]bool{}
+		for _, item := range evidence {
+			if item.Locator["topic"] == "reference_page" && EvidenceMatchesReference(catalog[index], item) {
+				choice.Excerpt = append(choice.Excerpt, citation{item.ID, item.Locator["topic"], item.Locator["page"], item.Text})
+				seen[item.ID] = true
+			}
+		}
+		budget := len(choice.Excerpt) + len(topics)
 		for _, topic := range topics {
 			before := len(choice.Excerpt)
 			// Prefer matched vector evidence, then approved excerpts from the same pack.
 			for _, vector := range []bool{true, false} {
 				for _, item := range evidence {
-					if len(choice.Excerpt) >= 3 {
+					if len(choice.Excerpt) >= budget {
 						break
 					}
 					if seen[item.ID] || topic != "" && item.Locator["topic"] != topic ||
@@ -63,7 +80,7 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 						continue
 					}
 					excerpt := []rune(redact(item.Text))
-					choice.Excerpt = append(choice.Excerpt, string(excerpt[:min(len(excerpt), 560)]))
+					choice.Excerpt = append(choice.Excerpt, citation{item.ID, item.Locator["topic"], item.Locator["page"], string(excerpt[:min(len(excerpt), 560)])})
 					seen[item.ID] = true
 					if topic != "" {
 						break
@@ -103,17 +120,28 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 	defer cancel()
 	reply, err := r.Gateway.GenerateStructured(ctx, Request{
 		TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID,
-		PackRevision: in.PackRevision, OperationID: uuid.New(), MaxOutputTokens: 256, Task: "kickoff.network_architecture",
-		Prompt: networkArchitecturePrompt, PromptVersion: "network-architecture-v1", SkillVersion: "network-architecture-v1", SchemaVersion: "1.0.0",
-		Schema:  json.RawMessage(`{"type":"object","additionalProperties":false,"required":["reference_ids","access_evidence_ids"],"properties":{"reference_ids":{"type":"array","items":{"type":"string"}},"access_evidence_ids":{"type":"array","items":{"type":"string"}}}}`),
-		Context: marshal(map[string]any{"compute_targets": targets, "device_groups": input["device_groups"], "references": choices, "access_evidence": access}),
+		PackRevision: in.PackRevision, OperationID: uuid.New(), MaxOutputTokens: 850, Task: "kickoff.network_architecture",
+		Prompt: networkArchitecturePrompt, PromptVersion: "network-architecture-v2", SkillVersion: "network-architecture-v2", SchemaVersion: "2.0.0",
+		Schema:  json.RawMessage(`{"type":"object","additionalProperties":false,"required":["reference_matches","access_evidence_ids"],"properties":{"reference_matches":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["reference_id","evidence_id"],"properties":{"reference_id":{"type":"string"},"evidence_id":{"type":"string"}}}},"access_evidence_ids":{"type":"array","items":{"type":"string"}}}}`),
+		Context: marshal(map[string]any{"compute_targets": targets, "device_groups": input["device_groups"], "references": choices, "access_evidence": access, "rack_count": input["rack_count"], "matched_models": architectureModelScope(in.Context)}),
 	})
 	var order struct {
-		IDs    []string `json:"reference_ids"`
+		Matches []struct {
+			ReferenceID string `json:"reference_id"`
+			EvidenceID  string `json:"evidence_id"`
+		} `json:"reference_matches"`
 		Access []string `json:"access_evidence_ids"`
 	}
 	if err == nil && json.Unmarshal(reply.JSON, &order) == nil {
-		result.References = orderNetworkReferences(result.References, order.IDs)
+		var ranked []string
+		for _, match := range order.Matches {
+			if slices.ContainsFunc(choices, func(choice referenceEvidence) bool {
+				return choice.ID == match.ReferenceID && slices.ContainsFunc(choice.Excerpt, func(c citation) bool { return c.ID.String() == match.EvidenceID })
+			}) {
+				ranked = append(ranked, match.ReferenceID)
+			}
+		}
+		result.References = orderNetworkReferences(result.References, ranked)
 		slices.SortStableFunc(result.Evidence, func(a, b Evidence) int {
 			aRank, bRank := slices.Index(order.Access, a.ID.String()), slices.Index(order.Access, b.ID.String())
 			if aRank < 0 {
@@ -134,6 +162,26 @@ func orderNetworkReferences(supported, ranked []string) []string {
 		if slices.Contains(supported, id) && !slices.Contains(result, id) {
 			result = append(result, id)
 		}
+	}
+	return result
+}
+
+// The model compares BOM identities and port capabilities; the solver owns individual lanes.
+func architectureModelScope(ctx map[string]any) map[string]any {
+	models, _ := ctx["matched_model_revisions"].(map[string]any)
+	result := make(map[string]any)
+	for id, entry := range models {
+		m, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		ports, _ := m["ports_by_capability"].(map[string]map[string]any)
+		var capability []map[string]any
+		for _, key := range slices.Sorted(maps.Keys(ports)) {
+			p := ports[key]
+			capability = append(capability, map[string]any{"purpose": p["purpose"], "connector": p["connector"], "speeds_bps": p["supported_speed_bps"], "count": p["count"]})
+		}
+		result[id] = map[string]any{"label": m["label"], "category": m["category"], "compute_platform": m["compute_platform"], "ports": capability}
 	}
 	return result
 }

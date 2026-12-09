@@ -1,6 +1,8 @@
 package planning
 
 import (
+	"slices"
+
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
@@ -14,6 +16,12 @@ type rackOOBAccess struct {
 
 func rackOOBSwitch(d device) bool {
 	return d.parent != "" && d.kind == "switch" && networkRole(d.role) == "oob_switch"
+}
+
+// 已发布装配模板的列端 BMC 接项目带外接入交换机。
+func rowOOBShelf(d device) bool {
+	return d.kind == "power_shelf" && hasAssemblyPurpose(d.externalPurposes, "oob") &&
+		slices.ContainsFunc(value(d.model.PortTemplates), func(p cm.CmdbPortTemplate) bool { return p.TemplatePath == "oob/row-bmc" })
 }
 
 func rackOOBAccessByAssembly(ds []device) map[string][]rackOOBAccess {
@@ -58,7 +66,7 @@ func connectRackOOB(ds []device, access map[string][]rackOOBAccess, used map[str
 	var issues []c.KickoffPlanningIssue
 	for _, d := range ds {
 		peers := access[d.parent]
-		if len(peers) == 0 || rackOOBSwitch(d) {
+		if len(peers) == 0 || rackOOBSwitch(d) || rowOOBShelf(d) {
 			continue
 		}
 		ports := deviceEndpointSlots(d, "oob")

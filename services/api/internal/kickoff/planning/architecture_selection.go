@@ -190,7 +190,9 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 	}
 	if scheduledComputeGroups(in)[group] {
 		options := matrixArchitectureOptions(in, group, nodes, hosts, models, allows)
-		return slices.DeleteFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return o.ReferenceSizing == nil })
+		return slices.DeleteFunc(options, func(o c.KickoffComputeArchitectureChoice) bool {
+			return o.ReferenceSizing == nil && o.ReferenceLayout == nil
+		})
 	}
 	proposal := RecommendComputeProposal(in, models)
 	preferred := deviceGroupReference(proposal, group, in, models)
@@ -284,9 +286,10 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 
 func matrixReferenceMatches(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffComputeArchitectureChoice {
 	first := hosts[0]
-	product := models[value(first.ModelRevisionId)].ModelId
+	model := models[value(first.ModelRevisionId)]
 	if slices.ContainsFunc(hosts, func(host c.KickoffInteractiveDeviceGroup) bool {
-		return host.AssetType != first.AssetType || models[value(host.ModelRevisionId)].ModelId != product
+		other := models[value(host.ModelRevisionId)]
+		return host.AssetType != first.AssetType || other.ModelId != model.ModelId || other.VariantId != model.VariantId
 	}) {
 		return nil
 	}
@@ -294,7 +297,10 @@ func matrixReferenceMatches(in c.KickoffInteractiveInput, group string, nodes in
 	if req := networkRequirements(in.SiteConstraints)[networkRequirementKey{group, "compute"}]; req.ComputeTechnology != nil {
 		technology = string(*req.ComputeTechnology)
 	}
-	return skill.MatchingHardwareReferences(product, first.AssetType, nodes, technology)
+	choices := skill.MatchingHardwareReferences(model.ModelId, model.VariantId, first.AssetType, nodes, technology)
+	return slices.DeleteFunc(choices, func(c c.KickoffComputeArchitectureChoice) bool {
+		return c.Reference.ReferenceId == rubinNCPReference && nodes < rubinRacksPerSU
+	})
 }
 
 func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes int, hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision, allows func(string) bool) []c.KickoffComputeArchitectureChoice {
@@ -304,6 +310,20 @@ func matrixArchitectureOptions(in c.KickoffInteractiveInput, group string, nodes
 	for i := range options {
 		option := &options[i]
 		option.ArchitectureId = ptr(architectureID(group, option.Reference.ReferenceId, option.PatternId, string(option.Technology), ""))
+		if option.ReferenceLayout != nil {
+			findings := value(option.Findings)
+			findings[0].Code = "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"
+			groups := slices.DeleteFunc(slices.Clone(in.DeviceGroups), func(g c.KickoffInteractiveDeviceGroup) bool { return value(g.NetworkGroup) != group })
+			option.DeviceGroups = &groups
+			if scheduledComputeGroups(in)[group] {
+				scoped := setRubinDesignGroup(in, group, *option)
+				if err := qualifyLayoutSchedule(scoped, group, *option, models); err != nil {
+					findings[0].Code, findings[0].Message = "COMPUTE_SCHEDULE_INVALID", err.Error()
+				} else {
+					option.Feasible, option.Findings = ptr(true), nil
+				}
+			}
+		}
 	}
 	return rubinNCPArchitectureOptions(in, group, nodes, options, models)
 }

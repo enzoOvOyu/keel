@@ -61,16 +61,16 @@ func computeUnitAssignments(ds []device, proposal c.KickoffEngineeringProposal, 
 		recipe := recipes[group]
 		ref, ok := references[recipe.reference]
 		if rubinGroups[group] && d.kind == "rack_scale_system" {
-			rubinRef, checked := rubinReferences[d.model.ModelId]
+			rubinRef, checked := rubinReferences[d.model.ModelRevisionId]
 			if !checked {
-				for _, option := range skill.MatchingHardwareReferences(d.model.ModelId, d.kind, 1, "roce") {
+				for _, option := range skill.MatchingHardwareReferences(d.model.ModelId, d.model.VariantId, d.kind, 1, "roce") {
 					if option.Reference.ReferenceId == rubinNCPReference {
 						rubinRef = option.Reference
 						rubinRef.ScalableUnitSize = rubinRacksPerSU
 						break
 					}
 				}
-				rubinReferences[d.model.ModelId] = rubinRef
+				rubinReferences[d.model.ModelRevisionId] = rubinRef
 			}
 			if rubinRef.ReferenceId != "" {
 				ref, ok = rubinRef, true

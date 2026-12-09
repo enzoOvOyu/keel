@@ -140,9 +140,18 @@ func (s *Service) selectNetworkArchitecture(r *http.Request, project uuid.UUID, 
 	} else if err := s.IAM.Pool.QueryRow(r.Context(), "SELECT (SELECT revision_id FROM platform.knowledge_active WHERE singleton)").Scan(&pack); err != nil {
 		return skill.NetworkArchitecture{}, err
 	}
-	modelContext := make(map[string]any, len(models))
-	for id, m := range models {
-		modelContext[id.String()] = m
+	modelContext := make(map[string]any)
+	for _, group := range input.DeviceGroups {
+		model, ok := models[deref(group.ModelRevisionId)]
+		if !ok || group.Quantity < 1 {
+			continue
+		}
+		modelContext[model.ModelRevisionId.String()] = model
+		for _, member := range deref(model.AssemblyTemplates) {
+			if part, ok := models[deref(member.ModelRevisionId)]; ok {
+				modelContext[part.ModelRevisionId.String()] = part
+			}
+		}
 	}
 	profiles := make([]string, len(input.EquipmentProfiles))
 	for i, profile := range input.EquipmentProfiles {
@@ -177,23 +186,32 @@ func applyNetworkArchitectureEvidence(links []c.KickoffNetworkLinkPreview, evide
 	choices := deref(links[0].ComputeArchitectures)
 	for i := range choices {
 		choice := &choices[i]
-		for _, vector := range []bool{true, false} {
-			for _, item := range evidence {
-				if (item.Locator["origin"] == "ragflow") != vector || !skill.EvidenceMatchesReference(choice.Reference, item) {
-					continue
-				}
-				addArchitectureEvidence(&choice.Evidence, item)
-				if len(deref(choice.Evidence)) >= 2 {
-					break
-				}
-			}
-			if len(deref(choice.Evidence)) >= 2 {
-				break
-			}
-		}
+		applyComputeEvidence(choice, evidence)
 		applyAccessEvidence(deref(choice.Preview), evidence, &choice.Reference)
 	}
 	applyAccessEvidence(links, evidence, nil)
+}
+
+// Page-verified facts describe different engineering decisions. Preserve all of
+// them, then attach a bounded set of general references for context.
+func applyComputeEvidence(choice *c.KickoffComputeArchitectureChoice, evidence []skill.Evidence) {
+	for _, item := range evidence {
+		if item.Locator["original_chunk_id"] != nil && skill.EvidenceMatchesReference(choice.Reference, item) {
+			addArchitectureEvidence(&choice.Evidence, item)
+		}
+	}
+	limit := len(deref(choice.Evidence)) + 2
+	for _, vector := range []bool{true, false} {
+		for _, item := range evidence {
+			if item.Locator["original_chunk_id"] != nil || (item.Locator["origin"] == "ragflow") != vector || !skill.EvidenceMatchesReference(choice.Reference, item) {
+				continue
+			}
+			addArchitectureEvidence(&choice.Evidence, item)
+			if len(deref(choice.Evidence)) >= limit {
+				return
+			}
+		}
+	}
 }
 
 func applyAccessEvidence(links []c.KickoffNetworkLinkPreview, evidence []skill.Evidence, reference *c.KickoffEngineeringReference) {
@@ -256,6 +274,12 @@ func addArchitectureEvidence(out **[]c.KickoffArchitectureEvidence, item skill.E
 		origin = "ragflow"
 	}
 	entry.Origin = &origin
+	if original, ok := item.Locator["original_revision_id"].(uuid.UUID); ok {
+		entry.OriginalRevisionId = &original
+	}
+	if original, ok := item.Locator["original_chunk_id"].(uuid.UUID); ok {
+		entry.OriginalChunkId = &original
+	}
 	entry.Title, _ = item.Locator["title"].(string)
 	entry.Section, _ = item.Locator["section"].(*string)
 	if page, ok := item.Locator["page"].(*int); ok && page != nil {

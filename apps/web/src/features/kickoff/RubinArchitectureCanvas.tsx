@@ -7,9 +7,11 @@ type Sizing = components["schemas"]["KickoffComputeReferenceSizing"];
 
 export function RubinArchitectureCanvas({
   sizing,
+  evidence,
   w,
 }: {
   sizing: Sizing;
+  evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
   w: (zh: string, en: string) => string;
 }) {
   const packed = sizing.implementation === "SN6800-LD";
@@ -75,7 +77,7 @@ export function RubinArchitectureCanvas({
           <Background />
         </ReactFlow>
       </div>
-      <RubinReferenceParameters sizing={sizing} w={w} />
+      <RubinReferenceParameters sizing={sizing} evidence={evidence} w={w} />
     </figure>
   );
 }

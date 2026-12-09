@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.73.0
+  version: 1.74.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8503,6 +8503,7 @@ components:
       properties:
         architecture_id: {type: string}
         reference_sizing: {$ref: '#/components/schemas/KickoffComputeReferenceSizing'}
+        reference_layout: {$ref: '#/components/schemas/KickoffComputeReferenceLayout'}
         feasible: {type: boolean}
         findings:
           type: array
@@ -8522,6 +8523,17 @@ components:
         reference: {$ref: '#/components/schemas/KickoffEngineeringReference'}
         pattern_id: {type: string}
         technology: {type: string, enum: [ethernet, roce, infiniband]}
+    KickoffComputeReferenceLayout:
+      type: object
+      additionalProperties: false
+      description: Published logical topology at the specified scale. Physical assignments come from a qualified circuit schedule.
+      required: [document_id, page, planes, tiers, maximum_racks]
+      properties:
+        document_id: {type: string}
+        page: {type: integer, minimum: 1}
+        planes: {type: integer, minimum: 1}
+        tiers: {type: integer, minimum: 1}
+        maximum_racks: {type: integer, minimum: 1}
     KickoffComputeReferenceSizing:
       type: object
       additionalProperties: false
@@ -8610,6 +8622,8 @@ components:
       required: [source_revision_id, title, excerpt]
       properties:
         source_revision_id: {type: string, format: uuid}
+        original_revision_id: {type: string, format: uuid, description: Approved local PDF revision checked for the cited page.}
+        original_chunk_id: {type: string, format: uuid, description: Local original passage that anchors the reviewed excerpt.}
         title: {type: string}
         excerpt: {type: string}
         origin: {type: string, enum: [ragflow, published_pack]}

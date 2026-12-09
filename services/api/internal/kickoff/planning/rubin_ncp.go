@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	rubinNCPReference = "vera-rubin-nvl72-ncp"
-	rubinRacksPerSU   = 14
-	rubinTraysPerRack = 18
-	rubinTrayOpticOPN = "980-9IAJ0-00XM00"
+	rubinDualReference = "vera-rubin-nvl72-ncp-dual"
+	rubinNCPReference  = "vera-rubin-nvl72-ncp"
+	rubinRacksPerSU    = 14
+	rubinTraysPerRack  = 18
+	rubinTrayOpticOPN  = "980-9IAJ0-00XM00"
 )
 
 func IsRubinReferenceOptic(model cm.CmdbModelRevision) bool {
@@ -108,15 +109,16 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.Ki
 // optical paths are still pending. Publication continues to require all paths.
 func selectableRubinReference(choice c.KickoffComputeArchitectureChoice) bool {
 	findings := value(choice.Findings)
-	return choice.ReferenceSizing != nil && len(findings) == 1 &&
+	return (choice.ReferenceSizing != nil || choice.ReferenceLayout != nil) && len(findings) == 1 &&
 		findings[0].Code == "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED"
 }
 
 func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningReferenceChoices) {
 	groups := map[string]bool{}
 	for _, group := range in.DeviceGroups {
+		model := models[value(group.ModelRevisionId)]
 		if group.AssetType == "rack_scale_system" && slices.ContainsFunc(
-			skill.MatchingHardwareReferences(models[value(group.ModelRevisionId)].ModelId, group.AssetType, 1, "roce"),
+			skill.MatchingHardwareReferences(model.ModelId, model.VariantId, group.AssetType, 1, "roce"),
 			func(choice c.KickoffComputeArchitectureChoice) bool {
 				return choice.Reference.ReferenceId == rubinNCPReference
 			}) {
@@ -137,7 +139,9 @@ func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.
 			continue
 		}
 		options := slices.DeleteFunc(architectureOptions(in, group, models, false),
-			func(choice c.KickoffComputeArchitectureChoice) bool { return choice.ReferenceSizing == nil })
+			func(choice c.KickoffComputeArchitectureChoice) bool {
+				return choice.ReferenceSizing == nil && choice.ReferenceLayout == nil
+			})
 		if len(options) == 0 {
 			continue
 		}
@@ -161,7 +165,7 @@ func ResolveRubinReferenceChoices(in c.KickoffInteractiveInput, models map[uuid.
 		requirements[i].ComputeReference = &choice.Reference.ReferenceId
 		requirements[i].ComputeTechnology = ptr(c.KickoffGroupRoCE)
 		requirements[i].ComputePattern = ptr(c.KickoffSiteNetworkRequirementComputePattern(choice.PatternId))
-		activated[group] = true
+		activated[group] = choice.Reference.ReferenceId == rubinNCPReference
 	}
 	if len(result) > 0 {
 		site.NetworkRequirements = &requirements
@@ -386,24 +390,7 @@ func rubinNCPArchitectureOptions(in c.KickoffInteractiveInput, group string, rac
 // Qualify against the candidate's effective inventory. An uploaded schedule may
 // refer to the Leaf/Spine keys allocated from the original, unassigned BOM.
 func validateRubinCandidateSchedule(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice, variant rubinNCPImplementation, models map[uuid.UUID]cm.CmdbModelRevision) error {
-	byKey := make(map[string]string, len(in.DeviceGroups))
-	for _, d := range in.DeviceGroups {
-		byKey[d.GroupKey] = value(d.NetworkGroup)
-	}
-	for _, d := range value(choice.DeviceGroups) {
-		byKey[d.GroupKey] = group
-	}
-	var scoped []c.KickoffOpticalShuffleRoute
-	for _, route := range value(value(in.SiteConstraints).OpticalShuffleRoutes) {
-		if route.PlannedCompute == nil {
-			continue
-		}
-		a, aOK := scheduledDeviceGroup(route.SourceDevice, byKey)
-		b, bOK := scheduledDeviceGroup(route.DestinationDevice, byKey)
-		if aOK && a == group || bOK && b == group {
-			scoped = append(scoped, route)
-		}
-	}
+	scoped := computeRoutesForCandidate(in, group, choice)
 	if len(scoped) == 0 {
 		return qualifyRubinNCPSchedule(group, *choice.ReferenceSizing, variant, nil, nil, nil)
 	}
@@ -653,4 +640,26 @@ func qualifyRubinNCPSchedule(group string, sizing c.KickoffComputeReferenceSizin
 		}
 	}
 	return nil
+}
+
+func computeRoutesForCandidate(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice) []c.KickoffOpticalShuffleRoute {
+	byKey := make(map[string]string, len(in.DeviceGroups))
+	for _, d := range in.DeviceGroups {
+		byKey[d.GroupKey] = value(d.NetworkGroup)
+	}
+	for _, d := range value(choice.DeviceGroups) {
+		byKey[d.GroupKey] = group
+	}
+	var scoped []c.KickoffOpticalShuffleRoute
+	for _, route := range value(value(in.SiteConstraints).OpticalShuffleRoutes) {
+		if route.PlannedCompute == nil {
+			continue
+		}
+		a, aOK := scheduledDeviceGroup(route.SourceDevice, byKey)
+		b, bOK := scheduledDeviceGroup(route.DestinationDevice, byKey)
+		if aOK && a == group || bOK && b == group {
+			scoped = append(scoped, route)
+		}
+	}
+	return scoped
 }

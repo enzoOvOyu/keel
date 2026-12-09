@@ -311,7 +311,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 			ports := map[string][]cm.CmdbPortTemplate{}
 			rails := 1
 			for _, d := range byGroup[group] {
-				if plane == "oob" && len(rackOOB[d.parent]) > 0 && !rackOOBSwitch(d) {
+				if plane == "oob" && len(rackOOB[d.parent]) > 0 && !rackOOBSwitch(d) && !rowOOBShelf(d) {
 					continue
 				}
 				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) &&
@@ -1276,17 +1276,17 @@ func sortedStringKeys(m map[string]bool) []string {
 	return keys
 }
 
-// GB300 独立南北向接线使用 BF3 的第一个数据口接管理、第二个接存储。
+// 独立南北向平面按具体托盘配置分配共用能力的数据口；端口序号是规划分配。
 // 保留发布模板的端口身份；融合网络的同一物理端接由 planning_usage 表达双用途。
 func trayAccessSlots(d device, plane, mode string) []cm.CmdbPortTemplate {
 	ports := deviceEndpointSlots(d, plane)
 	if plane == "management" && mode == "converged" {
 		return siteAccessSlots(ports, deviceEndpointSlots(d, "storage"), mode)
 	}
-	if mode != "dedicated" || d.kind != "compute_tray" {
+	if d.kind != "compute_tray" || plane != "management" && mode != "dedicated" {
 		return ports
 	}
-	paths := skill.DedicatedManagementPorts(d.referenceModelID)
+	paths := skill.DedicatedManagementPorts(d.referenceModelID, d.model.VariantId)
 	if len(paths) == 0 {
 		return ports
 	}

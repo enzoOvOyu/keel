@@ -60,7 +60,15 @@ func (r EngineeringSkillRunner) DemandReferenceEvidence(ctx context.Context, in 
 	state, err := r.addPlanningKnowledge(ctx, &in, in.EquipmentProfiles)
 	var missing []string
 	for _, ref := range refs {
-		if err != nil || !hasPublishedSizingEvidence(state, ref) {
+		supported := hasPublishedSizingEvidence(state, ref)
+		if layout := layoutForReference(ref); layout != nil {
+			doc := referenceGuide(ref)
+			supported = doc != nil && slices.ContainsFunc(in.Evidence, func(item Evidence) bool {
+				page, _ := item.Locator["page"].(*int)
+				return item.Approved && item.Locator["canonical_url"] == doc.URL && item.Locator["original_chunk_id"] != nil && page != nil && *page == layout.Page
+			})
+		}
+		if err != nil || !supported {
 			missing = append(missing, ref)
 		}
 	}

@@ -645,17 +645,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if err := planning.ValidateArchitectureSelections(input, models); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 	}
-	var confirmedNetworks []c.KickoffEffectiveComputeNetwork
-	var networks []c.KickoffEffectiveComputeNetwork
-	for _, req := range deref(deref(input.SiteConstraints).NetworkRequirements) {
-		if req.ComputeArchitectureId != nil {
-			confirmedNetworks = append(confirmedNetworks, c.KickoffEffectiveComputeNetwork{
-				NetworkGroup: req.NetworkGroup, ReferenceId: deref(req.ComputeReference),
-				Technology: c.KickoffEffectiveComputeNetworkTechnology(deref(req.ComputeTechnology)), PatternId: string(deref(req.ComputePattern)),
-			})
-		}
-	}
-	networks = append(networks, confirmedNetworks...)
+	confirmedNetworks := selectedComputeNetworks(input)
+	networks := slices.Clone(confirmedNetworks)
 	for _, group := range referenceChoices {
 		for _, choice := range group.Choices {
 			if !slices.ContainsFunc(networks, func(n c.KickoffEffectiveComputeNetwork) bool {
@@ -686,19 +677,16 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 					"%s：固定知识包缺少所选参考 %s 的组网或定容证据，请返回网络连接要求重新核对 / Review the selected reference in Network Requirements", network.NetworkGroup, network.ReferenceId))
 			}
 		}
-		for _, group := range referenceChoices {
-			for i := range group.Choices {
-				choice := &group.Choices[i]
-				for _, item := range evidence {
-					if skill.EvidenceMatchesReference(choice.Reference, item) {
-						addArchitectureEvidence(&choice.Evidence, item)
-					}
-					if len(deref(choice.Evidence)) >= 2 {
-						break
-					}
-				}
+		for i := range referenceChoices {
+			group := &referenceChoices[i]
+			group.Choices = slices.DeleteFunc(group.Choices, func(choice c.KickoffComputeArchitectureChoice) bool {
+				return slices.Contains(missing, choice.Reference.ReferenceId)
+			})
+			for j := range group.Choices {
+				applyComputeEvidence(&group.Choices[j], evidence)
 			}
 		}
+		referenceChoices = slices.DeleteFunc(referenceChoices, func(group c.KickoffPlanningReferenceChoices) bool { return len(group.Choices) == 0 })
 	}
 	demand := input
 	designs := planning.RubinDesigns(planning.ReferencePlans(input, proposal, models), referenceChoices)
@@ -1255,4 +1243,17 @@ func excelUUID(v *uuid.UUID) string {
 		return ""
 	}
 	return v.String()
+}
+
+func selectedComputeNetworks(input c.KickoffInteractiveInput) []c.KickoffEffectiveComputeNetwork {
+	var confirmedNetworks []c.KickoffEffectiveComputeNetwork
+	for _, req := range deref(deref(input.SiteConstraints).NetworkRequirements) {
+		if req.ComputeArchitectureId != nil {
+			confirmedNetworks = append(confirmedNetworks, c.KickoffEffectiveComputeNetwork{
+				NetworkGroup: req.NetworkGroup, ReferenceId: deref(req.ComputeReference),
+				Technology: c.KickoffEffectiveComputeNetworkTechnology(deref(req.ComputeTechnology)), PatternId: string(deref(req.ComputePattern)),
+			})
+		}
+	}
+	return confirmedNetworks
 }

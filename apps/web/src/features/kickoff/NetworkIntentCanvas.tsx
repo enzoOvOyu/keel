@@ -156,6 +156,7 @@ export function NetworkIntentCanvas({
   linkRates,
   w,
   sizing,
+  referenceLayout,
 }: {
   input: Input;
   group: string;
@@ -168,6 +169,7 @@ export function NetworkIntentCanvas({
   linkRates?: LinkPreview[];
   w: NetworkWords;
   sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
+  referenceLayout?: components["schemas"]["KickoffComputeReferenceLayout"];
 }) {
   const [legendSelection, setLegendSelection] = useState<{
     group: string;
@@ -217,7 +219,8 @@ export function NetworkIntentCanvas({
     ) => {
       const profile = byLink.get(link);
       const rates = profile?.speeds_bps ?? [];
-      const label = rates.length > 2
+      const logicalCompute = referenceLayout && (link === "compute_access" || link === "compute_uplink");
+      const label = logicalCompute ? w("参考路径", "Reference path") : rates.length > 2
         ? w(`最高 ${rateText(rates[rates.length - 1])}`, `Up to ${rateText(rates[rates.length - 1])}`)
         : rates.length
         ? rates.map(rateText).join(" / ")
@@ -228,7 +231,7 @@ export function NetworkIntentCanvas({
             : profile?.state === "rate_unknown"
               ? w("缺型号线速", "Rate missing")
               : w("线速待定", "Rate pending");
-      const description = rates.length
+      const description = !logicalCompute && rates.length
         ? w(
             `两端可用线速：${rates.map(rateText).join(" / ")}`,
             `Compatible link rates: ${rates.map(rateText).join(" / ")}`,
@@ -246,7 +249,7 @@ export function NetworkIntentCanvas({
         data: {
           label,
           description,
-          band: bandOf(rates),
+          band: bandOf(logicalCompute ? [] : rates),
           muted: false,
         },
       });
@@ -351,14 +354,14 @@ export function NetworkIntentCanvas({
             columnPitch,
             row,
             w(`Leaf · ${plane} 平面`, `Leaf · Plane ${plane}`),
-            leaves
+            referenceLayout ? w("参考接入层", "Reference access tier") : leaves
               ? w("按 Rail 与端口分配", "Rail and port assignment")
               : missing,
-            !leaves,
+            !leaves && !referenceLayout,
           );
-          if (gpu && leaves)
+          if (gpu && (leaves || referenceLayout))
             relation("gpu", `leaf-${plane}`, "compute_access");
-          if (spines) {
+          if (spines || referenceLayout) {
             target(
               `spine-${plane}`,
               "compute",
@@ -367,9 +370,9 @@ export function NetworkIntentCanvas({
               w(`Spine · ${plane} 平面`, `Spine · Plane ${plane}`),
               w("本平面上联", "Same-plane uplinks"),
             );
-            if (leaves)
+            if (leaves || referenceLayout)
               relation(`leaf-${plane}`, `spine-${plane}`, "compute_uplink");
-            if (core) {
+            if (core && !referenceLayout) {
               target(
                 `core-${plane}`,
                 "compute",
@@ -625,7 +628,8 @@ export function NetworkIntentCanvas({
     group,
     input,
     linkRates,
-      sizing,
+    sizing,
+    referenceLayout,
     w,
   ]);
   const legend: Record<RateBand, string> = {

@@ -11504,9 +11504,18 @@ export interface components {
             /** @description Reference tray coordinates. OEM aliases and panel paths remain project evidence. */
             tray_lanes?: components["schemas"]["KickoffReferenceTrayLane"][];
         };
+        /** @description Published logical topology at the specified scale. Physical assignments come from a qualified circuit schedule. */
+        KickoffComputeReferenceLayout: {
+            document_id: string;
+            page: number;
+            planes: number;
+            tiers: number;
+            maximum_racks: number;
+        };
         KickoffComputeArchitectureChoice: {
             architecture_id?: string;
             reference_sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
+            reference_layout?: components["schemas"]["KickoffComputeReferenceLayout"];
             feasible?: boolean;
             findings?: components["schemas"]["KickoffPlanningIssue"][];
             /** @description Sized groups for this candidate's selected network group. */
@@ -11585,6 +11594,16 @@ export interface components {
         KickoffArchitectureEvidence: {
             /** Format: uuid */
             source_revision_id: string;
+            /**
+             * Format: uuid
+             * @description Approved local PDF revision checked for the cited page.
+             */
+            original_revision_id?: string;
+            /**
+             * Format: uuid
+             * @description Local original passage that anchors the reviewed excerpt.
+             */
+            original_chunk_id?: string;
             title: string;
             excerpt: string;
             /** @enum {string} */

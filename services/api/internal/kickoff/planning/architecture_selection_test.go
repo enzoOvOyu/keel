@@ -114,14 +114,23 @@ func TestArchitectureRubinReferencesStayConditional(t *testing.T) {
 	in, models := accessInput("b300", "ethernet-dual-plane", 14, uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43"))
 	in.DeviceGroups[0].AssetType = "rack_scale_system"
 	in.DeviceGroups[0].Platform = nil
+	id := *in.DeviceGroups[0].ModelRevisionId
+	model := models[id]
+	model.VariantId = uuid.MustParse("395468fd-4692-4e79-a261-27a3c5f12255")
+	models[id] = model
+	enterprise := architectureOptions(in, "train", models, false)
+	if len(enterprise) != 1 || enterprise[0].Reference.ReferenceId != "vera-rubin-nvl72-enterprise" {
+		t.Fatal("the Enterprise rack must not be offered NCP octal-plane wiring")
+	}
+	model.VariantId = uuid.MustParse("df7a979b-7e01-47df-929e-6d262c7c8ebe")
+	models[id] = model
 	options := architectureOptions(in, "train", models, false)
 	if len(options) != 4 || options[0].ReferenceSizing == nil || options[0].Reference.ScalableUnitSize != 14 ||
-		options[3].Reference.ScalableUnitSize != 3 ||
 		slices.ContainsFunc(options, func(o c.KickoffComputeArchitectureChoice) bool { return value(o.Feasible) }) {
 		t.Fatalf("NCP switch sizing and Enterprise SU must remain distinct, and require qualified paths: %+v", options)
 	}
 	compiled, review := ResolveRubinReferenceChoices(in, models)
-	if len(review) != 1 || len(review[0].Choices) != 3 || value(review[0].Choices[0].ReferenceSizing.PlannedAccessLanes) != 8064 ||
+	if len(review) != 1 || len(review[0].Choices) != 4 || value(review[0].Choices[0].ReferenceSizing.PlannedAccessLanes) != 8064 ||
 		len(value(review[0].Choices[0].ReferenceSizing.TrayLanes)) != 32 {
 		t.Fatalf("generation must retain all calculated NCP choices against one input: %+v", review)
 	}
@@ -168,5 +177,59 @@ func TestArchitecturePreviewUsesOnlyKnowledgeSupportedReferences(t *testing.T) {
 	conditional := ArchitecturePreview(in, "train", models, []string{"dgx-b300-spectrum"})[0]
 	if len(value(conditional.ComputeArchitectures)) == 0 || conditional.RecommendedArchitectureId != nil {
 		t.Fatalf("an inventory gap should show a diagnostic reference without recommending it: %+v", conditional)
+	}
+}
+
+func TestSmallRubinArchitectureKeepsPlaneIntentWithoutBorrowingOctalWiring(t *testing.T) {
+	in, models := accessInput("b300", "ethernet-dual-plane", 7, uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43"))
+	host := &in.DeviceGroups[0]
+	host.AssetType, host.Platform = "rack_scale_system", nil
+	id := *host.ModelRevisionId
+	model := models[id]
+	model.VariantId = uuid.MustParse("df7a979b-7e01-47df-929e-6d262c7c8ebe")
+	models[id] = model
+	head := ArchitecturePreview(in, "train", models, []string{rubinDualReference})[0]
+	choices := value(head.ComputeArchitectures)
+	if len(choices) != 1 || choices[0].ReferenceLayout == nil || choices[0].ReferenceLayout.Planes != 2 || head.RecommendedArchitectureId == nil || value(choices[0].Feasible) {
+		t.Fatalf("small configuration: %+v", choices)
+	}
+	in = setRubinDesignGroup(in, "train", choices[0])
+	if err := ValidateArchitectureSelections(in, models); err != nil {
+		t.Fatal(err)
+	}
+	configured, choicesByGroup := ResolveRubinReferenceChoices(in, models)
+	if len(choicesByGroup) != 1 || len(choicesByGroup[0].Choices) != 1 {
+		t.Fatal(choicesByGroup)
+	}
+	_, nets := ApplyReferenceRequirements(configured, c.KickoffEngineeringProposal{}, models)
+	if len(nets) != 1 || nets[0].PatternId != "ethernet-dual-plane" || nets[0].ReferenceId != rubinDualReference {
+		t.Fatal(nets)
+	}
+	if head := ArchitecturePreview(in, "train", models, []string{rubinNCPReference})[0]; head.RecommendedArchitectureId != nil {
+		t.Fatal("octal evidence must not recommend a small-scale dual-plane plan")
+	}
+}
+
+func TestReferenceLayoutRequiresBothPlanesAndSamePlaneUplinks(t *testing.T) {
+	g := c.KickoffInteractiveDeviceGroup{NetworkGroup: ptr("g")}
+	devices := []device{{key: "tray", kind: "server", role: "gpu_compute", groupInput: g}}
+	for _, id := range []string{"a", "b", "sa", "sb"} {
+		role := "leaf"
+		if len(id) > 1 {
+			role = "spine"
+		}
+		devices = append(devices, device{key: id, kind: "switch", role: role, groupInput: g})
+	}
+	links := []pair{{group: "g", a: "a", b: "tray", planningPlane: "A"}, {group: "g", a: "tray", b: "b", planningPlane: "B"},
+		{group: "g", a: "a", b: "sa", planningPlane: "A"}, {group: "g", a: "b", b: "sb", planningPlane: "B"}}
+	if err := qualifyDualPlaneLinks("g", devices, links); err != nil {
+		t.Fatal(err)
+	}
+	if err := qualifyDualPlaneLinks("g", devices, links[:3]); err == nil {
+		t.Fatal("leaf without a same-plane uplink")
+	}
+	links[0].planningPlane = "B"
+	if err := qualifyDualPlaneLinks("g", devices, links); err == nil {
+		t.Fatal("single-plane tray")
 	}
 }

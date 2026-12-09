@@ -879,7 +879,7 @@
     "model_type": "rack_scale_system",
     "entity_scope": "rack_scale_system",
     "variant_name": "NCP Spectrum-X 8-plane reference",
-    "revision_label": "NCP 1151654 \u00b7 14-rack SU, power and OOB",
+    "revision_label": "NCP 1151654 \u00b7 14-rack SU and row-managed power shelves",
     "captured_at": "2026-12-08T00:00:00Z",
     "source_url": "https://partners.nvidia.com/DocumentDetails?DocID=1151654",
     "limitations": "NVIDIA NCP reference. The installed OEM revision supplies electrical limits, slot positions and physical part identity.",
@@ -942,6 +942,13 @@
         "supported_speed_bps": [
           1000000000
         ]
+      },
+      {
+        "template_path": "power-shelves/oob/row-bmc",
+        "name": "Power shelf BMC",
+        "connector": "RJ45",
+        "port_kind": "ethernet",
+        "supported_speed_bps": [1000000000]
       }
     ],
     "assembly_templates": [
@@ -982,7 +989,9 @@
       {
         "template_path": "power-shelves",
         "asset_type": "power_shelf",
-        "quantity": 4
+        "quantity": 4,
+        "port_template_prefix": "power-shelves",
+        "external_network_purposes": ["oob"]
       }
     ],
     "other_source_urls": [
@@ -992,6 +1001,7 @@
       "assembly_templates.nvlink-switch-trays": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.oob/bf4-tor": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.oob/host-tor": "1151654 / 2026-08-12 / p. 16",
+      "port_templates.power-shelves/oob/row-bmc": "1151654 / 2026-08-12 / p. 16",
       "assembly_templates.power-shelves": "1151654 / 2026-08-12 / p. 16",
       "port_templates.nvlink-switch-trays/oob/mgmt-1": "1151654 / 2026-08-12 / p. 16",
       "port_templates.nvlink-switch-trays/oob/mgmt-2": "1151654 / 2026-08-12 / p. 16",

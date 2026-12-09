@@ -2,6 +2,8 @@ package planning
 
 import (
 	"fmt"
+	"github.com/google/uuid"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -217,4 +219,75 @@ func scheduledComputeRole(d device) (int, bool) {
 		}
 	}
 	return -1, false
+}
+
+// A matrix entry fixes a logical architecture. Resolve installation only from
+// the project's exact endpoints, physical media and per-plane uplinks.
+func qualifyLayoutSchedule(in c.KickoffInteractiveInput, group string, choice c.KickoffComputeArchitectureChoice, models map[uuid.UUID]cm.CmdbModelRevision) error {
+	routes := computeRoutesForCandidate(in, group, choice)
+	site := value(in.SiteConstraints)
+	site.OpticalShuffleRoutes = &routes
+	in.SiteConstraints = &site
+	devices, _ := planningDevices(in, models, Policy(in))
+	schedule, err := scheduleOpticalCompute(devices, &site)
+	if err != nil {
+		return err
+	}
+	if err := qualifyDualPlaneLinks(group, devices, schedule.links); err != nil {
+		return err
+	}
+	_, err = routeOpticalShuffle(in, devices, schedule.links, makeCableIndex(slices.Collect(maps.Values(models)), nil))
+	return err
+}
+
+func qualifyDualPlaneLinks(group string, devices []device, links []pair) error {
+	tiers := map[string]int{}
+	hostPlanes := map[string]map[string]bool{}
+	for _, d := range devices {
+		if value(d.groupInput.NetworkGroup) != group {
+			continue
+		}
+		tier, host := scheduledComputeRole(d)
+		tiers[d.key] = tier
+		if host {
+			hostPlanes[d.key] = map[string]bool{}
+		}
+	}
+	planes := map[string]bool{}
+	access := map[[2]string]bool{}
+	uplinks := map[[2]string]bool{}
+	for _, link := range links {
+		if link.group != group {
+			continue
+		}
+		a, b := link.a, link.b
+		if tiers[a] > tiers[b] {
+			a, b = b, a
+		}
+		plane := link.planningPlane
+		planes[plane] = true
+		switch {
+		case tiers[a] == 0 && tiers[b] == 1:
+			hostPlanes[a][plane] = true
+			access[[2]string{b, plane}] = true
+		case tiers[a] == 1 && tiers[b] == 2:
+			uplinks[[2]string{a, plane}] = true
+		default:
+			return fmt.Errorf("双平面两层接线存在不适用的层级 / Circuit outside the reference tiers: %s / %s", a, b)
+		}
+	}
+	if len(planes) != 2 || len(hostPlanes) == 0 {
+		return fmt.Errorf("双平面接线应包含两个计算平面和计算端口 / Two compute planes and compute endpoints are required")
+	}
+	for _, host := range slices.Sorted(maps.Keys(hostPlanes)) {
+		if len(hostPlanes[host]) != 2 {
+			return fmt.Errorf("计算节点缺少双平面接入 / Missing second plane on %s", host)
+		}
+	}
+	for key := range access {
+		if !uplinks[key] {
+			return fmt.Errorf("Leaf 缺少本平面上联 / Missing same-plane uplink: %s / %s", key[0], key[1])
+		}
+	}
+	return nil
 }
