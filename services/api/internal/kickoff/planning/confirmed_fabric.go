@@ -112,9 +112,11 @@ func (f *ConfirmedFabric) wire(ds []device, s *scheduledCompute) error {
 	hosts := map[string][]fabricEnd{}
 	wanted := map[fabricDemandKey]bool{}
 	services := map[string]string{}
+	accesses := map[string][]c.KickoffConvergedService{}
 	for _, d := range f.demand.Demands {
 		wanted[fabricDemandKey{d.GroupKey, d.PortPath, d.ModelRevisionId}] = true
 		services[d.GroupKey+"/"+d.PortPath] = d.Service
+		accesses[d.GroupKey+"/"+d.PortPath] = value(d.Accesses)
 	}
 	devices := map[string]bool{}
 	for _, d := range ds {
@@ -166,7 +168,7 @@ func (f *ConfirmedFabric) wire(ds []device, s *scheduledCompute) error {
 		if w.partition == "hps" {
 			plane = "storage"
 		}
-		s.links = append(s.links, pair{a: a.key, b: b.key, pa: a.port.Name, pb: b.port.Name, ap: a.port, bp: b.port, linkRateBPS: w.rate, group: f.group, plane: plane, planningPlane: w.partition, service: services[w.host], technology: "ethernet"})
+		s.links = append(s.links, pair{a: a.key, b: b.key, pa: a.port.Name, pb: b.port.Name, ap: a.port, bp: b.port, linkRateBPS: w.rate, group: f.group, plane: plane, planningPlane: w.partition, service: services[w.host], accesses: accesses[w.host], technology: "ethernet"})
 	}
 	if s.converged == nil {
 		s.converged = map[string]bool{}

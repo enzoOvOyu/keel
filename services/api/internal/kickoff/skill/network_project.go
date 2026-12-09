@@ -135,22 +135,28 @@ type ConvergedBand struct {
 	Groups int    `json:"groups"`
 }
 type ConvergedAttachment struct {
-	LinksPerChassis int    `json:"links_per_chassis,omitempty"`
-	LinkGbps        int    `json:"link_gbps,omitempty"`
-	Page            int    `json:"page,omitempty"`
-	Partition       string `json:"partition"`
-	Purpose         string `json:"purpose"`
+	Anchor              string `json:"anchor,omitempty"`
+	UsableTBPerGPU      int    `json:"usable_tb_per_gpu,omitempty"`
+	SustainedGbpsPerGPU int    `json:"sustained_gbps_per_gpu,omitempty"`
+	GPUPerRack          int    `json:"gpu_per_rack,omitempty"`
+	MaxChassisPerUnit   int    `json:"max_chassis_per_unit,omitempty"`
+	LinksPerChassis     int    `json:"links_per_chassis,omitempty"`
+	LinkGbps            int    `json:"link_gbps,omitempty"`
+	Page                int    `json:"page,omitempty"`
+	Partition           string `json:"partition"`
+	Purpose             string `json:"purpose"`
 }
 type ConvergedRule struct {
-	ServiceAttachments map[string]ConvergedAttachment `json:"service_attachments,omitempty"`
-	UpperModels        []uuid.UUID                    `json:"upper_model_ids,omitempty"`
-	UpperParts         []string                       `json:"upper_part_numbers,omitempty"`
-	Anchor             string                         `json:"anchor,omitempty"`
-	Page               int                            `json:"page"`
-	RacksPerUnit       int                            `json:"racks_per_unit,omitempty"`
-	NodesPerUnit       int                            `json:"nodes_per_unit,omitempty"`
-	Partitions         []string                       `json:"partitions"`
-	Bands              []ConvergedBand                `json:"bands"`
+	ServiceAttachments   map[string]ConvergedAttachment `json:"service_attachments,omitempty"`
+	LeafPartitionsByPart map[string][]string            `json:"leaf_partitions_by_part,omitempty"`
+	UpperModels          []uuid.UUID                    `json:"upper_model_ids,omitempty"`
+	UpperParts           []string                       `json:"upper_part_numbers,omitempty"`
+	Anchor               string                         `json:"anchor,omitempty"`
+	Page                 int                            `json:"page"`
+	RacksPerUnit         int                            `json:"racks_per_unit,omitempty"`
+	NodesPerUnit         int                            `json:"nodes_per_unit,omitempty"`
+	Partitions           []string                       `json:"partitions"`
+	Bands                []ConvergedBand                `json:"bands"`
 }
 type FabricInterpretation struct {
 	Model     uuid.UUID
@@ -247,6 +253,21 @@ func (d FabricInterpretation) ServiceAttachments() map[string]ConvergedAttachmen
 		for _, ref := range hardwareReferences {
 			if ref.Document != nil && ref.Document.SHA256 == guide.SHA256 && ref.Fabric != nil {
 				return ref.Fabric.ServiceAttachments
+			}
+		}
+	}
+	return nil
+}
+
+// A previously compiled revision may predate the partition-specific switch matrix.
+func (d FabricInterpretation) AccessSwitchParts() map[string][]string {
+	if d.Rule.LeafPartitionsByPart != nil {
+		return d.Rule.LeafPartitionsByPart
+	}
+	if guide := referenceGuide(d.Reference); guide != nil {
+		for _, ref := range hardwareReferences {
+			if ref.Document != nil && ref.Document.SHA256 == guide.SHA256 && ref.Fabric != nil {
+				return ref.Fabric.LeafPartitionsByPart
 			}
 		}
 	}

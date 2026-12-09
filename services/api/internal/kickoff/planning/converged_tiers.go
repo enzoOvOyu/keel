@@ -5,12 +5,15 @@ import (
 	"slices"
 
 	"keel/services/api/internal/kickoff/skill"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 // Size upwards: an accepted endpoint reserves real sockets for its uplinks,
 // then each reserved uplink becomes exactly one request on the next tier.
 // Sizing can exceed stock; the comparison to the real BOM is reported separately.
 type fabricTree struct {
+	reserved    map[string]map[string]bool
+	peers       map[string][]c.KickoffFabricPeer
 	trace       *fabricTrace
 	models      []fabricChassis
 	stock, used map[string]int
@@ -118,6 +121,15 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 				if !ok {
 					return false
 				}
+				if t.peers != nil && branch.tier == "leaf" {
+					peers := t.peers[req.origin]
+					if n := len(peers); n > 0 && peers[n-1].GroupKey == s.group && peers[n-1].DeviceOrdinal == s.ordinal {
+						peers[n-1].Ports++
+					} else {
+						peers = append(peers, c.KickoffFabricPeer{GroupKey: s.group, DeviceOrdinal: s.ordinal, Ports: 1})
+					}
+					t.peers[req.origin] = peers
+				}
 				if t.trace != nil {
 					end := fabricEnd{key: fmt.Sprintf("%s-%05d", s.group, s.ordinal), port: s.down}
 					if branch.tier == "leaf" {
@@ -158,12 +170,18 @@ func (t *fabricTree) placeTier(branch fabricBranch, b skill.ConvergedBand, reqs 
 			// a concrete additional quantity without pretending it exists in the BOM.
 			for _, stockOnly := range []bool{true, false} {
 				for _, m := range t.models {
+					if branch.tier == "leaf" && m.leafPartitions != nil && !slices.Contains(m.leafPartitions, branch.partition) {
+						continue
+					}
 					if m.intended != branch.owner || branch.tier != "leaf" && !m.eligibleUpper || stockOnly && t.used[m.group] >= t.stock[m.group] {
 						continue
 					}
 					s := m
 					s.ordinal, s.capture = t.used[m.group]+1, t.trace != nil
 					s.sockets = slices.Clone(m.sockets)
+					if ports := t.reserved[fmt.Sprintf("%s-%05d", s.group, s.ordinal)]; len(ports) > 0 {
+						s.sockets = slices.DeleteFunc(s.sockets, func(sock fabricSocket) bool { return ports[sock.port.TemplatePath] })
+					}
 					s.partition, s.tier, s.domain = branch.partition, branch.tier, branch.domain
 					if !attach(&s) {
 						continue

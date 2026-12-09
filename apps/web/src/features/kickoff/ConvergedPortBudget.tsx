@@ -27,7 +27,7 @@ export function ConvergedPortBudget({
       : fabric.partitions[0];
   const rows = new Map<
     string,
-    { name: string; sockets: number; rate: number }
+    { name: string; sockets: number; rate: number; peers: Set<string>; accesses: Set<string> }
   >();
   for (const port of fabric.demands.filter((p) => p.partition === partition)) {
     const key = [
@@ -50,9 +50,11 @@ export function ConvergedPortBudget({
           : model;
     const row = rows.get(key) ?? {
       name,
-      sockets: 0,
+      sockets: 0, peers: new Set<string>(), accesses: new Set<string>(),
       rate: port.speed_bps / 1e9,
     };
+    for (const peer of port.peers ?? []) row.peers.add(peer.group_key + " #" + peer.device_ordinal);
+    for (const service of port.accesses ?? []) row.accesses.add(service);
     row.sockets += port.count;
     rows.set(key, row);
   }
@@ -91,13 +93,23 @@ export function ConvergedPortBudget({
           )}
         </p>
       )}
+      {partition === "compute_inband" && fabric.cmx_required_usable_tb != null && <p className="mt-2 text-xs">
+        CMX · {w("可用容量", "Usable capacity")} {fabric.cmx_confirmed_usable_tb ?? "—"} / {fabric.cmx_required_usable_tb} TB
+        {" · "}{w("持续 I/O", "Sustained I/O")} {fabric.cmx_confirmed_io_gbps ?? "—"} / {fabric.cmx_required_io_gbps} Gb/s
+      </p>}
       <ul className="mt-2 divide-y text-sm">
         {Array.from(rows, ([key, row]) => (
           <li
             key={key}
             className="flex items-baseline justify-between gap-3 py-1.5"
           >
-            <span>{row.name}</span>
+            <span>{row.name}
+              {row.peers.size > 0 && <span className="block text-xs text-muted-foreground">
+                {w("接入 Leaf", "Access leaf")} · {Array.from(row.peers).slice(0, 3).join(", ")}
+                {row.peers.size > 3 && w(` 等 ${row.peers.size} 台`, ` of ${row.peers.size}`)}
+              </span>}
+              {row.accesses.size > 0 && <span className="block text-xs text-muted-foreground">{w("可访问", "Access to")} · {Array.from(row.accesses).join(", ")}</span>}
+            </span>
             <span className="shrink-0 tabular-nums">
               {row.sockets} × {row.rate} GbE
             </span>

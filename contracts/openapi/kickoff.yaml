@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.80.0
+  version: 1.81.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8469,6 +8469,21 @@ components:
         quantity: {type: integer, minimum: 1}
         rate_bps: {type: integer, format: int64, minimum: 1}
         included_material: {type: boolean}
+    KickoffConvergedPortBinding:
+      type: object
+      additionalProperties: false
+      required: [port_path, service]
+      properties:
+        port_path: {type: string, minLength: 1}
+        service: {$ref: '#/components/schemas/KickoffConvergedService'}
+        accesses: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/KickoffConvergedService'}}
+    KickoffFabricPeer:
+      type: object
+      required: [group_key, device_ordinal, ports]
+      properties:
+        group_key: {type: string}
+        device_ordinal: {type: integer}
+        ports: {type: integer}
     KickoffFabricPortDemand:
       type: object
       required: [group_key, model_revision_id, partition, port_path, count, speed_bps, service]
@@ -8478,6 +8493,8 @@ components:
         partition: {type: string}
         port_path: {type: string}
         service: {type: string}
+        peers: {type: array, items: {$ref: '#/components/schemas/KickoffFabricPeer'}}
+        accesses: {type: array, items: {$ref: '#/components/schemas/KickoffConvergedService'}}
         evidence_id: {type: string, format: uuid}
         count: {type: integer}
         speed_bps: {type: integer, format: int64}
@@ -8511,6 +8528,10 @@ components:
         top_groups: {type: integer}
         shared_tier: {type: string}
         status: {type: string, enum: [ready, additional_equipment, insufficient, outside_reference]}
+        cmx_required_usable_tb: {type: integer, format: int64, description: Decimal TB required by the selected reference for installed GPU packages.}
+        cmx_required_io_gbps: {type: integer, format: int64, description: Required sustained IO in Gb/s independent of aggregate Ethernet line rate.}
+        cmx_confirmed_usable_tb: {type: number, format: double}
+        cmx_confirmed_io_gbps: {type: number, format: double}
         demands:
           type: array
           items: {$ref: '#/components/schemas/KickoffFabricPortDemand'}
@@ -9225,6 +9246,10 @@ components:
           type: string
         converged_service:
           $ref: '#/components/schemas/KickoffConvergedService'
+        converged_ports:
+          description: Explicit access bindings by published physical port template path. A physical port can provide one attachment and reach multiple remote services.
+          type: array
+          items: {$ref: '#/components/schemas/KickoffConvergedPortBinding'}
         fixed_rack:
           type: string
         fixed_row:

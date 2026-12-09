@@ -25,11 +25,21 @@ func TestConvergedTierBudget(t *testing.T) {
 		for range 12 {
 			model.sockets = append(model.sockets, socket)
 		}
-		tree := fabricTree{models: []fabricChassis{model}, stock: map[string]int{"optical": 2}, used: map[string]int{}, gaps: map[string]bool{}}
+		tree := fabricTree{peers: map[string][]c.KickoffFabricPeer{}, models: []fabricChassis{model}, stock: map[string]int{"optical": 2}, used: map[string]int{}, gaps: map[string]bool{}}
 		needs := []fabricPortNeed{{row: c.KickoffFabricPortDemand{GroupKey: "trays", Partition: "compute_inband", SpeedBps: rate, Count: 24}, floor: rate}}
 		tree.build(skill.ConvergedBand{Tiers: tiers, Groups: groups, Shared: top}, []string{"compute_inband"}, needs)
 		if len(tree.gaps) != 0 || tree.used["optical"] <= tree.stock["optical"] {
 			t.Fatalf("expected buildable sizing above stock: %v, %v", tree.gaps, tree.used)
+		}
+		peerPorts := 0
+		for _, peer := range tree.peers["trays/"] {
+			peerPorts += peer.Ports
+			if peer.DeviceOrdinal < 1 {
+				t.Fatal(peer)
+			}
+		}
+		if peerPorts != 24 {
+			t.Fatalf("leaf assignments %d", peerPorts)
 		}
 		counts := map[string]int{}
 		in := map[string]int{}
@@ -123,4 +133,29 @@ func TestRubinServiceAttachmentsFollowProjectUse(t *testing.T) {
 	if !slices.ContainsFunc(result.Gaps, func(g string) bool { return strings.Contains(g, "unknown") }) {
 		t.Fatal(result.Gaps)
 	}
+	if value(result.CmxRequiredUsableTb) != 16128 || value(result.CmxRequiredIoGbps) != 32256 || result.CmxConfirmedIoGbps != nil {
+		t.Fatal("CMX sizing:", result)
+	}
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{
+		GroupKey: "mixed", AssetType: "server", Quantity: 2, ModelRevisionId: &node, NetworkGroup: &group,
+		ConvergedPorts: ptr([]c.KickoffConvergedPortBinding{{PortPath: "inband/p1", Service: "control", Accesses: ptr([]c.KickoffConvergedService{"hps"})}, {PortPath: "storage/front", Service: "data_lake"}}),
+	})
+	mixed := ProjectFabric(in, group, models, doc, nil)
+	count := 0
+	for _, d := range mixed.Demands {
+		if d.GroupKey != "mixed" {
+			continue
+		}
+		count += d.Count
+		if d.PortPath == "inband/p1" && (d.Service != "control" || !slices.Contains(value(d.Accesses), "hps")) {
+			t.Fatal(d)
+		}
+		if d.PortPath == "storage/front" && d.Service != "data_lake" {
+			t.Fatal(d)
+		}
+	}
+	if count != 4 {
+		t.Fatalf("mixed group needs four physical sockets, got %d", count)
+	}
+
 }

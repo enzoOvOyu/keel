@@ -448,7 +448,7 @@ export function NetworkPlanningInputs({
       >
         <ComputeOpticalAccess choices={choices} active={activeChoice}
           selectedId={choices.find(isConfirmed)?.architecture_id}
-          recommendedId={completeScope ? recommendedId : undefined}
+          recommendedId={recommendedId}
           onSelect={id => setPendingSelections(previous => ({ ...previous, [activeGroup]: id }))} w={w} />
         {selectedReference &&
           !choices.some(

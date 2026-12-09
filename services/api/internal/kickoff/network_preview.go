@@ -121,9 +121,6 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		if len(selection.Bindings) > 0 {
 			links[0].ProjectFabric = planning.ProjectFabric(input, group, models, selection.Fabric, selection.Bindings)
 		}
-		if f := links[0].ProjectFabric; f != nil && (f.Status == "outside_reference" || f.Status == "insufficient") {
-			links[0].RecommendedArchitectureId = nil
-		}
 		if pack != nil {
 			for i := range deref(links[0].ComputeArchitectures) {
 				choice := &(*links[0].ComputeArchitectures)[i]

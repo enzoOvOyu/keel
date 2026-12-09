@@ -292,6 +292,7 @@ export function PlanningInputs({
     ["training", "inference"].includes(purpose) ? "compute" : purpose;
   const purposePatch = (g: Group, purpose: string): Partial<Group> => ({
     purpose,
+    converged_ports: purpose === g.purpose ? g.converged_ports : undefined,
     converged_service: purpose === g.purpose ? g.converged_service : undefined,
     ...(purpose === "cpu_compute" && g.platform
       ? {
@@ -1596,7 +1597,7 @@ export function PlanningInputs({
                             ]}
                           />
                         )}
-                        {(g.asset_type === "storage" || (g.asset_type === "server" && g.purpose !== "compute")) &&
+                        {(g.asset_type === "storage" || g.asset_type === "management_server" || (g.asset_type === "server" && g.purpose !== "compute")) &&
                           value.device_groups.some((rack) => groupPlatform(rack) === "vera_rubin" && (rack.network_group ?? "") === (g.network_group ?? "")) && (
                           <Choice
                             label={w("融合网用途", "Converged fabric service")}
@@ -1609,7 +1610,7 @@ export function PlanningInputs({
                               ["control", w("控制面节点", "Control-plane node")],
                               ["misc", w("其他业务节点", "Miscellaneous service node")],
                             ]}
-                            onChange={(v) => group(n, { converged_service: v ? v as Group["converged_service"] : undefined })}
+                            onChange={(v) => group(n, { converged_ports: undefined, converged_service: v ? v as Group["converged_service"] : undefined })}
                           />
                         )}
                         {g.asset_type === "switch" &&
@@ -1920,6 +1921,10 @@ export function PlanningInputs({
                           }
                         : undefined
                     }
+                    convergedPorts={edit.kind === "group" && editedGroup && (editedGroup.asset_type === "storage" || (editedGroup.asset_type === "server" && editedGroup.purpose !== "compute") || editedGroup.asset_type === "management_server") && value.device_groups.some(rack => groupPlatform(rack) === "vera_rubin" && (rack.network_group ?? "") === (editedGroup.network_group ?? "")) ? {
+                      value: editedGroup.converged_ports ?? [],
+                      change: ports => group(edit.index, {converged_ports: ports.length ? ports : undefined}),
+                    } : undefined}
                     storagePorts={
                       edit.kind === "group" && showStorageBond
                         ? {
@@ -1978,6 +1983,7 @@ export function PlanningInputs({
                         rack(edit.index, { model_revision_id: id });
                       else
                         group(edit.index, {
+                          converged_ports: editedGroup?.model_revision_id === id ? editedGroup.converged_ports : undefined,
                           model_revision_id: id,
                           model_description: label,
                           platform:
@@ -1990,6 +1996,7 @@ export function PlanningInputs({
                         rack(edit.index, { model_revision_id: v || undefined });
                       else
                         group(edit.index, {
+                          converged_ports: editedGroup?.model_revision_id === v ? editedGroup?.converged_ports : undefined,
                           model_revision_id: v || undefined,
                         });
                     }}

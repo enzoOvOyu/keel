@@ -1,0 +1,167 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "programs"
+  ],
+  "properties": {
+    "programs": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "anchor",
+          "racks_per_unit",
+          "partitions",
+          "bands"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "anchor": {
+            "type": "string"
+          },
+          "racks_per_unit": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "compute_inband",
+                "hps",
+                "control"
+              ]
+            }
+          },
+          "bands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min_units",
+                "max_units",
+                "tiers",
+                "shared",
+                "groups"
+              ],
+              "properties": {
+                "min_units": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_units": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tiers": {
+                  "enum": [
+                    2,
+                    3
+                  ]
+                },
+                "shared": {
+                  "enum": [
+                    "spine",
+                    "core"
+                  ]
+                },
+                "groups": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "service_attachments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "control": {
+                "$ref": "#/$defs/attachment"
+              },
+              "cmx": {
+                "$ref": "#/$defs/attachment"
+              },
+              "hps": {
+                "$ref": "#/$defs/attachment"
+              },
+              "data_lake": {
+                "$ref": "#/$defs/attachment"
+              },
+              "misc": {
+                "$ref": "#/$defs/attachment"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "attachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "partition": {
+          "enum": [
+            "compute_inband",
+            "hps",
+            "control"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "management",
+            "storage"
+          ]
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "links_per_chassis": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "link_gbps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gpu_per_rack": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "usable_tb_per_gpu": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sustained_gbps_per_gpu": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_chassis_per_unit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "partition",
+        "purpose",
+        "page",
+        "anchor"
+      ]
+    }
+  }
+}

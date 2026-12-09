@@ -23822,6 +23822,15 @@ type KickoffConfirmedNetworkDesign struct {
 	SourceRevisionIds []openapi_types.UUID  `json:"source_revision_ids"`
 }
 
+// KickoffConvergedPortBinding defines model for KickoffConvergedPortBinding.
+type KickoffConvergedPortBinding struct {
+	Accesses *[]KickoffConvergedService `json:"accesses,omitempty"`
+	PortPath string                     `json:"port_path"`
+
+	// Service Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
+	Service KickoffConvergedService `json:"service"`
+}
+
 // KickoffConvergedService Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
 type KickoffConvergedService string
 
@@ -24293,16 +24302,25 @@ type KickoffFabricGapReport struct {
 	SpareCandidates     *[]KickoffFabricSpareCandidate `json:"spare_candidates,omitempty"`
 }
 
+// KickoffFabricPeer defines model for KickoffFabricPeer.
+type KickoffFabricPeer struct {
+	DeviceOrdinal int    `json:"device_ordinal"`
+	GroupKey      string `json:"group_key"`
+	Ports         int    `json:"ports"`
+}
+
 // KickoffFabricPortDemand defines model for KickoffFabricPortDemand.
 type KickoffFabricPortDemand struct {
-	Count           int                 `json:"count"`
-	EvidenceId      *openapi_types.UUID `json:"evidence_id,omitempty"`
-	GroupKey        string              `json:"group_key"`
-	ModelRevisionId openapi_types.UUID  `json:"model_revision_id"`
-	Partition       string              `json:"partition"`
-	PortPath        string              `json:"port_path"`
-	Service         string              `json:"service"`
-	SpeedBps        int64               `json:"speed_bps"`
+	Accesses        *[]KickoffConvergedService `json:"accesses,omitempty"`
+	Count           int                        `json:"count"`
+	EvidenceId      *openapi_types.UUID        `json:"evidence_id,omitempty"`
+	GroupKey        string                     `json:"group_key"`
+	ModelRevisionId openapi_types.UUID         `json:"model_revision_id"`
+	Partition       string                     `json:"partition"`
+	Peers           *[]KickoffFabricPeer       `json:"peers,omitempty"`
+	PortPath        string                     `json:"port_path"`
+	Service         string                     `json:"service"`
+	SpeedBps        int64                      `json:"speed_bps"`
 }
 
 // KickoffFabricPortPool defines model for KickoffFabricPortPool.
@@ -24570,6 +24588,9 @@ type KickoffIntent string
 // KickoffInteractiveDeviceGroup defines model for KickoffInteractiveDeviceGroup.
 type KickoffInteractiveDeviceGroup struct {
 	AssetType string `json:"asset_type"`
+
+	// ConvergedPorts Explicit access bindings by published physical port template path. A physical port can provide one attachment and reach multiple remote services.
+	ConvergedPorts *[]KickoffConvergedPortBinding `json:"converged_ports,omitempty"`
 
 	// ConvergedService Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
 	ConvergedService *KickoffConvergedService `json:"converged_service,omitempty"`
@@ -25790,18 +25811,26 @@ type KickoffProfileBinding struct {
 
 // KickoffProjectFabric Recommendation connectivity and single-direction port budget. Unspecified loads are sized at endpoint line rate. Storage uses the explicit aggregate or the smaller of the client and appliance front-end capacities. Planned equipment beyond BOM stock is counted explicitly.
 type KickoffProjectFabric struct {
-	Demands          []KickoffFabricPortDemand  `json:"demands"`
-	Gaps             []string                   `json:"gaps"`
-	Page             int                        `json:"page"`
-	Partitions       []string                   `json:"partitions"`
-	Pools            []KickoffFabricPortPool    `json:"pools"`
-	ReferenceId      string                     `json:"reference_id"`
-	SharedTier       string                     `json:"shared_tier"`
-	SourceRevisionId openapi_types.UUID         `json:"source_revision_id"`
-	Status           KickoffProjectFabricStatus `json:"status"`
-	TierCount        int                        `json:"tier_count"`
-	TopGroups        int                        `json:"top_groups"`
-	Units            int                        `json:"units"`
+	CmxConfirmedIoGbps   *float64 `json:"cmx_confirmed_io_gbps,omitempty"`
+	CmxConfirmedUsableTb *float64 `json:"cmx_confirmed_usable_tb,omitempty"`
+
+	// CmxRequiredIoGbps Required sustained IO in Gb/s independent of aggregate Ethernet line rate.
+	CmxRequiredIoGbps *int64 `json:"cmx_required_io_gbps,omitempty"`
+
+	// CmxRequiredUsableTb Decimal TB required by the selected reference for installed GPU packages.
+	CmxRequiredUsableTb *int64                     `json:"cmx_required_usable_tb,omitempty"`
+	Demands             []KickoffFabricPortDemand  `json:"demands"`
+	Gaps                []string                   `json:"gaps"`
+	Page                int                        `json:"page"`
+	Partitions          []string                   `json:"partitions"`
+	Pools               []KickoffFabricPortPool    `json:"pools"`
+	ReferenceId         string                     `json:"reference_id"`
+	SharedTier          string                     `json:"shared_tier"`
+	SourceRevisionId    openapi_types.UUID         `json:"source_revision_id"`
+	Status              KickoffProjectFabricStatus `json:"status"`
+	TierCount           int                        `json:"tier_count"`
+	TopGroups           int                        `json:"top_groups"`
+	Units               int                        `json:"units"`
 }
 
 // KickoffProjectFabricStatus defines model for KickoffProjectFabric.Status.

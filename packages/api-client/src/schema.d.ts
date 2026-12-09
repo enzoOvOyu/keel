@@ -11379,6 +11379,11 @@ export interface components {
          * @enum {string}
          */
         KickoffConvergedService: "hps" | "cmx" | "data_lake" | "control" | "misc";
+        KickoffConvergedPortBinding: {
+            port_path: string;
+            service: components["schemas"]["KickoffConvergedService"];
+            accesses?: components["schemas"]["KickoffConvergedService"][];
+        };
         KickoffInteractiveDeviceGroup: {
             /**
              * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
@@ -11396,6 +11401,8 @@ export interface components {
             purpose: string;
             role?: string;
             converged_service?: components["schemas"]["KickoffConvergedService"];
+            /** @description Explicit access bindings by published physical port template path. A physical port can provide one attachment and reach multiple remote services. */
+            converged_ports?: components["schemas"]["KickoffConvergedPortBinding"][];
             fixed_rack?: string;
             fixed_row?: string;
             same_rack?: boolean;
@@ -11487,6 +11494,11 @@ export interface components {
             page?: string;
             section?: string;
         };
+        KickoffFabricPeer: {
+            group_key: string;
+            device_ordinal: number;
+            ports: number;
+        };
         KickoffFabricPortDemand: {
             group_key: string;
             /** Format: uuid */
@@ -11494,6 +11506,8 @@ export interface components {
             partition: string;
             port_path: string;
             service: string;
+            peers?: components["schemas"]["KickoffFabricPeer"][];
+            accesses?: components["schemas"]["KickoffConvergedService"][];
             /** Format: uuid */
             evidence_id?: string;
             count: number;
@@ -11531,6 +11545,20 @@ export interface components {
             shared_tier: string;
             /** @enum {string} */
             status: "ready" | "additional_equipment" | "insufficient" | "outside_reference";
+            /**
+             * Format: int64
+             * @description Decimal TB required by the selected reference for installed GPU packages.
+             */
+            cmx_required_usable_tb?: number;
+            /**
+             * Format: int64
+             * @description Required sustained IO in Gb/s independent of aggregate Ethernet line rate.
+             */
+            cmx_required_io_gbps?: number;
+            /** Format: double */
+            cmx_confirmed_usable_tb?: number;
+            /** Format: double */
+            cmx_confirmed_io_gbps?: number;
             demands: components["schemas"]["KickoffFabricPortDemand"][];
             pools: components["schemas"]["KickoffFabricPortPool"][];
             gaps: string[];

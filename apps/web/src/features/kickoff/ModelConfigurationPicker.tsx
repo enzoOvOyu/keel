@@ -1,3 +1,4 @@
+import { ConvergedPortAssignments, type PortAssignments } from "./ConvergedPortAssignments";
 import { useState } from "react";
 import { Link } from "@/routing";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ export function ModelConfigurationPicker({
   onSelect,
   planningCheck = false,
   storagePorts,
+  convergedPorts,
   onOpenNetworkDesign,
 }: {
   modelType: string;
@@ -41,6 +43,7 @@ export function ModelConfigurationPicker({
   compact?: boolean;
   planningCheck?: boolean;
   onOpenNetworkDesign?: () => void;
+  convergedPorts?: PortAssignments;
   storagePorts?: { value: string[]; change: (paths: string[]) => void };
   onSelect?: (
     revision: string,
@@ -415,6 +418,7 @@ export function ModelConfigurationPicker({
               )}
             </div>
           ) : null}
+          {selectedRevision && convergedPorts && <ConvergedPortAssignments ports={selectedRevision.port_templates ?? []} assignments={convergedPorts} w={w} />}
           {selectedRevision && storagePorts && (bondPorts?.length ?? 0) < 2 && (
             <p className="text-xs text-muted-foreground">
               {w(

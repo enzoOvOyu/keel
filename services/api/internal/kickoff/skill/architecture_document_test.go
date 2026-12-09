@@ -50,3 +50,20 @@ func TestApprovedLaneColumnsBindExactPrintedCells(t *testing.T) {
 		t.Fatal("missing table rows were accepted")
 	}
 }
+
+func TestConvergedAttachmentMetricsRequireSourceUnits(t *testing.T) {
+	p := []CompiledPage{{Page: 48, Rules: []DocumentRule{
+		{Strength: "requirement", Anchor: "8x400 Gbps Links per chassis"},
+		{Strength: "requirement", Anchor: "16TB usable capacity/GPU"},
+		{Strength: "requirement", Anchor: "At least 32Gbps sustained I/O throughput per GPU"},
+		{Strength: "requirement", Anchor: "up to 32 CMX chassis per SU"},
+	}}}
+	spec := ConvergedAttachment{Page: 48, LinksPerChassis: 8, LinkGbps: 400, UsableTBPerGPU: 16, SustainedGbpsPerGPU: 32, MaxChassisPerUnit: 32}
+	if !attachmentMetricsSupported(spec, p) {
+		t.Fatal("documented dimensions rejected")
+	}
+	spec.SustainedGbpsPerGPU = 400
+	if attachmentMetricsSupported(spec, p) {
+		t.Fatal("network line rate accepted as sustained IO")
+	}
+}

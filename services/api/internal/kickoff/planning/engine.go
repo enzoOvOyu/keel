@@ -117,6 +117,7 @@ type pair struct {
 	a, b, pa, pb, plane, technology, group     string
 	planningPlane, planningUnit, rail, purpose string
 	accessGroup, service                       string
+	accesses                                   []c.KickoffConvergedService
 	ap, bp                                     cm.CmdbPortTemplate
 	linkRateBPS                                int
 	passive                                    *passiveSpan
@@ -1213,6 +1214,13 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		if e.service != "" {
 			engineering["network.planning_service"] = e.service
+		}
+		if len(e.accesses) > 0 {
+			names := make([]string, len(e.accesses))
+			for i, service := range e.accesses {
+				names[i] = string(service)
+			}
+			engineering["network.planning_accesses"] = strings.Join(names, ",")
 		}
 		if e.planningPlane != "" {
 			engineering["network.planning_plane"] = e.planningPlane

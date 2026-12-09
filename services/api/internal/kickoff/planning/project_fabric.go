@@ -31,6 +31,7 @@ type fabricChassis struct {
 	intended, partition, tier string
 	sockets                   []fabricSocket
 	eligibleUpper             bool
+	leafPartitions            []string
 	domain                    int
 	upBps, downBps, load      int64
 	access, uplinks           int
@@ -118,6 +119,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 		unitSize, unitName = rule.NodesPerUnit, "台"
 	}
 	var needs []fabricPortNeed
+	cmxCount := 0
+	cmxCapacity, cmxIO := float64(0), float64(0)
+	cmxCapacityKnown, cmxIOKnown := true, true
 	var switches []fabricChassis
 	stock := map[string]int{}
 	plans := storagePlans(in.SiteConstraints)
@@ -152,9 +156,18 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				}
 			}
 			stock[g.GroupKey] += g.Quantity
-			switches = append(switches, fabricChassis{group: g.GroupKey, revision: m.ModelRevisionId, intended: plane, eligibleUpper: len(rule.UpperModels)+len(rule.UpperParts) == 0 || slices.Contains(rule.UpperModels, m.ModelId) || slices.ContainsFunc(rule.UpperParts, func(part string) bool { return strings.EqualFold(str(Ext(m), "manufacturer_part_number"), part) }), sockets: sockets})
+			chassis := fabricChassis{group: g.GroupKey, revision: m.ModelRevisionId, intended: plane, eligibleUpper: len(rule.UpperModels)+len(rule.UpperParts) == 0 || slices.Contains(rule.UpperModels, m.ModelId) || slices.ContainsFunc(rule.UpperParts, func(part string) bool { return strings.EqualFold(str(Ext(m), "manufacturer_part_number"), part) }), sockets: sockets}
+			if parts := doc.AccessSwitchParts(); parts != nil && !chassis.eligibleUpper {
+				chassis.leafPartitions = []string{}
+				if allowed, ok := parts[strings.ToUpper(str(Ext(m), "manufacturer_part_number"))]; ok {
+					chassis.leafPartitions = allowed
+				}
+			}
+			switches = append(switches, chassis)
 			continue
 		}
+		var selectedPaths map[string]c.KickoffConvergedPortBinding
+		providedService := skill.DeclaredConvergedService(g)
 		add := func(rev uuid.UUID, prefix string, dev device, count int, purpose, part string, required bool) {
 			service := part
 			evidence := doc.Evidence
@@ -165,22 +178,44 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				}
 			}
 			if serviceBound && dev.kind != "compute_tray" {
-				service = skill.DeclaredConvergedService(g)
+				service = providedService
 			}
 			slots := trayAccessSlots(dev, purpose, "dedicated")
 			if rule.NodesPerUnit > 0 && part == "compute_inband" && usesGPUFabric(dev.kind, dev.role) && purpose == "management" {
 				slots = Slots(dev.model, "storage_inband_capable")
 			}
+			if selectedPaths != nil {
+				slots = slices.DeleteFunc(slots, func(p cm.CmdbPortTemplate) bool { _, ok := selectedPaths[p.TemplatePath]; return !ok })
+				for path := range selectedPaths {
+					if !slices.ContainsFunc(slots, func(p cm.CmdbPortTemplate) bool { return p.TemplatePath == path }) {
+						gaps[fmt.Sprintf("%s · %s 不在型号的 %s 端口范围", g.GroupKey, path, purpose)] = true
+					}
+				}
+			}
 			spec := attachments[service]
+			if service == "cmx" && spec.GPUPerRack > 0 {
+				cmxCount += count
+			}
 			if spec.LinksPerChassis > 0 {
 				rate := spec.LinkGbps * 1_000_000_000
 				slots = slices.DeleteFunc(slots, func(p cm.CmdbPortTemplate) bool {
 					return !networkPort(p, "ethernet") || !slices.Contains(p.SupportedSpeedBps, rate)
 				})
 				if len(slots) != spec.LinksPerChassis {
-					gaps[fmt.Sprintf("%s · CMX 参考机箱需 %d × %dG 前端口，所选配置匹配 %d 个（第 %d 页）", g.GroupKey, spec.LinksPerChassis, spec.LinkGbps, len(slots), spec.Page)] = true
+					if service == "cmx" {
+						cmxCapacityKnown = false
+						cmxIOKnown = false
+					}
+					gaps[fmt.Sprintf("%s · %s 参考机箱需 %d × %dG 前端口，所选配置匹配 %d 个（第 %d 页）", g.GroupKey, service, spec.LinksPerChassis, spec.LinkGbps, len(slots), spec.Page)] = true
 					return
 				}
+			}
+			if service == "cmx" && spec.GPUPerRack > 0 {
+				tb, io := number(Ext(dev.model), "cmx_usable_tb"), number(Ext(dev.model), "cmx_sustained_io_gbps")
+				cmxCapacityKnown = cmxCapacityKnown && tb > 0
+				cmxIOKnown = cmxIOKnown && io > 0
+				cmxCapacity += float64(tb) * float64(count)
+				cmxIO += float64(io) * float64(count)
 			}
 			added := 0
 			appliance := storageAppliance(dev) || (serviceBound && service == "hps")
@@ -206,6 +241,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 					continue
 				}
 				row := c.KickoffFabricPortDemand{Service: service, EvidenceId: &evidence, GroupKey: g.GroupKey, ModelRevisionId: rev, Partition: part, PortPath: prefix + p.TemplatePath, Count: count, SpeedBps: int64(r)}
+				if binding, ok := selectedPaths[p.TemplatePath]; ok {
+					row.Accesses = binding.Accesses
+				}
 				if bound, ok := accepted[fabricDemandKey{g.GroupKey, row.PortPath, rev}]; ok && (!serviceBound || bound.Service == row.Service && bound.Partition == row.Partition) {
 					row.Partition, row.Service, row.EvidenceId = bound.Partition, bound.Service, bound.EvidenceId
 				}
@@ -258,7 +296,33 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				if storageBackendOnly(d, trayAccessSlots(d, "storage", "dedicated")) {
 					continue
 				}
-				service := skill.DeclaredConvergedService(g)
+				if len(value(g.ConvergedPorts)) > 0 {
+					byService := map[string]map[string]c.KickoffConvergedPortBinding{}
+					seen := map[string]bool{}
+					for _, binding := range value(g.ConvergedPorts) {
+						key := string(binding.Service)
+						if seen[binding.PortPath] {
+							gaps[fmt.Sprintf("%s · %s 有重复物理接入", g.GroupKey, binding.PortPath)] = true
+							continue
+						}
+						seen[binding.PortPath] = true
+						if _, ok := attachments[key]; !ok {
+							gaps[fmt.Sprintf("%s · 未匹配服务 %s", g.GroupKey, key)] = true
+							continue
+						}
+						if byService[key] == nil {
+							byService[key] = map[string]c.KickoffConvergedPortBinding{}
+						}
+						byService[key][binding.PortPath] = binding
+					}
+					for _, key := range slices.Sorted(maps.Keys(byService)) {
+						providedService, selectedPaths = key, byService[key]
+						a := attachments[key]
+						add(m.ModelRevisionId, "", d, g.Quantity, a.Purpose, a.Partition, true)
+					}
+					continue
+				}
+				service := providedService
 				if service == "" {
 					gaps[fmt.Sprintf("%s · 请在设备需求确认融合网用途", g.GroupKey)] = true
 					continue
@@ -291,6 +355,48 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 		return nil
 	}
 	f.Units = (referenceMembers + unitSize - 1) / unitSize
+	if cmxCount > 0 {
+		spec := attachments["cmx"]
+		if spec.MaxChassisPerUnit > 0 && cmxCount > f.Units*spec.MaxChassisPerUnit {
+			gaps[fmt.Sprintf("CMX · %d 个机箱超出 %d SU 可容纳的 %d 个机箱", cmxCount, f.Units, f.Units*spec.MaxChassisPerUnit)] = true
+		}
+		gpu := int64(referenceMembers) * int64(spec.GPUPerRack)
+		f.CmxRequiredUsableTb = ptr(gpu * int64(spec.UsableTBPerGPU))
+		f.CmxRequiredIoGbps = ptr(gpu * int64(spec.SustainedGbpsPerGPU))
+		if cmxCapacityKnown {
+			f.CmxConfirmedUsableTb = &cmxCapacity
+		}
+		if cmxIOKnown {
+			f.CmxConfirmedIoGbps = &cmxIO
+		}
+		if !cmxCapacityKnown || !cmxIOKnown {
+			gaps["CMX · 所选型号缺可用容量或持续 I/O 的规格，不能用以太网线速代替"] = true
+		}
+		if cmxCapacityKnown && cmxCapacity < float64(*f.CmxRequiredUsableTb) {
+			gaps["CMX · 总可用容量低于项目 GPU 数对应的需求"] = true
+		}
+		if cmxIOKnown && cmxIO < float64(*f.CmxRequiredIoGbps) {
+			gaps["CMX · 总持续 I/O 低于项目 GPU 数对应的需求"] = true
+		}
+	}
+	activeServices := map[string]bool{}
+	for _, n := range needs {
+		activeServices[n.row.Service] = true
+	}
+	for i := range needs {
+		n := &needs[i]
+		if serviceBound && n.row.Service == "compute_inband" {
+			var accesses []c.KickoffConvergedService
+			for _, service := range []string{"cmx", "hps"} {
+				if activeServices[service] {
+					accesses = append(accesses, c.KickoffConvergedService(service))
+				}
+			}
+			if len(accesses) > 0 {
+				n.row.Accesses = &accesses
+			}
+		}
+	}
 	for _, n := range needs {
 		f.Demands = append(f.Demands, n.row)
 	}
@@ -304,7 +410,8 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	})
 	if i < 0 {
 		f.Status = "outside_reference"
-		f.Gaps = []string{fmt.Sprintf("%d %s超出本参考的融合网适用范围（最多 %d %s）", referenceMembers, unitName, rule.Bands[len(rule.Bands)-1].Max*unitSize, unitName)}
+		gaps[fmt.Sprintf("%d %s不在融合网参考范围 %d–%d %s 内", referenceMembers, unitName, rule.Bands[0].Min*unitSize, rule.Bands[len(rule.Bands)-1].Max*unitSize, unitName)] = true
+		f.Gaps = slices.Sorted(maps.Keys(gaps))
 		return f
 	}
 	band := rule.Bands[i]
@@ -315,6 +422,9 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	var client, front int64
 	for _, n := range needs {
 		if (rule.NodesPerUnit > 0 || serviceBound) && n.row.Service == "compute_inband" {
+			client += n.row.SpeedBps * int64(n.row.Count)
+		}
+		if n.row.Partition != "hps" && slices.Contains(value(n.row.Accesses), c.KickoffConvergedService("hps")) && n.row.Service != "compute_inband" {
 			client += n.row.SpeedBps * int64(n.row.Count)
 		}
 		if n.row.Partition == "hps" {
@@ -328,11 +438,26 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	storageTarget := min(client, front)
 	if requested := max(value(storage.AggregateReadGbps), value(storage.AggregateWriteGbps)); requested > 0 {
 		storageTarget = int64(float64(requested) * 1e9)
-		if storageTarget > min(client, front) && client > 0 && front > 0 {
+		if storageTarget > min(client, front) {
 			gaps[fmt.Sprintf("HPS · 项目要求 %.1f Gb/s，已登记两端最多 %.1f Gb/s", requested, float64(min(client, front))/1e9)] = true
 		}
 	}
 
+	// A BF4 carries several services on the same physical attachment. Compare the sum of
+	// explicit sustained requirements to those shared ports, once per direction.
+	explicitStorage := float64(max(value(storage.AggregateReadGbps), value(storage.AggregateWriteGbps)))
+	if serviceBound && cmxCount > 0 && f.CmxRequiredIoGbps != nil {
+		shared := int64(0)
+		for _, n := range needs {
+			if n.row.Service == "compute_inband" {
+				shared += n.row.SpeedBps * int64(n.row.Count)
+			}
+		}
+		required := float64(*f.CmxRequiredIoGbps) + explicitStorage
+		if required > float64(shared)/1e9 {
+			gaps[fmt.Sprintf("计算带内 · CMX 与 HPS 单向需求 %.1f Gb/s，BF4 接入口合计 %.1f Gb/s", required, float64(shared)/1e9)] = true
+		}
+	}
 	for i := range needs {
 		n := &needs[i]
 		if n.row.Partition == "hps" && storageTarget > 0 {
@@ -346,7 +471,28 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 		}
 	}
 	tree := fabricTree{trace: trace, models: switches, stock: stock, used: map[string]int{}, gaps: gaps}
+	if serviceBound {
+		tree.peers = map[string][]c.KickoffFabricPeer{}
+		tree.reserved = map[string]map[string]bool{}
+		for _, handoff := range value(value(in.SiteConstraints).ExternalLinks) {
+			for _, end := range []c.KickoffSiteEndpoint{handoff.Local, value(handoff.Remote)} {
+				if end.Device == "" || end.Port == "" {
+					continue
+				}
+				if tree.reserved[end.Device] == nil {
+					tree.reserved[end.Device] = map[string]bool{}
+				}
+				tree.reserved[end.Device][end.Port] = true
+			}
+		}
+	}
 	tree.build(band, f.Partitions, needs)
+	for i := range f.Demands {
+		row := &f.Demands[i]
+		if peers := tree.peers[row.GroupKey+"/"+row.PortPath]; len(peers) > 0 {
+			row.Peers = &peers
+		}
+	}
 	remaining := maps.Clone(stock)
 	for _, s := range tree.placed {
 		i := slices.IndexFunc(f.Pools, func(p c.KickoffFabricPortPool) bool {

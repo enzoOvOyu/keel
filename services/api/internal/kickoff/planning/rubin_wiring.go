@@ -160,6 +160,7 @@ func rubinSwitchSpares(in c.KickoffInteractiveInput, group string, choice c.Kick
 			finding := issue("network", "COMPUTE_SWITCH_SPARES", d.GroupKey,
 				"本候选未使用的计算交换机 / Compute switches unused by this candidate", excess)
 			finding.Severity = "info"
+			finding.Severity = "error"
 			finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: d.NetworkGroup, ModelRevisionId: d.ModelRevisionId,
 				Required: &active, Available: &d.Quantity}
 			spare = append(spare, finding)
@@ -215,6 +216,8 @@ func compileRubinWiring(ds []device, sizingByGroup map[string]c.KickoffComputeRe
 		if schedule.groups[group] {
 			continue
 		}
+		// Once a reference is selected the generic compute solver must never substitute different wiring.
+		schedule.groups[group] = true
 		sizing := sizingByGroup[group]
 		sharing := referencePlaneSharing(sizing)
 		requested := value(sizing.PlannedAccessLanes) + sizing.LeafCount*sharing*sizing.UplinksPerLeaf
@@ -222,6 +225,7 @@ func compileRubinWiring(ds []device, sizingByGroup map[string]c.KickoffComputeRe
 			finding := issue("network", "RUBIN_REFERENCE_DETAIL_LIMIT", group,
 				fmt.Sprintf("参考定容已保留；该组 %d 条 Lane 超出本次逐端口展开容量 %d / Reference sizing is retained; %d lanes exceed this run's remaining detail capacity of %d",
 					requested, remaining, requested, remaining), 1)
+			finding.Severity = "error"
 			finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &group, Plane: ptr("compute"), Required: &requested, Available: ptr(remaining)}
 			issues = append(issues, finding)
 			continue
