@@ -89,7 +89,7 @@ func (s *Service) catalogProjection(w http.ResponseWriter, r *http.Request) erro
  FROM cmdb.product_model m JOIN cmdb.manufacturer mf ON mf.manufacturer_id=m.manufacturer_id LEFT JOIN cmdb.product_family f USING(family_id) LEFT JOIN cmdb.model_variant v ON v.model_id=m.model_id
  LEFT JOIN LATERAL(SELECT * FROM cmdb.model_revision WHERE model_id=m.model_id AND variant_id=v.variant_id AND ($9<>'published' OR state='published')
  ORDER BY CASE WHEN $9='published' THEN published_at END DESC NULLS LAST,created_at DESC,model_revision_id DESC LIMIT 1) rev ON true
- WHERE (m.tenant_id IS NULL OR(m.tenant_id=$1 AND $6)) AND ($7='' OR m.catalog_scope=$7) AND ($8='' OR m.model_name ILIKE '%'||$8||'%' OR mf.name ILIKE '%'||$8||'%' OR v.name ILIKE '%'||$8||'%')
+ WHERE (m.tenant_id IS NULL OR(m.tenant_id=$1 AND $6)) AND ($7='' OR m.catalog_scope=$7) AND ($8='' OR m.model_name ILIKE '%'||$8||'%' OR mf.name ILIKE '%'||$8||'%' OR f.name ILIKE '%'||$8||'%' OR v.name ILIKE '%'||$8||'%')
  AND ($16='' OR m.model_type=$16) AND ($17::uuid IS NULL OR m.manufacturer_id=$17) AND ($9='' OR rev.state=$9) AND ($10::uuid IS NULL OR m.model_id=$10)
  AND (m.model_name||' / '||m.model_id::text,coalesce(v.variant_id,m.model_id))>($11,$12::uuid)
  ORDER BY m.model_name||' / '||m.model_id::text,coalesce(v.variant_id,m.model_id) LIMIT $15`, p.TenantID, p.UserID, scope.TenantGrant, scope.Grants, scope.Pending, tenantRead, catalog, q.Get("q"), state, modelID, cursor.Key, cursor.ID, project, deployment, limit+1, resource, manufacturerID)

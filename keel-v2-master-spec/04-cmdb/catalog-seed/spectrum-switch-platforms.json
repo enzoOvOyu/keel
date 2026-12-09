@@ -1,0 +1,159 @@
+[
+  {
+    "model": "NVIDIA SN6600-LD",
+    "family": "NVIDIA Spectrum-6",
+    "page": 19,
+    "extensions": {
+      "reference_portfolio_ports": "512 × 200G",
+      "reference_platform_ports": "128 × 800G",
+      "switch_optics": "pluggable",
+      "cooling": "liquid",
+      "supply_kind": "DC",
+      "reference_ga_month": "2026-07",
+      "switch_asic_count": 1,
+      "asic_capacity_bps": 102400000000000
+    }
+  },
+  {
+    "model": "NVIDIA SN6600",
+    "family": "NVIDIA Spectrum-6",
+    "page": 19,
+    "extensions": {
+      "reference_portfolio_ports": "512 × 200G",
+      "switch_optics": "pluggable",
+      "cooling": "air",
+      "supply_kind": "AC",
+      "reference_ga_month": "2026-10",
+      "switch_asic_count": 1,
+      "asic_capacity_bps": 102400000000000
+    }
+  },
+  {
+    "model": "NVIDIA SN6200-LD",
+    "family": "NVIDIA Spectrum-6",
+    "page": 19,
+    "extensions": {
+      "reference_portfolio_ports": "256 HS + 256 × 200G",
+      "cooling": "liquid",
+      "supply_kind": "DC",
+      "reference_ga_month": "2026-11",
+      "switch_asic_count": 1,
+      "asic_capacity_bps": 102400000000000,
+      "switch_optics": "front_pluggable_with_backplane"
+    },
+    "new_variant": "ETL256 · 平台参考",
+    "u_height": 1,
+    "capacity_bps": 102400000000000,
+    "hardware": "https://www.nvidia.com/en-us/networking/ethernet-switching/",
+    "hardware_inventory": "32 × OSFP front · 256 × 200G backplane",
+    "ports": {
+      "count": 32,
+      "connector": "OSFP",
+      "speeds_bps": []
+    }
+  },
+  {
+    "model": "NVIDIA SN6810-LD",
+    "family": "NVIDIA Spectrum-6",
+    "page": 19,
+    "extensions": {
+      "reference_portfolio_ports": "512 × 200G",
+      "reference_platform_ports": "128 × 800G",
+      "switch_optics": "single_asic_cpo",
+      "cooling": "liquid",
+      "supply_kind": "DC",
+      "reference_ga_month": "2026-12",
+      "switch_asic_count": 1,
+      "asic_capacity_bps": 102400000000000
+    }
+  },
+  {
+    "model": "NVIDIA SN6800-LD",
+    "family": "NVIDIA Spectrum-6",
+    "page": 19,
+    "extensions": {
+      "reference_portfolio_ports": "2,048 × 200G / 100G",
+      "reference_platform_ports": "512 × 800G",
+      "switch_optics": "multi_asic_cpo",
+      "cooling": "liquid",
+      "supply_kind": "DC",
+      "reference_ga_month": "2027-03",
+      "switch_asic_count": 4,
+      "asic_capacity_bps": 102400000000000
+    }
+  },
+  {
+    "model": "NVIDIA SN5610",
+    "family": "NVIDIA Spectrum-4",
+    "page": 42,
+    "extensions": {
+      "reference_platform_ports": "64 × 800G OSFP",
+      "switch_optics": "pluggable",
+      "reference_network_use": [
+        "primary_ethernet"
+      ]
+    }
+  },
+  {
+    "model": "NVIDIA SN5600",
+    "family": "NVIDIA Spectrum-4",
+    "page": 42,
+    "extensions": {
+      "reference_platform_ports": "64 × 800G OSFP",
+      "switch_optics": "pluggable",
+      "reference_network_use": [
+        "primary_ethernet"
+      ]
+    }
+  },
+  {
+    "model": "NVIDIA SN4700",
+    "family": "NVIDIA Spectrum-3",
+    "page": 42,
+    "extensions": {
+      "reference_platform_ports": "32 × 400G QSFP-DD",
+      "reference_network_use": [
+        "border_leaf",
+        "oob_spine",
+        "legacy_control_data_lake"
+      ]
+    },
+    "new_variant": "920-9N301-00FB-0C0",
+    "capacity_bps": 12800000000000,
+    "u_height": 1,
+    "hardware": "https://networking-docs.nvidia.com/sn4000hw/specifications",
+    "ordering": "https://networking-docs.nvidia.com/sn4000hw/ordering-information",
+    "ports": {
+      "count": 32,
+      "connector": "QSFP-DD",
+      "speeds_bps": [
+        1000000000,
+        10000000000,
+        25000000000,
+        40000000000,
+        50000000000,
+        100000000000,
+        200000000000,
+        400000000000
+      ]
+    },
+    "hardware_spec": {
+      "width_mm": 428,
+      "height_mm": 44,
+      "depth_mm": 568.5,
+      "weight_kg": 11.6,
+      "typical_power_w": 630
+    }
+  },
+  {
+    "model": "NVIDIA SN2201",
+    "family": "NVIDIA Spectrum-1",
+    "page": 42,
+    "extensions": {
+      "reference_platform_ports": "48 × 1GbT RJ45 + 4 × 100G QSFP28",
+      "reference_network_use": [
+        "oob_management"
+      ]
+    }
+  }
+]

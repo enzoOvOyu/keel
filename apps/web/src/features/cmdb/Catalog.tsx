@@ -744,7 +744,9 @@ export function ModelDetail() {
           description={
             model.data
               ? [
-                  metadata.data?.manufacturer_name,
+                  model.data.model_type === "switch" && model.data.product_family === data?.specification.infrastructure?.switch_asic
+                    ? model.data.product_family ?? metadata.data?.manufacturer_name
+                    : metadata.data?.manufacturer_name,
                   modelTypeLabel[model.data.model_type][
                     t("catalog.languageIndex") === "en" ? 1 : 0
                   ],

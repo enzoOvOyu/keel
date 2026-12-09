@@ -319,7 +319,20 @@ const labelKey = (field: ProfileField) =>
   field.path.replaceAll(".", "_") +
   "_" +
   field.words[1].replace(/[^a-zA-Z0-9]/g, "_");
+const switchReference = [
+  x("switch_asic_count", "交换 ASIC 数", "Switch ASIC count"),
+  x("asic_capacity_bps", "单 ASIC 容量", "Capacity per ASIC", "Tb/s", 1e12),
+  x("reference_portfolio_ports", "产品组合页端口口径", "Portfolio port view"),
+  x("reference_platform_ports", "平台页端口口径", "Platform diagram port view"),
+  x("hardware_port_inventory", "硬件接口构成", "Hardware interfaces"),
+  x("switch_optics", "光学形态", "Switch optics"),
+  x("cooling", "冷却方式", "Cooling"),
+  x("supply_kind", "供电方式", "Power supply"),
+  x("reference_ga_month", "参考文档 GA 月份", "GA month in reference"),
+  x("reference_network_use", "参考架构用途", "Reference architecture use"),
+];
 const registeredFields = [
+  ...switchReference,
   ...Object.values(groups).flatMap((v) => v || []),
   ...common,
 ];
@@ -336,6 +349,17 @@ const nestedLabels: Record<string, [string, string]> = {
   source_url: ["资料地址", "Source URL"],
 };
 const values: Record<string, [string, string]> = {
+  pluggable: ["可插拔光模块", "Pluggable optics"],
+  front_pluggable_with_backplane: ["前置可插拔光口与机柜背板", "Front pluggables and rack backplane"],
+  single_asic_cpo: ["单 ASIC CPO", "Single-ASIC CPO"],
+  multi_asic_cpo: ["多 ASIC CPO", "Multi-ASIC CPO"],
+  air: ["风冷", "Air cooled"],
+  liquid: ["液冷", "Liquid cooled"],
+  primary_ethernet: ["主以太网交换平台", "Primary Ethernet switch"],
+  border_leaf: ["边界 Leaf", "Border leaf"],
+  oob_spine: ["带外 Spine", "OOB spine"],
+  legacy_control_data_lake: ["现有控制面／数据湖接入", "Legacy control plane / data lake"],
+  oob_management: ["带外管理", "Out-of-band management"],
   "passive copper DAC": ["无源铜缆（DAC）", "Passive copper DAC"],
   "active optical cable": ["有源光缆（AOC）", "Active optical cable"],
   "Cat6 UTP copper": ["Cat6 UTP铜缆", "Cat6 UTP copper"],
@@ -511,6 +535,9 @@ export function ModelSpecification({
 }) {
   const { t } = useTranslation();
   const fields = profileFields(type, data.specification);
+  if (type === "switch") {
+    fields.push(...switchReference.filter(field => profileValue(data.specification, field.path) != null));
+  }
   const known = new Set(fields.map((f) => f.path));
   const all = Object.entries(data.specification).flatMap(([k, v]) =>
     k === "extension_schema_id"
