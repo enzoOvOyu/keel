@@ -104,7 +104,13 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 		return nil
 	}
 	rule := doc.Rule
+	attachments := doc.ServiceAttachments()
+	serviceBound := len(attachments) > 0
 	f := &c.KickoffProjectFabric{ReferenceId: doc.Reference, SourceRevisionId: doc.Source, Page: rule.Page, Partitions: slices.Clone(rule.Partitions), Status: "ready", Pools: []c.KickoffFabricPortPool{}, Demands: []c.KickoffFabricPortDemand{}, Gaps: []string{}}
+	if serviceBound {
+		// 文档已经给出接入规则；项目用途由 BOM 或工程输入确定。
+		bindings = nil
+	}
 	gaps := map[string]bool{}
 	var referenceMembers int
 	unitSize, unitName := rule.RacksPerUnit, "柜"
@@ -120,7 +126,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	storageActive := storage.Mode != "none" && (product != nil || value(in.IncludeStorage) || slices.ContainsFunc(in.DeviceGroups, func(g c.KickoffInteractiveDeviceGroup) bool {
 		return value(g.NetworkGroup) == group && g.Quantity > 0 && (g.Purpose == "storage" || g.AssetType == "storage")
 	}))
-	if !storageActive {
+	if !serviceBound && !storageActive {
 		f.Partitions = slices.DeleteFunc(f.Partitions, func(part string) bool { return part == "hps" })
 	}
 	for _, g := range in.DeviceGroups {
@@ -158,18 +164,35 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 					break
 				}
 			}
+			if serviceBound && dev.kind != "compute_tray" {
+				service = skill.DeclaredConvergedService(g)
+			}
 			slots := trayAccessSlots(dev, purpose, "dedicated")
 			if rule.NodesPerUnit > 0 && part == "compute_inband" && usesGPUFabric(dev.kind, dev.role) && purpose == "management" {
 				slots = Slots(dev.model, "storage_inband_capable")
 			}
+			spec := attachments[service]
+			if spec.LinksPerChassis > 0 {
+				rate := spec.LinkGbps * 1_000_000_000
+				slots = slices.DeleteFunc(slots, func(p cm.CmdbPortTemplate) bool {
+					return !networkPort(p, "ethernet") || !slices.Contains(p.SupportedSpeedBps, rate)
+				})
+				if len(slots) != spec.LinksPerChassis {
+					gaps[fmt.Sprintf("%s · CMX 参考机箱需 %d × %dG 前端口，所选配置匹配 %d 个（第 %d 页）", g.GroupKey, spec.LinksPerChassis, spec.LinkGbps, len(slots), spec.Page)] = true
+					return
+				}
+			}
 			added := 0
-			appliance := storageAppliance(dev)
+			appliance := storageAppliance(dev) || (serviceBound && service == "hps")
 			for _, p := range slots {
 				if !networkPort(p, "ethernet") {
 					continue
 				}
 				r := speed(p)
-				if purpose == "storage" && product != nil {
+				if spec.LinkGbps > 0 {
+					r = spec.LinkGbps * 1_000_000_000
+				}
+				if purpose == "storage" && part == "hps" && product != nil {
 					if v := storageSideRate(product, appliance); v > 0 {
 						r = v * 1000000000
 						if !slices.Contains(p.SupportedSpeedBps, r) {
@@ -183,7 +206,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 					continue
 				}
 				row := c.KickoffFabricPortDemand{Service: service, EvidenceId: &evidence, GroupKey: g.GroupKey, ModelRevisionId: rev, Partition: part, PortPath: prefix + p.TemplatePath, Count: count, SpeedBps: int64(r)}
-				if bound, ok := accepted[fabricDemandKey{g.GroupKey, row.PortPath, rev}]; ok {
+				if bound, ok := accepted[fabricDemandKey{g.GroupKey, row.PortPath, rev}]; ok && (!serviceBound || bound.Service == row.Service && bound.Partition == row.Partition) {
 					row.Partition, row.Service, row.EvidenceId = bound.Partition, bound.Service, bound.EvidenceId
 				}
 				needs = append(needs, fabricPortNeed{row: row, copper: isCopperAccess(p), appliance: appliance, floor: int64(r)})
@@ -210,7 +233,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				mg.StorageBondPorts = memberStorageBondPorts(g, a)
 				d := device{kind: string(a.AssetType), referenceModelID: m.ModelId, model: member, groupInput: mg}
 				add(member.ModelRevisionId, a.TemplatePath+"/", d, g.Quantity*a.Quantity, "management", "compute_inband", true)
-				if storageActive {
+				if !serviceBound && storageActive {
 					add(member.ModelRevisionId, a.TemplatePath+"/", d, g.Quantity*a.Quantity, "storage", "hps", true)
 				}
 			}
@@ -226,6 +249,26 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				// The two BF3 ports are shared north–south exits. HPS uses
 				// the existing upper layer, not a duplicate server port.
 				add(m.ModelRevisionId, "", d, g.Quantity, "management", "compute_inband", true)
+				continue
+			}
+			if serviceBound {
+				if g.AssetType != "server" && !storageAppliance(d) && g.AssetType != "management_server" {
+					continue
+				}
+				if storageBackendOnly(d, trayAccessSlots(d, "storage", "dedicated")) {
+					continue
+				}
+				service := skill.DeclaredConvergedService(g)
+				if service == "" {
+					gaps[fmt.Sprintf("%s · 请在设备需求确认融合网用途", g.GroupKey)] = true
+					continue
+				}
+				attachment, ok := attachments[service]
+				if !ok {
+					gaps[fmt.Sprintf("%s · 文档没有该用途的接入规则：%s", g.GroupKey, service)] = true
+					continue
+				}
+				add(m.ModelRevisionId, "", d, g.Quantity, attachment.Purpose, attachment.Partition, true)
 				continue
 			}
 			if storageAppliance(d) {
@@ -251,6 +294,11 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	for _, n := range needs {
 		f.Demands = append(f.Demands, n.row)
 	}
+	if serviceBound {
+		f.Partitions = slices.DeleteFunc(f.Partitions, func(part string) bool {
+			return !slices.ContainsFunc(f.Demands, func(row c.KickoffFabricPortDemand) bool { return row.Partition == part })
+		})
+	}
 	i := slices.IndexFunc(rule.Bands, func(b skill.ConvergedBand) bool {
 		return (rule.NodesPerUnit > 0 || referenceMembers >= unitSize) && f.Units >= b.Min && f.Units <= b.Max
 	})
@@ -266,7 +314,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	// explicitly requested read/write target. Back-end replication is separate.
 	var client, front int64
 	for _, n := range needs {
-		if rule.NodesPerUnit > 0 && n.row.Partition == "compute_inband" {
+		if (rule.NodesPerUnit > 0 || serviceBound) && n.row.Service == "compute_inband" {
 			client += n.row.SpeedBps * int64(n.row.Count)
 		}
 		if n.row.Partition == "hps" {

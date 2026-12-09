@@ -180,10 +180,10 @@ func TestPublishedTrayPortAssignments(t *testing.T) {
 	tray.referenceModelID = uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43")
 	tray.model.VariantId = uuid.MustParse("6a1bc41b-055f-4848-8841-43ed105a34e0")
 	ports[0].TemplatePath, ports[1].TemplatePath = "storage-inband/BF4-P1", "storage-inband/BF4-P2"
-	check("dedicated", "management", "p1")
-	check("dedicated", "storage", "p2")
+	check("dedicated", "management", "p1", "p2")
+	check("dedicated", "storage")
 	check("converged", "management", "p1", "p2")
-	check("none", "management", "p1")
+	check("none", "management", "p1", "p2")
 	tray.referenceModelID = uuid.Nil
 	check("dedicated", "management")
 	check("dedicated", "storage", "p1", "p2")

@@ -134,15 +134,23 @@ type ConvergedBand struct {
 	Shared string `json:"shared"`
 	Groups int    `json:"groups"`
 }
+type ConvergedAttachment struct {
+	LinksPerChassis int    `json:"links_per_chassis,omitempty"`
+	LinkGbps        int    `json:"link_gbps,omitempty"`
+	Page            int    `json:"page,omitempty"`
+	Partition       string `json:"partition"`
+	Purpose         string `json:"purpose"`
+}
 type ConvergedRule struct {
-	UpperModels  []uuid.UUID     `json:"upper_model_ids,omitempty"`
-	UpperParts   []string        `json:"upper_part_numbers,omitempty"`
-	Anchor       string          `json:"anchor,omitempty"`
-	Page         int             `json:"page"`
-	RacksPerUnit int             `json:"racks_per_unit,omitempty"`
-	NodesPerUnit int             `json:"nodes_per_unit,omitempty"`
-	Partitions   []string        `json:"partitions"`
-	Bands        []ConvergedBand `json:"bands"`
+	ServiceAttachments map[string]ConvergedAttachment `json:"service_attachments,omitempty"`
+	UpperModels        []uuid.UUID                    `json:"upper_model_ids,omitempty"`
+	UpperParts         []string                       `json:"upper_part_numbers,omitempty"`
+	Anchor             string                         `json:"anchor,omitempty"`
+	Page               int                            `json:"page"`
+	RacksPerUnit       int                            `json:"racks_per_unit,omitempty"`
+	NodesPerUnit       int                            `json:"nodes_per_unit,omitempty"`
+	Partitions         []string                       `json:"partitions"`
+	Bands              []ConvergedBand                `json:"bands"`
 }
 type FabricInterpretation struct {
 	Model     uuid.UUID
@@ -199,8 +207,54 @@ type PartitionBinding struct {
 	Evidence  uuid.UUID `json:"evidence_id"`
 }
 
+// Explicit BOM service labels survive catalog matching. Never infer a service from a vendor.
+func BOMConvergedService(label string) string {
+	normalized := strings.ToLower(strings.TrimSpace(strings.NewReplacer("_", " ", "-", " ").Replace(label)))
+	switch normalized {
+	case "hps", "high performance storage", "高性能存储":
+		return "hps"
+	case "cmx", "context memory storage", "上下文存储":
+		return "cmx"
+	case "data lake", "数据湖":
+		return "data_lake"
+	case "misc", "misc node", "misc nodes", "其他业务节点":
+		return "misc"
+	case "control", "control plane", "tenant control", "provider control", "控制面":
+		return "control"
+	}
+	return ""
+}
+
+func DeclaredConvergedService(g c.KickoffInteractiveDeviceGroup) string {
+	if g.ConvergedService != nil {
+		return string(*g.ConvergedService)
+	}
+	if g.Role != nil {
+		if service := BOMConvergedService(*g.Role); service != "" {
+			return service
+		}
+	}
+	return BOMConvergedService(g.Purpose)
+}
+
+// Published programs predating service-level binding still refer to the same approved document.
+func (d FabricInterpretation) ServiceAttachments() map[string]ConvergedAttachment {
+	if len(d.Rule.ServiceAttachments) > 0 {
+		return d.Rule.ServiceAttachments
+	}
+	guide := referenceGuide(d.Reference)
+	if guide != nil {
+		for _, ref := range hardwareReferences {
+			if ref.Document != nil && ref.Document.SHA256 == guide.SHA256 && ref.Fabric != nil {
+				return ref.Fabric.ServiceAttachments
+			}
+		}
+	}
+	return nil
+}
+
 func projectBindings(proposed []PartitionBinding, input map[string]any, fabric *FabricInterpretation) []PartitionBinding {
-	if fabric == nil {
+	if fabric == nil || len(fabric.ServiceAttachments()) > 0 {
 		return nil
 	}
 	groups, _ := input["device_groups"].([]c.KickoffInteractiveDeviceGroup)

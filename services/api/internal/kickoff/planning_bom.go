@@ -16,8 +16,8 @@ import (
 )
 
 type planningBOMRow struct {
-	Sheet, Model, SKU, Kind, Role string
-	Row, Quantity                 int
+	Sheet, Model, SKU, Kind, Role, Service string
+	Row, Quantity                          int
 }
 
 func bomColumn(raw string) string {
@@ -216,13 +216,22 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 			label = found.Label
 		}
 		purpose, role := bomDeviceRole(string(category), kind, row.Role, found.Platform)
+		var service *c.KickoffConvergedService
+		labelService := row.Service
+		if labelService == "" {
+			labelService = skill.BOMConvergedService(row.Role)
+		}
+		if label := labelService; label != "" && (kind == "server" || kind == "storage") {
+			selected := c.KickoffConvergedService(label)
+			service = &selected
+		}
 		if row.Quantity == 0 {
 			issue = "请确认本期订购数量 / Confirm the requested quantity"
 			if kind != "" {
 				group := bomGroupKey(source, category, row)
 				item.UnresolvedQuantity = &c.KickoffPlanningBOMMatch{
 					AssetType: kind, Label: label, ModelRevisionId: revision,
-					GroupKey: &group, Purpose: &purpose, Role: &role,
+					GroupKey: &group, Purpose: &purpose, Role: &role, ConvergedService: service,
 				}
 				p := c.KickoffPlanningBOMMatchPlatform(found.Platform)
 				if p.Valid() && purpose == "compute" && kind != "switch" {
@@ -239,6 +248,7 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 			}
 		} else if kind != "" {
 			item.Device = &c.KickoffInteractiveDeviceGroup{GroupKey: bomGroupKey(source, category, row), AssetType: kind, ModelDescription: label, ModelRevisionId: revision, Quantity: row.Quantity, Purpose: purpose}
+			item.Device.ConvergedService = service
 			if role != "" {
 				item.Device.Role = &role
 			}

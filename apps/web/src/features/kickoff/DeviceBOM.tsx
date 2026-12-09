@@ -581,6 +581,7 @@ function BOMResult({
                     model_description: match.label,
                     model_revision_id: match.model_revision_id,
                     purpose: match.purpose ?? "",
+                    converged_service: match.converged_service,
                     role: match.role || undefined,
                     platform: match.platform,
                     quantity,

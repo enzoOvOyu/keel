@@ -649,6 +649,33 @@ func (e KickoffComputeReferenceSizingOpticalTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffConvergedService.
+const (
+	Cmx      KickoffConvergedService = "cmx"
+	Control  KickoffConvergedService = "control"
+	DataLake KickoffConvergedService = "data_lake"
+	Hps      KickoffConvergedService = "hps"
+	Misc     KickoffConvergedService = "misc"
+)
+
+// Valid indicates whether the value is a known member of the KickoffConvergedService enum.
+func (e KickoffConvergedService) Valid() bool {
+	switch e {
+	case Cmx:
+		return true
+	case Control:
+		return true
+	case DataLake:
+		return true
+	case Hps:
+		return true
+	case Misc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDeviceDemandActionFocus.
 const (
 	KickoffDeviceDemandActionFocusCabling      KickoffDeviceDemandActionFocus = "cabling"
@@ -4766,6 +4793,9 @@ type KickoffConfirmedNetworkDesign struct {
 	SourceRevisionIds []openapi_types.UUID  `json:"source_revision_ids"`
 }
 
+// KickoffConvergedService Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
+type KickoffConvergedService string
+
 // KickoffCounts defines model for KickoffCounts.
 type KickoffCounts struct {
 	Committed   int  `json:"committed"`
@@ -5510,11 +5540,14 @@ type KickoffIntent string
 
 // KickoffInteractiveDeviceGroup defines model for KickoffInteractiveDeviceGroup.
 type KickoffInteractiveDeviceGroup struct {
-	AssetType     string    `json:"asset_type"`
-	ExcludedRacks *[]string `json:"excluded_racks,omitempty"`
-	ExcludedRows  *[]string `json:"excluded_rows,omitempty"`
-	FixedRack     *string   `json:"fixed_rack,omitempty"`
-	FixedRow      *string   `json:"fixed_row,omitempty"`
+	AssetType string `json:"asset_type"`
+
+	// ConvergedService Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
+	ConvergedService *KickoffConvergedService `json:"converged_service,omitempty"`
+	ExcludedRacks    *[]string                `json:"excluded_racks,omitempty"`
+	ExcludedRows     *[]string                `json:"excluded_rows,omitempty"`
+	FixedRack        *string                  `json:"fixed_rack,omitempty"`
+	FixedRow         *string                  `json:"fixed_row,omitempty"`
 
 	// FixedUPositions Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start.
 	FixedUPositions *[]float32 `json:"fixed_u_positions,omitempty"`
@@ -6252,13 +6285,16 @@ type KickoffPlanningBOMList struct {
 
 // KickoffPlanningBOMMatch defines model for KickoffPlanningBOMMatch.
 type KickoffPlanningBOMMatch struct {
-	AssetType       string                           `json:"asset_type"`
-	GroupKey        *string                          `json:"group_key,omitempty"`
-	Label           string                           `json:"label"`
-	ModelRevisionId *openapi_types.UUID              `json:"model_revision_id,omitempty"`
-	Platform        *KickoffPlanningBOMMatchPlatform `json:"platform,omitempty"`
-	Purpose         *string                          `json:"purpose,omitempty"`
-	Role            *string                          `json:"role,omitempty"`
+	AssetType string `json:"asset_type"`
+
+	// ConvergedService Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
+	ConvergedService *KickoffConvergedService         `json:"converged_service,omitempty"`
+	GroupKey         *string                          `json:"group_key,omitempty"`
+	Label            string                           `json:"label"`
+	ModelRevisionId  *openapi_types.UUID              `json:"model_revision_id,omitempty"`
+	Platform         *KickoffPlanningBOMMatchPlatform `json:"platform,omitempty"`
+	Purpose          *string                          `json:"purpose,omitempty"`
+	Role             *string                          `json:"role,omitempty"`
 }
 
 // KickoffPlanningBOMMatchPlatform defines model for KickoffPlanningBOMMatch.Platform.

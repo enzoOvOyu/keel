@@ -587,9 +587,9 @@ export function NetworkIntentCanvas({
       const f = projectFabric;
       heading("access", 120 + computeOffset, w("融合网 · 业务分区", "Converged fabric · partitions"));
       const names: Record<string, string> = {
-        compute_inband: w("计算带内", "Compute in-band"),
+        compute_inband: f.demands.some(d => d.service === "cmx") ? w("计算带内／CMX", "Compute in-band / CMX") : w("计算带内", "Compute in-band"),
         hps: w("高性能存储", "High-performance storage"),
-        control: w("控制面", "Control plane"),
+        control: f.demands.some(d => d.service === "data_lake") ? w("控制面／数据湖", "Control / data lake") : w("控制／业务节点", "Control / service nodes"),
       };
       const shared = f.pools.filter((p) => p.partition === "shared");
       const sharedId = "converged-shared";

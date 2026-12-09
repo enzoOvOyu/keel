@@ -1,6 +1,9 @@
 package planning
 
 import (
+	"github.com/google/uuid"
+	"slices"
+	"strings"
 	"testing"
 
 	cm "keel/services/api/internal/cmdbclient"
@@ -60,5 +63,64 @@ func TestConvergedFailedEndpointDoesNotReservePorts(t *testing.T) {
 	req := fabricRequest{port: uplinkPort{rate: r}, load: r}
 	if _, ok := reserveFabricEndpoint(&s, req, []fabricChassis{s}, 2, true); ok || s.sockets[0].used != 0 || s.access != 0 {
 		t.Fatal("incomplete multigroup reservation modified the chassis")
+	}
+}
+
+func TestRubinServiceAttachmentsFollowProjectUse(t *testing.T) {
+	group := "su"
+	rack, tray, node := uuid.New(), uuid.New(), uuid.New()
+	ports := func(paths ...string) *[]cm.CmdbPortTemplate {
+		var result []cm.CmdbPortTemplate
+		for _, path := range paths {
+			result = append(result, cm.CmdbPortTemplate{TemplatePath: path, Name: path, PortKind: "ethernet", SupportedSpeedBps: []int{400000000000}})
+		}
+		return &result
+	}
+	models := map[uuid.UUID]cm.CmdbModelRevision{
+		rack: {ModelRevisionId: rack, ModelId: uuid.MustParse("8992dfd6-bcfa-436b-92df-4a45335ace43"), AssemblyTemplates: ptr([]cm.CmdbAssemblyTemplate{{AssetType: "compute_tray", TemplatePath: "tray", ModelRevisionId: &tray, Quantity: 18}})},
+		tray: {ModelRevisionId: tray, VariantId: uuid.MustParse("6a1bc41b-055f-4848-8841-43ed105a34e0"), PortTemplates: ports("storage-inband/BF4-P1", "storage-inband/BF4-P2", "management/BMC")},
+		node: {ModelRevisionId: node, PortTemplates: ports("storage/front", "inband/p1", "storage-backend/p1", "management/BMC")},
+	}
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{{GroupKey: "rack", AssetType: "rack_scale_system", ModelRevisionId: &rack, NetworkGroup: &group, Quantity: 14}}}
+	doc := &skill.FabricInterpretation{Model: rack, Reference: rubinNCPReference, Rule: &skill.ConvergedRule{Page: 43, RacksPerUnit: 14, Partitions: []string{"compute_inband", "hps", "control"}, Bands: []skill.ConvergedBand{{Min: 1, Max: 4, Tiers: 2, Shared: "spine", Groups: 1}}}}
+	expected := map[string]string{"hps": "hps", "cmx": "compute_inband", "data_lake": "control", "control": "control", "misc": "control"}
+	for _, service := range []string{"hps", "cmx", "data_lake", "control", "misc", "unknown"} {
+		g := c.KickoffInteractiveDeviceGroup{GroupKey: service, AssetType: "server", Quantity: 2, ModelRevisionId: &node, NetworkGroup: &group, Purpose: "management"}
+		if service == "cmx" {
+			id := uuid.New()
+			models[id] = cm.CmdbModelRevision{ModelRevisionId: id, PortTemplates: ports("storage/1", "storage/2", "storage/3", "storage/4", "storage/5", "storage/6", "storage/7", "storage/8")}
+			g.ModelRevisionId = &id
+		}
+		if service != "unknown" {
+			g.ConvergedService = ptr(c.KickoffConvergedService(service))
+		}
+		in.DeviceGroups = append(in.DeviceGroups, g)
+	}
+	result := ProjectFabric(in, group, models, doc, nil)
+	seen := map[string]int{}
+	for _, r := range result.Demands {
+		if r.GroupKey == "rack" {
+			if r.Partition != "compute_inband" || r.Service != "compute_inband" || !strings.HasPrefix(r.PortPath, "tray/storage-inband/BF4-P") {
+				t.Fatal(r)
+			}
+		} else if r.Service != r.GroupKey || expected[r.Service] != r.Partition || strings.Contains(r.PortPath, "backend") || strings.Contains(r.PortPath, "BMC") {
+			t.Fatal(r)
+		}
+		seen[r.GroupKey] += r.Count
+	}
+	if seen["rack"] != 504 || seen["unknown"] != 0 {
+		t.Fatal(seen)
+	}
+	for service := range expected {
+		want := 2
+		if service == "cmx" {
+			want = 16
+		}
+		if seen[service] != want {
+			t.Fatal(seen)
+		}
+	}
+	if !slices.ContainsFunc(result.Gaps, func(g string) bool { return strings.Contains(g, "unknown") }) {
+		t.Fatal(result.Gaps)
 	}
 }

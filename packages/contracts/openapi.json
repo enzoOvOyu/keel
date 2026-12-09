@@ -58170,6 +58170,17 @@
           }
         }
       },
+      "KickoffConvergedService": {
+        "type": "string",
+        "enum": [
+          "hps",
+          "cmx",
+          "data_lake",
+          "control",
+          "misc"
+        ],
+        "description": "Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service."
+      },
       "KickoffInteractiveDeviceGroup": {
         "type": "object",
         "additionalProperties": false,
@@ -58220,6 +58231,9 @@
           },
           "role": {
             "type": "string"
+          },
+          "converged_service": {
+            "$ref": "#/components/schemas/KickoffConvergedService"
           },
           "fixed_rack": {
             "type": "string"
@@ -61553,6 +61567,9 @@
           "label"
         ],
         "properties": {
+          "converged_service": {
+            "$ref": "#/components/schemas/KickoffConvergedService"
+          },
           "asset_type": {
             "type": "string"
           },

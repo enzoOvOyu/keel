@@ -11374,6 +11374,11 @@ export interface components {
             template_path: string;
             mode_name: string;
         };
+        /**
+         * @description Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
+         * @enum {string}
+         */
+        KickoffConvergedService: "hps" | "cmx" | "data_lake" | "control" | "misc";
         KickoffInteractiveDeviceGroup: {
             /**
              * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
@@ -11390,6 +11395,7 @@ export interface components {
             quantity: number;
             purpose: string;
             role?: string;
+            converged_service?: components["schemas"]["KickoffConvergedService"];
             fixed_rack?: string;
             fixed_row?: string;
             same_rack?: boolean;
@@ -12281,6 +12287,7 @@ export interface components {
             label?: string;
         };
         KickoffPlanningBOMMatch: {
+            converged_service?: components["schemas"]["KickoffConvergedService"];
             asset_type: string;
             label: string;
             /** Format: uuid */

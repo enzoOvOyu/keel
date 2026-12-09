@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.79.0
+  version: 1.80.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8809,6 +8809,8 @@ components:
       additionalProperties: false
       required: [asset_type, label]
       properties:
+        converged_service:
+          $ref: '#/components/schemas/KickoffConvergedService'
         asset_type: {type: string}
         label: {type: string}
         model_revision_id: {type: string, format: uuid}
@@ -9183,6 +9185,10 @@ components:
         dns: {type: string}
         ntp: {type: string}
         image_origin: {type: string}
+    KickoffConvergedService:
+      type: string
+      enum: [hps, cmx, data_lake, control, misc]
+      description: Project-declared service of an external host or storage system on the converged fabric. Hardware category alone does not establish this service.
     KickoffInteractiveDeviceGroup:
       type: object
       additionalProperties: false
@@ -9217,6 +9223,8 @@ components:
           type: string
         role:
           type: string
+        converged_service:
+          $ref: '#/components/schemas/KickoffConvergedService'
         fixed_rack:
           type: string
         fixed_row:

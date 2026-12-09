@@ -137,7 +137,7 @@ func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func
 			model = sku
 		}
 		if usefulBOMModel(model) {
-			block.Local = append(block.Local, planningBOMRow{row.Section, model, sku, value("type"), value("role"), row.Number, bomQuantity(value("quantity"))})
+			block.Local = append(block.Local, planningBOMRow{Sheet: row.Section, Model: model, SKU: sku, Kind: value("type"), Role: value("role"), Row: row.Number, Quantity: bomQuantity(value("quantity"))})
 		}
 		return nil
 	})
@@ -232,8 +232,17 @@ func extractBOMBlock(block planningBOMBlock, lines []skill.BOMLine) []planningBO
 		if bomKind(local.Kind) == "" && cited(line.TypeEvidence, line.Row) {
 			local.Kind = line.Type
 		}
-		if _, normalized := bomDeviceRole("", bomKind(local.Kind), local.Role, ""); normalized == "" && cited(line.RoleEvidence, line.Row) {
+		if _, normalized := bomDeviceRole("", bomKind(local.Kind), local.Role, ""); normalized == "" && skill.BOMConvergedService(local.Role) == "" && cited(line.RoleEvidence, line.Row) {
 			local.Role = line.Role
+			if label := source[line.RoleEvidence.Row][line.RoleEvidence.Column]; skill.BOMConvergedService(label) != "" {
+				local.Role = label
+			}
+		}
+		if local.Service == "" && skill.BOMConvergedService(local.Role) == "" && cited(line.ServiceEvidence, line.Row) {
+			sourceLabel := source[line.ServiceEvidence.Row][line.ServiceEvidence.Column]
+			if line.ServiceLabel != "" && strings.Contains(strings.ToLower(sourceLabel), strings.ToLower(line.ServiceLabel)) {
+				local.Service = skill.BOMConvergedService(line.ServiceLabel)
+			}
 		}
 		out[line.Row] = local
 	}

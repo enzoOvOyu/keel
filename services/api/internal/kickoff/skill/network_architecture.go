@@ -158,7 +158,7 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 	request := Request{
 		TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, PackRevision: in.PackRevision,
 		OperationID: uuid.New(), Task: "kickoff.network_architecture", Prompt: networkArchitecturePrompt,
-		PromptVersion: "network-architecture-v5", SkillVersion: "network-architecture-v5", SchemaVersion: "4.0.0",
+		PromptVersion: "network-architecture-v6", SkillVersion: "network-architecture-v6", SchemaVersion: "4.0.0",
 		Schema:  networkRecommendationSchema,
 		Context: marshal(map[string]any{"project": input, "models": in.Context["architecture_models"], "converged_fabric": result.Fabric, "project_port_budget": portBudget, "references": choices, "computed_designs": designs, "access_evidence": access}),
 	}

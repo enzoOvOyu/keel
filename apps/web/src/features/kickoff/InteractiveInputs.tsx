@@ -292,6 +292,7 @@ export function PlanningInputs({
     ["training", "inference"].includes(purpose) ? "compute" : purpose;
   const purposePatch = (g: Group, purpose: string): Partial<Group> => ({
     purpose,
+    converged_service: purpose === g.purpose ? g.converged_service : undefined,
     ...(purpose === "cpu_compute" && g.platform
       ? {
           platform: undefined,
@@ -1441,6 +1442,7 @@ export function PlanningInputs({
                           onChange={(v) =>
                             group(n, {
                               asset_type: v,
+                              converged_service: undefined,
                               platform: undefined,
                               max_devices_per_rack: undefined,
                               model_revision_id: undefined,
@@ -1592,6 +1594,22 @@ export function PlanningInputs({
                                   ]
                                 : []),
                             ]}
+                          />
+                        )}
+                        {(g.asset_type === "storage" || (g.asset_type === "server" && g.purpose !== "compute")) &&
+                          value.device_groups.some((rack) => groupPlatform(rack) === "vera_rubin" && (rack.network_group ?? "") === (g.network_group ?? "")) && (
+                          <Choice
+                            label={w("融合网用途", "Converged fabric service")}
+                            value={g.converged_service ?? ""}
+                            options={[
+                              ["", w("未指定", "Unspecified")],
+                              ["hps", w("高性能存储（HPS）", "High-performance storage")],
+                              ["cmx", w("上下文存储（CMX）", "Context memory storage")],
+                              ["data_lake", w("数据湖", "Data lake")],
+                              ["control", w("控制面节点", "Control-plane node")],
+                              ["misc", w("其他业务节点", "Miscellaneous service node")],
+                            ]}
+                            onChange={(v) => group(n, { converged_service: v ? v as Group["converged_service"] : undefined })}
                           />
                         )}
                         {g.asset_type === "switch" &&

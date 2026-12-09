@@ -16,9 +16,9 @@ export function ConvergedPortBudget({
 }) {
   const [selected, select] = useState("compute_inband");
   const labels: Record<string, string> = {
-    compute_inband: w("计算带内", "Compute in-band"),
+    compute_inband: fabric.demands.some(d => d.service === "cmx") ? w("计算带内／CMX", "Compute in-band / CMX") : w("计算带内", "Compute in-band"),
     hps: w("高速存储", "HPS"),
-    control: w("控制面", "Control plane"),
+    control: fabric.demands.some(d => d.service === "data_lake") ? w("控制面／数据湖", "Control / data lake") : w("控制／业务节点", "Control / service nodes"),
     shared: w("共享交换层", "Shared tier"),
   };
   const partition =

@@ -86,3 +86,17 @@ func TestMaterialSparesUseOnlySelectedSKUQuantities(t *testing.T) {
 		t.Fatalf("missing shortage: %+v", issues)
 	}
 }
+
+func TestPlanningBOMServiceRequiresSourceLabel(t *testing.T) {
+	b := planningBOMBlock{BOMBlock: skill.BOMBlock{First: 1, Rows: []skill.BOMRow{
+		{Number: 1, Cells: map[int]string{1: "DDN fixture", 2: "Data Lake"}},
+		{Number: 2, Cells: map[int]string{1: "VAST fixture", 2: "Storage"}},
+	}}}
+	rows := extractBOMBlock(b, []skill.BOMLine{
+		{Row: 1, ModelColumn: 1, ServiceLabel: "Data Lake", ServiceEvidence: skill.BOMCellRef{Row: 1, Column: 2}},
+		{Row: 2, ModelColumn: 1, ServiceLabel: "CMX", ServiceEvidence: skill.BOMCellRef{Row: 2, Column: 2}},
+	})
+	if len(rows) != 2 || rows[0].Service != "data_lake" || rows[1].Service != "" {
+		t.Fatal(rows)
+	}
+}
