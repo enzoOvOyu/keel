@@ -525,6 +525,9 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		})
 		targeted.Limit = 4
 		targeted.SourceRevision = referenceWiringSource(ref.SourceUrls, sources)
+		if ref.ReferenceId == "vera-rubin-nvl72-ncp" {
+			targeted.SourceRevision = referenceWiringSource([]string{"https://partners.nvidia.com/DocumentDetails?DocID=1151654"}, sources)
+		}
 		targeted.Question = strings.ReplaceAll(ref.ReferenceId, "-", " ") + " " + strings.Join(modes, " ") +
 			" official scalable unit definition: servers or NVL72 racks per SU, number of SUs versus total deployed nodes, UFM reservation, compute fabric technology, actual rail-to-leaf pairs, failure impact per node, one-way bandwidth, inter-switch links and Leaf-Spine port counts"
 		if summary, ok := in.Context["input"].(map[string]any); ok {
@@ -552,6 +555,17 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			" compute fabric port-pair and cabling tables with figure captions and notes; NIC or tray port to cage and breakout lane; Rail, plane and Leaf mapping; passive shuffle if present; Leaf to Spine uplink port and line rate"
 		searches = append(searches, search{query: wiring, ref: ref.ReferenceId, topic: "compute_wiring",
 			terms: []string{"port mapping", "cabling", "shuffle", "breakout", "rail"}})
+		if ref.ReferenceId == "vera-rubin-nvl72-ncp" && targeted.SourceRevision != uuid.Nil {
+			scaleUp := targeted
+			scaleUp.Limit = 2
+			scaleUp.Question = "NVLink 6 rack L1 domain 72 Rubin GPU packages 18 compute trays 9 NVLink switch trays 36 NVSwitch ASICs Vera CPU"
+			searches = append(searches, search{query: scaleUp, ref: ref.ReferenceId, topic: "nvlink_scale_up",
+				terms: []string{"NVLink 6 rack scale-up", "NVSwitch", "L1 domain"}})
+			access := scaleUp
+			access.Question = "BlueField-4 two 400G Compute In-band HPS CMX Control Plane Data Lake 4 SU 32 SU OOB"
+			searches = append(searches, search{query: access, ref: ref.ReferenceId, topic: "rubin_converged",
+				terms: []string{"Southbound BF4", "converged", "Control Plane"}})
+		}
 		if basepod, _ := in.Context["basepod_wiring_refs"].([]string); slices.Contains(basepod, ref.ReferenceId) {
 			var sourceID uuid.UUID
 			for id, source := range sources {
@@ -614,7 +628,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 		ref  uuid.UUID
 		text string
 	}
-	seen := map[[4]string]includedExcerpt{}
+	seen := map[[5]string]includedExcerpt{}
 	remaining := 16000
 	failed := 0
 	for i, request := range searches {
@@ -634,11 +648,15 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 			sourceID, _ := chunk.Metadata["keel_source_revision_id"].(string)
 			id, err := uuid.Parse(sourceID)
 			source, ok := sources[id]
-			if err != nil || !ok {
+			if err != nil || !ok || request.query.SourceRevision != uuid.Nil && id != request.query.SourceRevision {
 				audit.Rejected["source_revision_outside_pack"]++
 				continue
 			}
-			key := [4]string{id.String(), chunk.DatasetID, chunk.DocumentID, chunk.ID}
+			var topicScope string
+			if request.topic == "nvlink_scale_up" || request.topic == "rubin_converged" {
+				topicScope = request.topic
+			}
+			key := [5]string{id.String(), chunk.DatasetID, chunk.DocumentID, chunk.ID, topicScope}
 			prior := seen[key]
 			chunkRef := prior.ref
 			text := redact(chunk.Text)
@@ -681,7 +699,7 @@ func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []s
 				continue
 			}
 			if duplicate {
-				if request.access {
+				if request.topic != "" {
 					if i := slices.IndexFunc(in.Evidence, func(e Evidence) bool { return e.ID == chunkRef }); i >= 0 {
 						in.Evidence[i].Locator[request.topic] = true
 					}

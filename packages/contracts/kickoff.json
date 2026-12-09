@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.72.0",
+    "version": "1.73.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -13008,11 +13008,90 @@
             "type": "integer",
             "minimum": 1
           },
+          "nvlink_domain": {
+            "$ref": "#/components/schemas/KickoffNVLinkReferenceDomain"
+          },
+          "southbound": {
+            "$ref": "#/components/schemas/KickoffSouthboundReference"
+          },
           "tray_lanes": {
             "description": "Reference tray coordinates. OEM aliases and panel paths remain project evidence.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffReferenceTrayLane"
+            }
+          }
+        }
+      },
+      "KickoffNVLinkReferenceDomain": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Per-rack reference scale-up domain. These figures describe the document, not field observations.",
+        "required": [
+          "generation",
+          "gpu_packages",
+          "compute_trays",
+          "vera_cpus",
+          "switch_trays",
+          "nvswitch_asics",
+          "source_pages"
+        ],
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "gpu_packages": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "compute_trays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vera_cpus": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "switch_trays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "nvswitch_asics": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_pages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "KickoffSouthboundReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Reference DPU and access roles. Optional roles do not indicate ordered project equipment.",
+        "required": ["dpu", "ports_per_tray", "port_gbps", "source_pages"],
+        "properties": {
+          "dpu": {
+            "type": "string"
+          },
+          "ports_per_tray": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "port_gbps": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_pages": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
@@ -13082,6 +13161,10 @@
           },
           "excerpt": {
             "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "enum": ["ragflow", "published_pack"]
           },
           "page": {
             "type": "string"

@@ -16,7 +16,7 @@ type PlanningSource struct {
 // its approved content and document ID while preserving its real publisher.
 const rubinEngineeringIndex = `(s.publisher='Keel engineering'
  AND s.canonical_url='https://partners.nvidia.com/DocumentDetails?DocID=1151654'
- AND s.checksum='b7c606d03df537c2890388065c22a532d9c4b3734f936cd1374da60628126119')`
+ AND s.checksum IN ('b7c606d03df537c2890388065c22a532d9c4b3734f936cd1374da60628126119', 'db2a4690a74db81273064bdbf8ceaaa2cf2a8ce6f7fe7ab18725891101ea3c3f'))`
 
 const vastEngineeringSource = `(s.publisher='VAST Data' AND s.canonical_url IN (
  'https://www.vastdata.com/whitepaper',

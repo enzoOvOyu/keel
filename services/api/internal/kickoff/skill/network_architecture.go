@@ -45,20 +45,33 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 			continue
 		}
 		choice := referenceEvidence{ID: id}
-		// Prefer matched vector evidence, then exact passages from the same approved pack.
-		for _, vector := range []bool{true, false} {
-			for _, item := range evidence {
-				if (item.Locator["origin"] == "ragflow") != vector || !EvidenceMatchesReference(catalog[index], item) {
-					continue
+		topics := []string{""}
+		if id == "vera-rubin-nvl72-ncp" {
+			topics = []string{"nvlink_scale_up", "compute_wiring", "rubin_converged", ""}
+		}
+		seen := map[uuid.UUID]bool{}
+		for _, topic := range topics {
+			before := len(choice.Excerpt)
+			// Prefer matched vector evidence, then approved excerpts from the same pack.
+			for _, vector := range []bool{true, false} {
+				for _, item := range evidence {
+					if len(choice.Excerpt) >= 3 {
+						break
+					}
+					if seen[item.ID] || topic != "" && item.Locator["topic"] != topic ||
+						(item.Locator["origin"] == "ragflow") != vector || !EvidenceMatchesReference(catalog[index], item) {
+						continue
+					}
+					excerpt := []rune(redact(item.Text))
+					choice.Excerpt = append(choice.Excerpt, string(excerpt[:min(len(excerpt), 560)]))
+					seen[item.ID] = true
+					if topic != "" {
+						break
+					}
 				}
-				excerpt := []rune(redact(item.Text))
-				choice.Excerpt = append(choice.Excerpt, string(excerpt[:min(len(excerpt), 560)]))
-				if len(choice.Excerpt) == 3 {
+				if topic != "" && len(choice.Excerpt) > before {
 					break
 				}
-			}
-			if len(choice.Excerpt) == 3 {
-				break
 			}
 		}
 		if len(choice.Excerpt) > 0 {

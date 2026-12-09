@@ -11448,6 +11448,23 @@ export interface components {
             confirm_commit: boolean;
             expected_input_version: number;
         };
+        /** @description Per-rack reference scale-up domain. These figures describe the document, not field observations. */
+        KickoffNVLinkReferenceDomain: {
+            generation: number;
+            gpu_packages: number;
+            compute_trays: number;
+            vera_cpus: number;
+            switch_trays: number;
+            nvswitch_asics: number;
+            source_pages: number[];
+        };
+        /** @description Reference DPU and access roles. Optional roles do not indicate ordered project equipment. */
+        KickoffSouthboundReference: {
+            dpu: string;
+            ports_per_tray: number;
+            port_gbps: number;
+            source_pages: number[];
+        };
         KickoffReferenceTrayLane: {
             plane: number;
             rail: number;
@@ -11482,6 +11499,8 @@ export interface components {
             nominal_tray_access_gbps?: number;
             converged_two_tier_max_su?: number;
             converged_reference_max_su?: number;
+            nvlink_domain?: components["schemas"]["KickoffNVLinkReferenceDomain"];
+            southbound?: components["schemas"]["KickoffSouthboundReference"];
             /** @description Reference tray coordinates. OEM aliases and panel paths remain project evidence. */
             tray_lanes?: components["schemas"]["KickoffReferenceTrayLane"][];
         };
@@ -11568,6 +11587,8 @@ export interface components {
             source_revision_id: string;
             title: string;
             excerpt: string;
+            /** @enum {string} */
+            origin?: "ragflow" | "published_pack";
             page?: string;
             section?: string;
         };

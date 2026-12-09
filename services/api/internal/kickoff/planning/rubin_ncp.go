@@ -91,6 +91,13 @@ func rubinNCPSizing(racks int, variant rubinNCPImplementation, uplinks int) c.Ki
 		TrayOpticPartNumber: ptr(rubinTrayOpticOPN), TrayOpticCount: ptr(racks * rubinTraysPerRack * 4),
 		PlannedAccessLanes: ptr(racks * rubinTraysPerRack * planes * rails), NominalTrayAccessGbps: ptr(planes * rails * 200),
 		ConvergedTwoTierMaxSu: ptr(4), ConvergedReferenceMaxSu: ptr(32),
+		Southbound: &c.KickoffSouthboundReference{
+			Dpu: "BlueField-4", PortsPerTray: 2, PortGbps: 400, SourcePages: []int{41, 42, 43},
+		},
+		NvlinkDomain: &c.KickoffNVLinkReferenceDomain{
+			Generation: 6, GpuPackages: 72, ComputeTrays: rubinTraysPerRack, VeraCpus: 36,
+			SwitchTrays: 9, NvswitchAsics: 36, SourcePages: []int{12, 13, 14},
+		},
 	}
 }
 

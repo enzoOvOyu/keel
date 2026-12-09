@@ -429,6 +429,8 @@ Kickoff 1.71.0 的生成结果保留 `compute_reference_choices`。同一输入�
 
 Kickoff 1.72.0 从已选八平面托盘配置和同组交换机库存生成逐端口参考接线，并随选中的候选分页读取和导出。每条 `reference_circuit` 固定双端设备、端口路径、Plane、Rail 和 SU，状态为 `optical_path_required`。其数量计入 `reference_connection_count`。光路验证后的施工记录计入 `connection_count` 并沿固定 Revision 交接。SN6800-LD 的 `native-channel` 表示物理 MMC 笼口内的原生光通道，现场 NOS 接口名继续由项目证据绑定。 [SN6800-LD 端口规格](https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches)
 
+Kickoff 1.73.0 的 Rubin NCP 定容返回 `nvlink_domain` 与 `southbound`，分别区分每柜 NVLink 6 参考域、BlueField-4 南北向参考及现有 Spectrum-X 柜间端口预算。页码随事实返回。候选的证据可用 `origin` 区分 RAGFlow 实际注入与同包已发布文本。向量检索按 NVIDIA NVOnline #1151654 对应的知识来源修订限定，使用审核过的分主题规则索引。现场硬件、线缆与交付事实仍按项目实证记录。
+
 
 规划检索在固定知识包中分别查参考架构定容和逐端口接线。接线查询覆盖笼口、拆分、Rail／Plane、适用的 Shuffle、Leaf／Spine。已批准片段保留来源修订、检索回执、定位坐标及引用窗口。相同片段共享引用。当前生成器的可执行范围以版本化接线规则及发布的设备型号为准。
 

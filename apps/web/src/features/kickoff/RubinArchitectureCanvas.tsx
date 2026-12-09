@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Background, ReactFlow, type Edge, type Node } from "@xyflow/react";
 import type { components } from "@keel/api-client/schema";
-import { Button } from "@keel/ui/components/button";
+import { RubinReferenceParameters } from "./RubinReferenceParameters";
 
 type Sizing = components["schemas"]["KickoffComputeReferenceSizing"];
 
@@ -13,7 +13,6 @@ export function RubinArchitectureCanvas({
   w: (zh: string, en: string) => string;
 }) {
   const packed = sizing.implementation === "SN6800-LD";
-  const [showPorts, setShowPorts] = useState(false);
   const { nodes, edges } = useMemo(() => {
     const nodes: Node[] = [];
     const edges: Edge[] = [];
@@ -76,28 +75,7 @@ export function RubinArchitectureCanvas({
           <Background />
         </ReactFlow>
       </div>
-      {!!sizing.tray_lanes?.length && <div className="overflow-x-auto border-t px-4 py-2">
-        <Button variant="ghost" size="sm" aria-expanded={showPorts} onClick={() => setShowPorts(value => !value)}>
-          {showPorts ? w("收起托盘端口", "Hide tray ports") : w("查看参考托盘端口", "View reference tray ports")}
-        </Button>
-          {showPorts && <div className="mt-2 max-h-64 overflow-auto"><table className="w-full text-left text-xs tabular-nums">
-            <thead><tr>{["GPU / Rail", "Plane", "CX9", "OSFP", "MPO", "Lane"].map(name =>
-              <th key={name} scope="col" className="px-2 py-1 font-medium">{name}</th>)}</tr></thead>
-            <tbody>{sizing.tray_lanes.map(lane => <tr key={`${lane.rail}/${lane.plane}`} className="border-t">
-              {[lane.rail, lane.plane, lane.cx9, lane.cage, lane.mpo, lane.lane].map((value, index) =>
-                <td key={index} className="px-2 py-1">{value}</td>)}
-            </tr>)}</tbody>
-          </table></div>}
-      </div>}
-      <figcaption className="flex flex-wrap gap-x-5 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
-        <span>{`${sizing.access_lane_gbps} Gb/s / lane`}</span>
-        <span>{w(`每 Leaf ${sizing.uplinks_per_leaf} 上联 lane／ASIC`, `${sizing.uplinks_per_leaf} uplink lanes per leaf ASIC`)}</span>
-        <span>{sizing.access_shuffle ? w("接入需 Shuffle", "Access shuffle required") : w("接入使用内置 Shuffle", "Integrated access shuffle")}</span>
-        {sizing.uplink_shuffle && <span>{w("上联需外部 Shuffle", "External uplink shuffle required")}</span>}
-        {sizing.tray_optic_part_number && <span>{w("托盘参考光模块", "Reference tray optic")} {sizing.tray_optic_part_number} × {sizing.tray_optic_count}</span>}
-        {sizing.nominal_tray_access_gbps && <span>{w("托盘单向线速", "One-way tray line rate")} {sizing.nominal_tray_access_gbps / 1000} Tb/s</span>}
-        <span>{`NVIDIA #${sizing.document_id} · ${sizing.document_revision} · ${w("页", "pp.")} ${sizing.source_pages.join(", ")}`}</span>
-      </figcaption>
+      <RubinReferenceParameters sizing={sizing} w={w} />
     </figure>
   );
 }

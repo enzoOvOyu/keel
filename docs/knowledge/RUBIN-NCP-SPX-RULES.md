@@ -22,3 +22,15 @@ PDF 第 16 页的柜内管理分工绑定已发布整柜装配模板。Host BMC 
 在 14 柜和 28 柜的已发布配置实跑中，计算网直接引用第 23、29–32、34–35、37 页共八页。知识检索响应命中用于编制该结构化规则的 NCP 索引。第 16、39 页通过已发布型号驱动 OOB 与供电字段。原始 PDF 的全文检索命中率未测得。第 9 页提示较小规模可使用单独的双平面设计，当前 7 柜的八平面 BOM 未匹配到可执行候选。
 
 [SN2201_M 订货信息](https://networking-docs.nvidia.com/sn2201hw/ordering-information) · [Ordering information](https://networking-docs.nvidia.com/sn6000hw/1.3/ordering-information) · [Spectrum-6 interconnect](https://networking-docs.nvidia.com/sn6000hw/nvidia-interconnect-for-spectrum-6-based-ethernet-switches) · [MMC-MPO pinout](https://networking-docs.nvidia.com/sn6000hw/management-interface-specifications#mmc-mpo-pinout-mapping) · [NVOnline 1151654](https://partners.nvidia.com/DocumentDetails?DocID=1151654)
+
+## NVLink 6 rack scale-up, pages 12–14
+
+Each rack is one L1 NVLink 6 domain of 72 Rubin GPU packages. A reference rack contains 18 compute trays, with four Rubin GPU packages and two Vera CPUs per tray. Nine NVLink Switch Trays each contain four NVSwitch ASICs, for 36 ASICs in the rack. A passive copper backplane connects the GPU NVLink ports to the NVSwitch fabric. This is a rack-scale NVLink domain. Switch information and link speeds for Spectrum-X refer to scale-out Ethernet.
+
+## Spectrum-X scale-out evidence, pages 23 and 29–37
+
+The octal-plane Spectrum-X reference uses 14 racks per SU, eight logical planes, four rails per plane, and 200 Gb/s per lane. Each compute tray contributes 32 planned access lanes. Derive the resulting single-direction access sum from that mapping and keep it separate from NVLink bandwidth. The SN6800-LD accesses four logical planes per chassis group. The single-ASIC SN6600-LD and SN6810-LD separate planes physically. Standard uplink budget is 252 lanes per leaf ASIC, with dedicated alternate wiring at 16 SU. Reference wiring, shuffle and compatibility are separate from project-verified installation.
+
+## Southbound BF4 and converged network, pages 40–51
+
+The reference BlueField-4 I/O module offers two 400G QSFP112 interfaces. The NCP converged design identifies Compute In-band and optional CMX, HPS storage, and Control Plane or Data Lake. Its reference covers two tiers through 4 SU and a design range through 32 SU. Dedicated OOB uses a separate management fabric. Project BIM/BOM, actual switch and appliance ports, and the selected storage product determine supported connections. The document supplies no evidence that the project ordered CMX or qualified a third-party storage internal fabric.

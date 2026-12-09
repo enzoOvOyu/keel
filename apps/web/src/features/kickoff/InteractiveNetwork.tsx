@@ -35,6 +35,7 @@ import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ErrorNotice } from "../admin/common";
 import { NetworkPortCapabilities } from "./NetworkPortCapabilities";
 import { NetworkIntentCanvas } from "./NetworkIntentCanvas";
+import { RubinReferenceParameters } from "./RubinReferenceParameters";
 import {
   deviceCount,
   networkDemand,
@@ -1500,22 +1501,18 @@ export function NetworkPlanningInputs({
                 </p>
               ) : null}
 
-              {(activeChoice?.evidence?.[0] ||
-                storagePreview?.architecture_evidence?.[0]) && (
+              {activeChoice?.reference_sizing && (
+                <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} w={w} />
+              )}
+              {((!activeChoice?.reference_sizing && activeChoice?.evidence?.[0]) ||
+                (storageIntent && storagePreview?.architecture_evidence?.[0])) && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1 border-t px-4 py-2 text-xs text-muted-foreground">
-                  {activeChoice?.evidence?.[0] && (
-                    <span>
-                      {activeChoice.evidence[0].title}
-                      {activeChoice.reference_sizing &&
-                        ` · ${w("参考页", "Reference pages")} ${activeChoice.reference_sizing.source_pages.join(", ")}`}
-                    </span>
+                  {!activeChoice?.reference_sizing && activeChoice?.evidence?.[0] && (
+                    <span>{activeChoice.evidence[0].title}</span>
                   )}
-                  {storagePreview?.architecture_evidence?.[0] &&
-                    storageIntent && (
-                      <span>
-                        {storagePreview.architecture_evidence[0].title}
-                      </span>
-                    )}
+                  {storageIntent && storagePreview?.architecture_evidence?.[0] && (
+                    <span>{storagePreview.architecture_evidence[0].title}</span>
+                  )}
                 </div>
               )}
             </div>

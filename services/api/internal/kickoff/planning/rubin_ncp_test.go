@@ -33,6 +33,19 @@ func TestRubinNCPReferenceCapacity(t *testing.T) {
 	}
 }
 
+func TestRubinSizingSeparatesRackDomainFromNetworkPortRates(t *testing.T) {
+	sizing := rubinNCPSizing(14, rubinNCPImplementations[2], 252)
+	domain, south := sizing.NvlinkDomain, sizing.Southbound
+	if domain == nil || domain.Generation != 6 || domain.GpuPackages != 72 ||
+		domain.ComputeTrays != 18 || domain.VeraCpus != 36 || domain.SwitchTrays != 9 || domain.NvswitchAsics != 36 {
+		t.Fatalf("wrong NVLink reference domain: %+v", domain)
+	}
+	if south == nil || south.PortsPerTray != 2 || south.PortGbps != 400 ||
+		sizing.AccessLaneGbps != 200 || value(sizing.NominalTrayAccessGbps) != 6400 || len(value(sizing.TrayLanes)) != 32 {
+		t.Fatalf("wrong north–south or scale-out budget: %+v", sizing)
+	}
+}
+
 func TestRubinTrayLaneCoordinates(t *testing.T) {
 	references := []struct {
 		plane, rail int

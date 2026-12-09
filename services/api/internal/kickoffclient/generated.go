@@ -340,6 +340,24 @@ func (e CmdbModelSpecificationGpuFormFactor) Valid() bool {
 	}
 }
 
+// Defines values for KickoffArchitectureEvidenceOrigin.
+const (
+	PublishedPack KickoffArchitectureEvidenceOrigin = "published_pack"
+	Ragflow       KickoffArchitectureEvidenceOrigin = "ragflow"
+)
+
+// Valid indicates whether the value is a known member of the KickoffArchitectureEvidenceOrigin enum.
+func (e KickoffArchitectureEvidenceOrigin) Valid() bool {
+	switch e {
+	case PublishedPack:
+		return true
+	case Ragflow:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffBatchResultStatus.
 const (
 	KickoffBatchResultStatusFailed    KickoffBatchResultStatus = "failed"
@@ -4306,12 +4324,16 @@ type KickoffApplyMapping struct {
 
 // KickoffArchitectureEvidence defines model for KickoffArchitectureEvidence.
 type KickoffArchitectureEvidence struct {
-	Excerpt          string             `json:"excerpt"`
-	Page             *string            `json:"page,omitempty"`
-	Section          *string            `json:"section,omitempty"`
-	SourceRevisionId openapi_types.UUID `json:"source_revision_id"`
-	Title            string             `json:"title"`
+	Excerpt          string                             `json:"excerpt"`
+	Origin           *KickoffArchitectureEvidenceOrigin `json:"origin,omitempty"`
+	Page             *string                            `json:"page,omitempty"`
+	Section          *string                            `json:"section,omitempty"`
+	SourceRevisionId openapi_types.UUID                 `json:"source_revision_id"`
+	Title            string                             `json:"title"`
 }
+
+// KickoffArchitectureEvidenceOrigin defines model for KickoffArchitectureEvidence.Origin.
+type KickoffArchitectureEvidenceOrigin string
 
 // KickoffBatchResult defines model for KickoffBatchResult.
 type KickoffBatchResult struct {
@@ -4549,14 +4571,20 @@ type KickoffComputeReferenceSizing struct {
 	Implementation          string `json:"implementation"`
 	LeafCount               int    `json:"leaf_count"`
 	NominalTrayAccessGbps   *int   `json:"nominal_tray_access_gbps,omitempty"`
-	Planes                  int    `json:"planes"`
-	PlannedAccessLanes      *int   `json:"planned_access_lanes,omitempty"`
-	Racks                   int    `json:"racks"`
-	RacksPerSu              int    `json:"racks_per_su"`
-	Rails                   int    `json:"rails"`
-	SourcePages             []int  `json:"source_pages"`
-	SpineCount              int    `json:"spine_count"`
-	StockedSwitches         int    `json:"stocked_switches"`
+
+	// NvlinkDomain Per-rack reference scale-up domain. These figures describe the document, not field observations.
+	NvlinkDomain       *KickoffNVLinkReferenceDomain `json:"nvlink_domain,omitempty"`
+	Planes             int                           `json:"planes"`
+	PlannedAccessLanes *int                          `json:"planned_access_lanes,omitempty"`
+	Racks              int                           `json:"racks"`
+	RacksPerSu         int                           `json:"racks_per_su"`
+	Rails              int                           `json:"rails"`
+	SourcePages        []int                         `json:"source_pages"`
+
+	// Southbound Reference DPU and access roles. Optional roles do not indicate ordered project equipment.
+	Southbound      *KickoffSouthboundReference `json:"southbound,omitempty"`
+	SpineCount      int                         `json:"spine_count"`
+	StockedSwitches int                         `json:"stocked_switches"`
 
 	// TrayLanes Reference tray coordinates. OEM aliases and panel paths remain project evidence.
 	TrayLanes      *[]KickoffReferenceTrayLane `json:"tray_lanes,omitempty"`
@@ -5814,6 +5842,17 @@ type KickoffModelResolutionBatch struct {
 	Items           []KickoffReviewItem `json:"items"`
 	ModelRevisionId openapi_types.UUID  `json:"model_revision_id"`
 	Reason          string              `json:"reason"`
+}
+
+// KickoffNVLinkReferenceDomain Per-rack reference scale-up domain. These figures describe the document, not field observations.
+type KickoffNVLinkReferenceDomain struct {
+	ComputeTrays  int   `json:"compute_trays"`
+	Generation    int   `json:"generation"`
+	GpuPackages   int   `json:"gpu_packages"`
+	NvswitchAsics int   `json:"nvswitch_asics"`
+	SourcePages   []int `json:"source_pages"`
+	SwitchTrays   int   `json:"switch_trays"`
+	VeraCpus      int   `json:"vera_cpus"`
 }
 
 // KickoffNamingInference defines model for KickoffNamingInference.
@@ -7344,6 +7383,14 @@ type KickoffSourceRegion struct {
 	HeaderStart      int                `json:"header_start"`
 	Sheet            string             `json:"sheet"`
 	SourceDocumentId openapi_types.UUID `json:"source_document_id"`
+}
+
+// KickoffSouthboundReference Reference DPU and access roles. Optional roles do not indicate ordered project equipment.
+type KickoffSouthboundReference struct {
+	Dpu          string `json:"dpu"`
+	PortGbps     int    `json:"port_gbps"`
+	PortsPerTray int    `json:"ports_per_tray"`
+	SourcePages  []int  `json:"source_pages"`
 }
 
 // KickoffStageRun defines model for KickoffStageRun.

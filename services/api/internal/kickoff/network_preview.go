@@ -177,11 +177,16 @@ func applyNetworkArchitectureEvidence(links []c.KickoffNetworkLinkPreview, evide
 	choices := deref(links[0].ComputeArchitectures)
 	for i := range choices {
 		choice := &choices[i]
-		for _, item := range evidence {
-			if !skill.EvidenceMatchesReference(choice.Reference, item) {
-				continue
+		for _, vector := range []bool{true, false} {
+			for _, item := range evidence {
+				if (item.Locator["origin"] == "ragflow") != vector || !skill.EvidenceMatchesReference(choice.Reference, item) {
+					continue
+				}
+				addArchitectureEvidence(&choice.Evidence, item)
+				if len(deref(choice.Evidence)) >= 2 {
+					break
+				}
 			}
-			addArchitectureEvidence(&choice.Evidence, item)
 			if len(deref(choice.Evidence)) >= 2 {
 				break
 			}
@@ -246,6 +251,11 @@ func addArchitectureEvidence(out **[]c.KickoffArchitectureEvidence, item skill.E
 	}
 	runes := []rune(item.Text)
 	entry := c.KickoffArchitectureEvidence{Excerpt: string(runes[:min(300, len(runes))]), SourceRevisionId: id}
+	origin := c.KickoffArchitectureEvidenceOrigin("published_pack")
+	if item.Locator["origin"] == "ragflow" {
+		origin = "ragflow"
+	}
+	entry.Origin = &origin
 	entry.Title, _ = item.Locator["title"].(string)
 	entry.Section, _ = item.Locator["section"].(*string)
 	if page, ok := item.Locator["page"].(*int); ok && page != nil {
