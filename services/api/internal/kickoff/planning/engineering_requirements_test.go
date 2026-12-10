@@ -203,23 +203,30 @@ func TestComputeRequirementsCountLossOfASharedSpine(t *testing.T) {
 
 func TestComputeSwitchRackFindingUsesPlacement(t *testing.T) {
 	req := c.KickoffSiteNetworkRequirement{Plane: c.KickoffRequirementCompute}
-	switches := map[string]string{"leaf-a": "A", "leaf-b": "B"}
+	switches := map[string]map[string]bool{"leaf-a": {"A": true}, "leaf-b": {"B": true}}
 	nodes := map[string]device{"leaf-a": {rack: "R1"}, "leaf-b": {rack: "R2"}}
-	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity != "info" {
+	if got := computeSwitchRackFinding(req, switches, nodes, nil, 0); got.Severity != "info" {
 		t.Fatalf("different racks must pass: %+v", got)
 	}
+	numeric := map[string]map[string]bool{"leaf-a": {"1": true}, "leaf-b": {"2": true}}
+	if got := computeSwitchRackFinding(req, numeric, nodes, nil, 2); got.Severity != "info" {
+		t.Fatalf("separate numbered planes must pass: %+v", got)
+	}
+	if got := computeSwitchRackFinding(req, numeric, nodes, nil, 4); got.Code != "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING" {
+		t.Fatalf("missing numbered planes must be reported: %+v", got)
+	}
 	nodes["leaf-b"] = device{rack: "R1"}
-	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity == "info" ||
+	if got := computeSwitchRackFinding(req, switches, nodes, nil, 0); got.Severity == "info" ||
 		!slices.Equal(value(got.Detail.RackKeys), []string{"R1"}) || !strings.Contains(got.Message, "R1 [leaf-a (A), leaf-b (B)]") {
 		t.Fatalf("co-location must identify the conflicting rack: %+v", got)
 	}
 	nodes["leaf-b"] = device{}
-	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Severity == "info" ||
+	if got := computeSwitchRackFinding(req, switches, nodes, nil, 0); got.Severity == "info" ||
 		!strings.Contains(got.Message, "leaf-b (B)") {
 		t.Fatalf("unplaced switch must identify the device and plane: %+v", got)
 	}
 	delete(switches, "leaf-b")
-	if got := computeSwitchRackFinding(req, switches, nodes, nil); got.Code != "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING" ||
+	if got := computeSwitchRackFinding(req, switches, nodes, nil, 0); got.Code != "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING" ||
 		!strings.Contains(got.Message, "B 平面") {
 		t.Fatalf("absent plane must be identified: %+v", got)
 	}

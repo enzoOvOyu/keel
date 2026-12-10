@@ -60,7 +60,7 @@ func rackFailureDomain(r c.KickoffInteractiveRackResource) string {
 
 type computePlaneMask uint8
 
-const sharedComputePlanes computePlaneMask = 3
+func (m computePlaneMask) multiple() bool { return m != 0 && m&(m-1) != 0 }
 
 func preferredMedium(in c.KickoffInteractiveInput) string {
 	switch value(in.CablingMethod) {

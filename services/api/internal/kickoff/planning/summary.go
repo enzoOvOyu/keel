@@ -81,7 +81,7 @@ func placeIssue(d device, racks []*rack, p c.KickoffPlanningPolicy) c.KickoffPla
 	case spaceFit:
 		code, message = "PLACEMENT_SUPPLY_LIMIT", "存在连续 U 位，但机柜功率、回路或插座不足 / Available U space lacks sufficient power, feeds or outlets"
 	case planeLimited:
-		code, message = "PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT", "A/B 交换机需分柜，请调整固定落位或增加可用机柜 / Separate A/B switch racks by adjusting fixed placements or adding available racks"
+		code, message = "PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT", "不同平面的交换机需分柜，请调整固定落位或增加可用机柜 / Separate switches by plane by adjusting fixed placements or adding available racks"
 	case densityLimited:
 		code, message = "PLACEMENT_GROUP_DENSITY_LIMIT", "有空余 U 位的可选机柜已达到同组设备上限 / Candidate racks with free U positions reached the per-group device limit"
 	case len(targets) > 0:

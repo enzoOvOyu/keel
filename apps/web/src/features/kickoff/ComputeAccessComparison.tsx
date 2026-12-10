@@ -51,6 +51,23 @@ function leafImpact(r: Access, w: NetworkWords) {
     `${f.disconnected_nodes} disconnected, ${f.degraded_nodes} degraded · ${loss}`);
 }
 
+function endpointShortages(solution: Solution, w: NetworkWords) {
+  const names: Record<string, string> = {
+    oob: w("带外管理", "OOB"), management: w("带内管理", "In-band"),
+    compute: w("计算网", "Compute"), storage: w("存储网", "Storage"),
+  };
+  const shortages = solution.issues.filter(issue => issue.code === "ENDPOINT_CAPACITY_GAP" && issue.detail?.required != null && issue.detail.available != null);
+  const entries = shortages.map(issue => {
+    const { plane, required, available, network_group } = issue.detail!;
+    return [network_group, names[plane ?? ""] ?? plane,
+      w(`需要 ${required} 个端口，已接 ${available} 个，缺 ${issue.count} 个`,
+        `${required} ports needed, ${available} connected, ${issue.count} missing`)].filter(Boolean).join(" · ");
+  });
+  const remaining = (solution.unconnected_endpoints ?? 0) - shortages.reduce((sum, issue) => sum + issue.count, 0);
+  if (remaining > 0) entries.push(w(`${remaining} 项端口或接线缺口`, `${remaining} other endpoint or wiring gaps`));
+  return entries.join("；");
+}
+
 export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }: {
   solutions: Solution[]; selected: string; staged?: string | null;
   onChoose: (key: string) => void; w: NetworkWords;
@@ -88,7 +105,7 @@ export function ComputeWiringChoice({ solutions, selected, staged, onChoose, w }
               {(!!s.unplaced_count || !!s.unconnected_endpoints || !!s.unselected_cables) &&
                 <span className="block text-xs text-warning">{[
                   s.unplaced_count > 0 && w(`${s.unplaced_count} 台待落位`, `${s.unplaced_count} unplaced`),
-                  !!s.unconnected_endpoints && w(`${s.unconnected_endpoints} 个端点待连接`, `${s.unconnected_endpoints} open endpoints`),
+                  !!s.unconnected_endpoints && endpointShortages(s, w),
                   !!s.unselected_cables && w(`${s.unselected_cables} 条线缆待选型`, `${s.unselected_cables} cables to select`),
                 ].filter(Boolean).join(" · ")}</span>}
             </span>

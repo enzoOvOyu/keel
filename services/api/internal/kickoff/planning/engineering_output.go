@@ -331,9 +331,9 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		solution.DeviceCount++
 		if d.rack == "" {
 			solution.UnplacedCount++
-			if d.switchPlane != 0 && sameRackPlanes[d.group] == sharedComputePlanes {
+			if d.switchPlane != 0 && sameRackPlanes[d.group].multiple() {
 				finding := issue("placement", "PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT", d.group,
-					"同组同柜与 A/B 交换机分柜要求冲突，请取消本组同柜限制 / Remove the same-rack constraint to separate this group's A/B switches", 1)
+					"同组同柜与 不同平面交换机分柜要求冲突，请取消本组同柜限制 / Remove the same-rack constraint to separate this group's switches by plane", 1)
 				finding.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group})}
 				solution.Issues = append(solution.Issues, finding)
 				continue

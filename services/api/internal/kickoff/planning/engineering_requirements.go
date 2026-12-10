@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -49,7 +50,7 @@ func requirementIssue(code, subject, message string, req c.KickoffSiteNetworkReq
 
 // Access-rate resilience uses planned links and actual switch identities. A
 // leaf with a single upstream spine loses its usable path if that spine fails.
-func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, patterns []string) []c.KickoffPlanningIssue {
+func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, patterns []string, expected ...map[string]int) []c.KickoffPlanningIssue {
 	if in.SiteConstraints == nil || len(value(in.SiteConstraints.NetworkRequirements)) == 0 {
 		return nil
 	}
@@ -68,7 +69,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	corePeers := map[fabricTierKey]map[string]bool{}
 	hasCore := map[string]bool{}
 	gb300Racks := map[string]int{}
-	domains := map[string]map[string]string{}
+	domains := map[string]map[string]map[string]bool{}
 	for _, d := range ds {
 		group := value(d.groupInput.NetworkGroup)
 		req := active[networkRequirementKey{group, "compute"}]
@@ -76,7 +77,7 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 			continue
 		}
 		nodes[d.key] = d
-		if d.rack == "" && d.switchPlane != 0 {
+		if d.rack == "" && d.switchPlane != 0 && (len(expected) == 0 || expected[0][group] == 0) {
 			if unplacedSwitches[group] == nil {
 				unplacedSwitches[group] = map[string]bool{}
 			}
@@ -119,18 +120,17 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		}
 		if e.planningPlane != "" && a.key != "" && b.key != "" {
 			if domains[e.group] == nil {
-				domains[e.group] = map[string]string{}
+				domains[e.group] = map[string]map[string]bool{}
 			}
 			for _, d := range []device{a, b} {
 				if d.kind == "switch" {
 					if d.rack == "" {
 						unplacedGroups[e.group] = true
 					}
-					plane := e.planningPlane
-					if prior := domains[e.group][d.key]; prior != "" && prior != plane {
-						plane = "shared"
+					if domains[e.group][d.key] == nil {
+						domains[e.group][d.key] = map[string]bool{}
 					}
-					domains[e.group][d.key] = plane
+					domains[e.group][d.key][e.planningPlane] = true
 				}
 			}
 		}
@@ -201,7 +201,11 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 		}
 		group := req.NetworkGroup
 		if value(req.IndependentFailureDomains) {
-			out = append(out, computeSwitchRackFinding(req, domains[group], nodes, unplacedSwitches[group]))
+			var count int
+			if len(expected) > 0 {
+				count = expected[0][group]
+			}
+			out = append(out, computeSwitchRackFinding(req, domains[group], nodes, unplacedSwitches[group], count))
 		}
 		if req.MinimumSurvivingGbps != nil {
 			gbps := int(worst[group] / 1_000_000_000)
@@ -221,22 +225,19 @@ func computeRequirementIssues(in c.KickoffInteractiveInput, ds []device, pairs [
 	return out
 }
 
-func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[string]string, nodes map[string]device, unplaced map[string]bool) c.KickoffPlanningIssue {
-	byRack := map[string]computePlaneMask{}
+func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[string]map[string]bool, nodes map[string]device, unplaced map[string]bool, expected int) c.KickoffPlanningIssue {
+	byRack := map[string]map[string]bool{}
 	switchesByRack := map[string][]string{}
 	conflicts, sharedSwitches := map[string]bool{}, map[string]bool{}
-	var planes computePlaneMask
-	for key, plane := range switches {
-		mask := sharedComputePlanes
-		switch plane {
-		case "A":
-			mask = 1
-		case "B":
-			mask = 2
-		default:
+	planes := map[string]bool{}
+	for key, labels := range switches {
+		plane := strings.Join(sortedStringKeys(labels), "+")
+		for label := range labels {
+			planes[label] = true
+		}
+		if len(labels) > 1 {
 			sharedSwitches[key] = true
 		}
-		planes |= mask
 		rack := nodes[key].rack
 		if rack == "" {
 			if unplaced == nil {
@@ -245,10 +246,22 @@ func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[
 			unplaced[key+" ("+plane+")"] = true
 			continue
 		}
-		byRack[rack] |= mask
+		if byRack[rack] == nil {
+			byRack[rack] = map[string]bool{}
+		}
+		for label := range labels {
+			byRack[rack][label] = true
+		}
 		switchesByRack[rack] = append(switchesByRack[rack], key+" ("+plane+")")
-		if byRack[rack] == sharedComputePlanes {
+		if len(byRack[rack]) > 1 {
 			conflicts[rack] = true
+		}
+	}
+	labels := []string{"A", "B"}
+	if expected > 0 {
+		labels = nil
+		for i := 1; i <= expected; i++ {
+			labels = append(labels, strconv.Itoa(i))
 		}
 	}
 	var zh, en []string
@@ -260,21 +273,23 @@ func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[
 			entries = append(entries, rack+" ["+strings.Join(members, ", ")+"]")
 		}
 		racks := strings.Join(entries, " · ")
-		zh = append(zh, "A/B 交换机共柜："+racks)
-		en = append(en, "A/B switches share racks: "+racks)
+		zh = append(zh, "跨平面交换机共柜："+racks)
+		en = append(en, "Planes share racks: "+racks)
 	}
 	if len(sharedSwitches) > 0 {
 		names := strings.Join(sortedStringKeys(sharedSwitches), ", ")
-		zh = append(zh, "A/B 共用交换机："+names)
-		en = append(en, "A/B share switches: "+names)
+		zh = append(zh, "多个平面共用交换机："+names)
+		en = append(en, "Planes share switches: "+names)
 	}
 	if len(unplaced) > 0 {
 		names := strings.Join(sortedStringKeys(unplaced), ", ")
 		zh = append(zh, "交换机未落位："+names)
 		en = append(en, "Switches without rack placement: "+names)
 	}
-	for i, label := range []string{"A", "B"} {
-		if planes&(1<<i) == 0 {
+	missing := false
+	for _, label := range labels {
+		if !planes[label] {
+			missing = true
 			zh = append(zh, label+" 平面未生成交换机端接")
 			en = append(en, "No switch connections generated for plane "+label)
 		}
@@ -283,13 +298,13 @@ func computeSwitchRackFinding(req c.KickoffSiteNetworkRequirement, switches map[
 	available := 0
 	message := strings.Join(zh, " · ") + " / " + strings.Join(en, " · ")
 	if passes {
-		available = 2
-		message = "A/B 交换机已分柜 / A/B switches occupy separate racks"
+		available = len(labels)
+		message = strings.Join(labels, "/") + " 平面交换机已分柜 / Switches occupy separate racks by plane"
 	}
-	finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", req.NetworkGroup, message, req, 2, available, passes)
+	finding := requirementIssue("SITE_REQUIREMENT_COMPUTE_DOMAINS", req.NetworkGroup, message, req, len(labels), available, passes)
 	if len(conflicts) > 0 {
 		finding.Detail.RackKeys = ptr(sortedStringKeys(conflicts))
-	} else if planes != sharedComputePlanes {
+	} else if missing {
 		finding.Code = "SITE_REQUIREMENT_COMPUTE_PLANE_MISSING"
 	}
 	return finding

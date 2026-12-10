@@ -509,7 +509,7 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 			}
 		}
 	}
-	if trace == nil && serviceBound {
+	if trace == nil {
 		trace = &fabricTrace{pending: map[fabricCircuit][]fabricTail{}}
 	}
 	tree := fabricTree{trace: trace, models: switches, stock: stock, used: map[string]int{}, gaps: gaps}

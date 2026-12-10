@@ -70,6 +70,7 @@ import {
   reviewFindings,
   engineeringRequirementFindings,
   type PlanningInputTarget,
+  issueReason,
 } from "./planning-review-findings";
 type S = components["schemas"];
 function Table({
@@ -455,6 +456,7 @@ export function PlanningReview({
         <div className="mt-1 text-xs text-muted-foreground">
           {r.length_m != null ? `${r.length_m} m` : r.status === "assembly_sku" && r.cable_candidates?.[0]?.nominal_length_m ? `${r.cable_candidates[0].nominal_length_m} m` : "—"}
         </div>
+        {r.status === "assembly_required" && r.message && <div className="mt-1 text-xs text-warning">{w(...issueReason(r.message))}</div>}
         {r.length_min_m != null && r.length_max_m != null && (
           <div className="mt-1 text-xs text-muted-foreground">
             {w("路径估算", "Route estimate")} {r.length_min_m.toFixed(2)}–
@@ -683,7 +685,7 @@ export function PlanningReview({
               <h3 className="font-semibold">{w("Spectrum-X 双平面计算网", "Spectrum-X dual-plane compute fabric")}</h3>
               <p className="mt-1">{w(`${layout.tiers} 层 · ${layout.planes} 平面 · 最多 ${layout.maximum_racks} 柜`, `${layout.tiers} tiers · ${layout.planes} planes · up to ${layout.maximum_racks} racks`)}</p>
               <ArchitectureSources reference={choice.reference} groups={choice.device_groups} evidence={choice.evidence} layout={layout} w={w} />
-              {choice.findings?.map(finding => <p key={finding.code} className="mt-1 text-muted-foreground">{w(finding.message.split(" / ")[0], finding.message.split(" / ")[1] ?? finding.message)}</p>)}
+              {choice.findings?.map(finding => <p key={finding.code} className="mt-1 text-muted-foreground">{w(...issueReason(finding.message))}</p>)}
             </section>;
           }
           return choice?.reference_sizing ? <section key={network_group} className="border-t">

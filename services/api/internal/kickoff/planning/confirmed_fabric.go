@@ -99,9 +99,25 @@ func CompileConfirmedFabric(in c.KickoffInteractiveInput, group, url string, f *
 	}
 	trace := fabricTrace{pending: map[fabricCircuit][]fabricTail{}}
 	replay := projectFabric(in, group, models, doc, nil, rows, &trace)
+	label := group
+	if label == "" {
+		label = "默认网络组"
+	}
+	if replay == nil {
+		return nil, fmt.Errorf("%s：当前设备未匹配已确认的融合网规则，请在网络连接要求中重新选用方案", label)
+	}
+	if replay.Status != "ready" && replay.Status != "additional_equipment" {
+		return nil, fmt.Errorf("%s：%s", label, strings.Join(replay.Gaps, "；"))
+	}
 	empty := c.KickoffComputeArchitectureChoice{}
-	if replay == nil || (replay.Status != "ready" && replay.Status != "additional_equipment") || NetworkDesignDigest(empty, replay) != NetworkDesignDigest(empty, f) {
-		return nil, fmt.Errorf("%s：当前设备、端口或上联容量已偏离已确认融合网，请重新确认网络方案", group)
+	if NetworkDesignDigest(empty, replay) != NetworkDesignDigest(empty, f) {
+		for _, row := range replay.Demands {
+			before, ok := rows[fabricDemandKey{row.GroupKey, row.PortPath, row.ModelRevisionId}]
+			if ok && !slices.Equal(value(before.Accesses), value(row.Accesses)) {
+				return nil, fmt.Errorf("%s · %s：融合网端口的逻辑服务已更新（%v → %v），请在网络连接要求中重新选用方案", row.GroupKey, row.PortPath, value(before.Accesses), value(row.Accesses))
+			}
+		}
+		return nil, fmt.Errorf("%s：当前融合网端口分配与已确认方案不一致，请在网络连接要求中重新选用方案", label)
 	}
 	return &ConfirmedFabric{group, replay, trace.links}, nil
 }

@@ -204,36 +204,77 @@ func selectOpticalSplitters(pairs []pair, records []c.KickoffPlanningRecord, ind
 				return !rules.allows("cable", use, o.fiber) || !rules.opticAllowed(use, devices[source], o.source) || !rules.opticAllowed(use, devices[branch], o.branch)
 			})
 		}
-		for _, option := range allowed {
-			picked, ok := option.plan(links, index, devices, seen, in, route)
-			if !ok {
+		// 两个 MPO 出口共用源模块，但每个出口独立订购一根分支线。
+		// 选择可覆盖最多接线的相容组合，其余出口保留实际工程缺项。
+		var picked plannedSplitter
+		var option opticalSplitter
+		best := 0
+		for _, candidate := range allowed {
+			width := int(int64Number(Ext(candidate.fiber), "branch_count"))
+			if width < 2 || !candidate.matchesEndpoints(links[0].pair, index, devices, in) {
 				continue
 			}
-			for exit, branches := range picked.branches {
-				fiber := option.shortestForExit(allowed, picked.longest[exit])
-				id, length := fiber.ModelRevisionId, number(Ext(fiber), "length_m")
-				if bom[id] == nil {
-					bom[id] = &c.KickoffPlanningRecord{RecordKey: "52-optical-splitter:" + id.String(), Kind: "bom", Label: cableRevisionLabel(fiber), ModelRevisionId: &id, Quantity: ptr(0), LengthM: &length, Status: "conditional_sku", QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisCatalogSku), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("cable")), Message: ptr(qualificationConditions(fiber))}
-				}
-				*bom[id].Quantity++
-				meters += length
-				slack += length - picked.longest[exit]
-				for _, link := range branches {
-					a, b := option.source, option.branch
-					if !isPlannedChannel(link.ap) {
-						a, b = b, a
+			exits := map[int][]assemblyLink{}
+			for _, link := range links {
+				_, _, port, _ := splitterPorts(link.pair)
+				_, suffix, _ := strings.Cut(port.TemplatePath, planningModePath)
+				_, lane, _ := strings.Cut(suffix, "/")
+				n, _ := strconv.Atoi(lane)
+				exits[(n-1)/width] = append(exits[(n-1)/width], link)
+			}
+			result := plannedSplitter{branches: map[int][]assemblyLink{}, longest: map[int]float32{}}
+			count := 0
+			for exit, branchLinks := range exits {
+				if plan, ok := candidate.plan(branchLinks, index, devices, seen, in, route); ok {
+					result.branches[exit] = plan.branches[exit]
+					result.longest[exit] = plan.longest[exit]
+					count += len(branchLinks)
+				} else {
+					racks := map[string]bool{}
+					for _, link := range branchLinks {
+						_, peer, _, _ := splitterPorts(link.pair)
+						if rack := devices[peer].rack; rack != "" {
+							racks[rack] = true
+						}
 					}
-					addOpticBOM(opticRows, seen, opticPhysicalKey(link.a, link.ap), a, link.plane, false, catalog)
-					addOpticBOM(opticRows, seen, opticPhysicalKey(link.b, link.bp), b, link.plane, false, catalog)
-					setAssemblyMember(link, fmt.Sprintf("%s/mpo-%d", key, exit+1), fiber, length, route)
-					planning := value(link.record.Item.Attributes.Engineering)
-					opticalModuleRefs(planning, opticalAssembly{a: a, b: b})
-					planning["optics.a.port_name"], _ = modeParent(link.ap)
-					planning["optics.b.port_name"], _ = modeParent(link.bp)
-					selected++
+					if len(racks) > 1 {
+						message := fmt.Sprintf("同一 MPO 出口的分支分别落在 %s，当前接法缺少跨柜配线依据 / Branches from one MPO exit terminate in separate racks without a documented patch path", strings.Join(slices.Sorted(maps.Keys(racks)), "、"))
+						for _, link := range branchLinks {
+							link.record.Message = &message
+						}
+					}
 				}
 			}
-			break
+			if count > best {
+				picked, option, best = result, candidate, count
+			}
+			if count == len(links) {
+				break
+			}
+		}
+		for exit, branches := range picked.branches {
+			fiber := option.shortestForExit(allowed, picked.longest[exit])
+			id, length := fiber.ModelRevisionId, number(Ext(fiber), "length_m")
+			if bom[id] == nil {
+				bom[id] = &c.KickoffPlanningRecord{RecordKey: "52-optical-splitter:" + id.String(), Kind: "bom", Label: cableRevisionLabel(fiber), ModelRevisionId: &id, Quantity: ptr(0), LengthM: &length, Status: "conditional_sku", QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisCatalogSku), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("cable")), Message: ptr(qualificationConditions(fiber))}
+			}
+			*bom[id].Quantity++
+			meters += length
+			slack += length - picked.longest[exit]
+			for _, link := range branches {
+				a, b := option.source, option.branch
+				if !isPlannedChannel(link.ap) {
+					a, b = b, a
+				}
+				addOpticBOM(opticRows, seen, opticPhysicalKey(link.a, link.ap), a, link.plane, false, catalog)
+				addOpticBOM(opticRows, seen, opticPhysicalKey(link.b, link.bp), b, link.plane, false, catalog)
+				setAssemblyMember(link, fmt.Sprintf("%s/mpo-%d", key, exit+1), fiber, length, route)
+				planning := value(link.record.Item.Attributes.Engineering)
+				opticalModuleRefs(planning, opticalAssembly{a: a, b: b})
+				planning["optics.a.port_name"], _ = modeParent(link.ap)
+				planning["optics.b.port_name"], _ = modeParent(link.bp)
+				selected++
+			}
 		}
 	}
 	out := make([]c.KickoffPlanningRecord, 0, len(bom))
@@ -241,4 +282,93 @@ func selectOpticalSplitters(pairs []pair, records []c.KickoffPlanningRecord, ind
 		out = append(out, *row)
 	}
 	return out, selected, meters, slack
+}
+
+// 融合网确认固定主机端口和对端交换机。落位后只在同一交换机、相同模式的完整笼口间排列子口，
+// 让同一根分支线优先服务同柜设备。显式接线表、计算网 Lane 和上联保持原有端口。
+func groupConvergedFanouts(pairs []pair, ds []device, fabrics map[string]*ConfirmedFabric, index *cableIndex, in c.KickoffInteractiveInput) {
+	if len(fabrics) == 0 {
+		return
+	}
+	options := indexOpticalSplitters(index)
+	devices := make(map[string]device, len(ds))
+	for _, d := range ds {
+		devices[d.key] = d
+	}
+	type bucket struct {
+		peer, group, path, service, mode, shell, connector string
+		revision                                           uuid.UUID
+		width                                              int
+	}
+	buckets := map[bucket]map[string][]int{}
+	for i, e := range pairs {
+		host := devices[e.a]
+		if fabrics[e.group] == nil || e.service == "" || host.rack == "" || !isPlannedChannel(e.bp) || e.referenceOnly {
+			continue
+		}
+		for _, option := range options {
+			if !option.matchesEndpoints(e, index, devices, in) {
+				continue
+			}
+			parent, mode := modeParent(e.bp)
+			k := bucket{e.b, host.group, e.ap.TemplatePath, e.service, mode, index.endpointShell(devices[e.b], e.bp), value(e.bp.Connector), host.model.ModelRevisionId, int(int64Number(Ext(option.fiber), "branch_count"))}
+			if buckets[k] == nil {
+				buckets[k] = map[string][]int{}
+			}
+			buckets[k][parent] = append(buckets[k][parent], i)
+			break
+		}
+	}
+	for k, cages := range buckets {
+		var slots []int
+		byRack := map[string][]int{}
+		for _, cage := range slices.Sorted(maps.Keys(cages)) {
+			ids := cages[cage]
+			if len(ids) != value(pairs[ids[0]].bp.BreakoutModes)[0].ChildCount {
+				continue
+			}
+			slices.SortFunc(ids, func(a, b int) int {
+				if naturalPortLess(pairs[a].bp.TemplatePath, pairs[b].bp.TemplatePath) {
+					return -1
+				}
+				if naturalPortLess(pairs[b].bp.TemplatePath, pairs[a].bp.TemplatePath) {
+					return 1
+				}
+				return 0
+			})
+			slots = append(slots, ids...)
+			for _, i := range ids {
+				rack := devices[pairs[i].a].rack
+				byRack[rack] = append(byRack[rack], i)
+			}
+		}
+		var order, tails []int
+		for _, rack := range slices.Sorted(maps.Keys(byRack)) {
+			ids := byRack[rack]
+			n := len(ids) - len(ids)%k.width
+			order = append(order, ids[:n]...)
+			tails = append(tails, ids[n:]...)
+		}
+		order = append(order, tails...)
+		mixed := func(ids []int) int {
+			n := 0
+			for i := 0; i < len(ids); i += k.width {
+				rack := devices[pairs[ids[i]].a].rack
+				if slices.ContainsFunc(ids[i:i+k.width], func(j int) bool { return devices[pairs[j].a].rack != rack }) {
+					n++
+				}
+			}
+			return n
+		}
+		if mixed(order) >= mixed(slots) {
+			continue
+		}
+		ports := make([]cm.CmdbPortTemplate, len(slots))
+		for i, j := range slots {
+			ports[i] = pairs[j].bp
+		}
+		for i, j := range order {
+			pairs[j].bp, pairs[j].pb = ports[i], ports[i].Name
+		}
+	}
 }

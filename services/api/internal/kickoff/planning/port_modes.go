@@ -125,6 +125,25 @@ func modeParent(p cm.CmdbPortTemplate) (string, string) {
 	}
 	return p.Name[:i], decoded
 }
+func confirmedComputePatterns(in c.KickoffInteractiveInput) []string {
+	reqs := networkRequirements(in.SiteConstraints)
+	var selected []string
+	for _, g := range in.DeviceGroups {
+		if g.Quantity <= 0 || !usesGPUFabric(g.AssetType, hostPlanningRole(g)) {
+			continue
+		}
+		r := reqs[networkRequirementKey{value(g.NetworkGroup), "compute"}]
+		pattern := string(value(r.ComputePattern))
+		if r.ConfirmedDesign == nil || r.ConfirmedDesign.ArchitectureId != value(r.ComputeArchitectureId) || !isComputePattern(pattern) {
+			return nil
+		}
+		if !slices.Contains(selected, pattern) {
+			selected = append(selected, pattern)
+		}
+	}
+	return selected
+}
+
 func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal) c.KickoffEngineeringProposal {
 	requested := string(value(in.ComputePattern))
 	oobRequested, storageRequested := skill.RequestedOOB(in), skill.RequestedStorage(in)
@@ -216,6 +235,11 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 				patterns = append(patterns, recommended)
 			}
 		}
+	}
+	// 全部计算组确认后，旧草稿的全局模式和参考目录的首选模式不再追加计算架构。
+	if confirmed := confirmedComputePatterns(in); len(confirmed) > 0 {
+		patterns = slices.DeleteFunc(patterns, isComputePattern)
+		patterns = append(confirmed, patterns...)
 	}
 	p.PatternIds = patterns
 	p = skill.SetProposalPlanes(p, skill.HasManagementSwitch(in.DeviceGroups))

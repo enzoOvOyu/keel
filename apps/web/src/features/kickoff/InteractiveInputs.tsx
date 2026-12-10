@@ -438,12 +438,12 @@ export function PlanningInputs({
       v.room_layouts !== value.room_layouts
     )
       v = syncRoomPowerMembership(v, value);
-    if ((v.device_groups !== value.device_groups || v.material_demands !== value.material_demands ||
+    if ((v.device_groups !== value.device_groups ||
       v.resources !== value.resources || v.room_layouts !== value.room_layouts) &&
       v.site_constraints?.network_requirements?.some(r => !!r.compute_architecture_id)) {
       v = { ...v, site_constraints: { ...v.site_constraints,
         network_requirements: v.site_constraints.network_requirements.map(r => r.compute_architecture_id ? {
-          ...r, compute_architecture_id: undefined, compute_reference: undefined,
+          ...r, compute_architecture_id: undefined, confirmed_design: undefined, compute_reference: undefined,
           compute_pattern: undefined, compute_technology: undefined, access_wiring: undefined,
           access_group_nodes: undefined, compact_reference_su: undefined,
         } : r),
@@ -487,6 +487,7 @@ export function PlanningInputs({
                 ? {
                     port_modes: undefined,
                     storage_bond_ports: undefined,
+                    converged_ports: undefined,
                   }
                 : {}),
             }

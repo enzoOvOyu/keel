@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-10.7"
+const Version = "planning-2026-12-10.8"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -520,6 +520,34 @@ func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineerin
 	demandPairs, _ := networkWithSite(slices.Clone(ds), proposal, in.SiteConstraints, placementRouting{opticalSchedule: &schedule, recordSwitchPlane: func(key string, plane computePlaneMask) {
 		draftPlanes[key] = plane
 	}})
+	// 已确认的编号平面绕过旧双平面配线器，直接从其端接读取交换机归属。
+	reqs := networkRequirements(in.SiteConstraints)
+	switchIDs := map[string]bool{}
+	for _, d := range ds {
+		if d.kind == "switch" {
+			switchIDs[d.key] = true
+		}
+	}
+	for _, link := range schedule.links {
+		if link.plane != "compute" || !value(reqs[networkRequirementKey{link.group, "compute"}].IndependentFailureDomains) {
+			continue
+		}
+		n, err := strconv.Atoi(link.planningPlane)
+		if err != nil || n < 1 || n > 8 {
+			continue
+		}
+		for _, key := range []string{link.a, link.b} {
+			if switchIDs[key] {
+				draftPlanes[key] |= 1 << (n - 1)
+			}
+		}
+	}
+	// 单台多平面机箱不能靠移动机柜消除共享故障点，留给最终的独立性核算。
+	for key, mask := range draftPlanes {
+		if mask.multiple() {
+			delete(draftPlanes, key)
+		}
+	}
 	cableIndex := makeCableIndex(cables, kinds)
 	rs, rackIssues := makeRacks(in, models, policy)
 	issues := append(baseIssues, rackIssues...)
@@ -544,12 +572,22 @@ func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineerin
 		clear(reservations)
 		pairs, networkIssues, spineRequired = networkWithSiteReservations(ds, proposal, variant.SiteConstraints, reservations, routing)
 	}
+	groupConvergedFanouts(pairs, ds, fabrics, cableIndex, variant)
 	out.SpineRequired[engineeringSolutionKey] = spineRequired
 	issues = append(issues, networkIssues...)
 	var opticalIssues []c.KickoffPlanningIssue
 	variant, ds, opticalIssues = planB300OpticalRoutes(variant, ds, rs, pairs, models, cableIndex, policy)
 	issues = append(issues, opticalIssues...)
-	issues = append(issues, computeRequirementIssues(variant, ds, pairs, proposal.PatternIds)...)
+	numberedPlanes := map[string]int{}
+	for group, sizing := range reference {
+		numberedPlanes[group] = sizing.Planes
+	}
+	for _, plans := range nodePlans {
+		for group, sizing := range plans {
+			numberedPlanes[group] = sizing.Planes
+		}
+	}
+	issues = append(issues, computeRequirementIssues(variant, ds, pairs, proposal.PatternIds, numberedPlanes)...)
 	issues = append(issues, densityRequirementIssues(in, ds)...)
 	issues = append(issues, siteFacilityIssues(in, ds)...)
 	assignments := computeUnitAssignments(ds, proposal, variant.SiteConstraints)
@@ -801,7 +839,7 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 }
 
 func (r *rack) conflictsWithSwitchPlane(d device) bool {
-	return d.switchPlane != 0 && r.computeSwitchPlanes|d.switchPlane == sharedComputePlanes
+	return d.switchPlane != 0 && (r.computeSwitchPlanes | d.switchPlane).multiple()
 }
 
 func occupy(r *rack, d device) {
@@ -970,7 +1008,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 			if plane := switchPlanes[d.key]; plane != 0 {
 				domain := rackFailureDomain(r.input)
 				conflict := float32(0)
-				if domain == "" || domainPlanes[domain]|plane == sharedComputePlanes {
+				if domain == "" || (domainPlanes[domain] | plane).multiple() {
 					conflict = 1
 				}
 				candidate = append([]float32{conflict}, candidate...)
@@ -1861,7 +1899,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			}
 		}
 		for _, planes := range domainPlanes {
-			if planes == sharedComputePlanes {
+			if planes.multiple() {
 				domainGaps++
 			}
 		}

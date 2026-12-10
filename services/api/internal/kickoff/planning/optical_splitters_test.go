@@ -42,6 +42,22 @@ func TestOpticalSplitterKeepsOneOpticAndOneCablePerMPOExit(t *testing.T) {
 		}
 		pairs = append(pairs, row)
 	}
+	// 在同一个已确认对端交换机上，两根分支线可按机柜重排；主机口和预算不能改变。
+	converged := append([]pair(nil), pairs...)
+	hosts := []device{{key: "leaf"}}
+	for i := range converged {
+		e := &converged[i]
+		leaf, host, leafPort, hostPort := splitterPorts(*e)
+		e.a, e.b, e.ap, e.bp, e.pa, e.pb = host, leaf, hostPort, leafPort, hostPort.Name, leafPort.Name
+		e.service = "compute_inband"
+		hosts = append(hosts, device{key: host, rack: []string{"R1", "R2"}[i%2]})
+	}
+	groupConvergedFanouts(converged, hosts, map[string]*ConfirmedFabric{"": {}}, index, c.KickoffInteractiveInput{})
+	for i, want := range []string{"1", "3", "2", "4"} {
+		if converged[i].bp.TemplatePath != "osfp"+planningModePath+"4x200/"+want || converged[i].b != "leaf" || converged[i].pa != "data" {
+			t.Fatalf("unexpected rack-aware assignment: %+v", converged[i])
+		}
+	}
 	var records []c.KickoffPlanningRecord
 	for _, e := range pairs {
 		records = append(records, c.KickoffPlanningRecord{RecordKey: "40-" + plannedConnectionKey(e), Kind: "connection", Status: "assembly_required", Item: connectionItem(plannedConnectionKey(e), e, map[string]string{})})
@@ -71,9 +87,9 @@ func TestOpticalSplitterKeepsOneOpticAndOneCablePerMPOExit(t *testing.T) {
 	for i := range records {
 		records[i].Status = "assembly_required"
 	}
-	racks := map[string]device{"peer-1": {rack: "R1"}, "peer-2": {rack: "R2"}}
-	if _, n, _, _ := selectOpticalSplitters(pairs, records, index, c.KickoffInteractiveInput{}, racks, rows, seen, catalog, route); n != 0 {
-		t.Fatal("a single fanout cannot terminate in two different racks without a documented patch path")
+	racks := map[string]device{"peer-1": {rack: "R1"}, "peer-2": {rack: "R2"}, "peer-3": {rack: "R3"}, "peer-4": {rack: "R3"}}
+	if _, n, _, _ := selectOpticalSplitters(pairs, records, index, c.KickoffInteractiveInput{}, racks, rows, seen, catalog, route); n != 2 || records[0].Status != "assembly_required" || records[1].Status != "assembly_required" {
+		t.Fatal("only the cross-rack exit should remain unresolved")
 	}
 	records[0].Status = "catalog_sku"
 	for i := 1; i < len(records); i++ {

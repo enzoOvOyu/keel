@@ -164,7 +164,7 @@ func networkLinkPreview(in c.KickoffInteractiveInput, group string, models map[u
 			case OOBUplinkRole:
 				oobCore.add(oobUplinkSlots(model, false))
 			}
-			if role != "oob_switch" && role != OOBUplinkRole {
+			if oobEndpoint(g.AssetType, role) {
 				bmc.add(endpointSlots(model, "oob", true))
 			}
 			continue

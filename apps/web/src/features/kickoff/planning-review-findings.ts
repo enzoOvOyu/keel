@@ -162,6 +162,7 @@ const rules: Record<string, Rule> = {
   },
   PLACEMENT_UNAVAILABLE: room,
   PLACEMENT_U_CAPACITY_GAP: placement,
+  PLACEMENT_GROUP_DENSITY_LIMIT: placement,
   PLACEMENT_COMPUTE_PLANE_RACK_CONFLICT: placement,
   PLACEMENT_SUPPLY_LIMIT: rack,
   RACK_EXPANSION_RECOMMENDED: {
@@ -508,9 +509,9 @@ function isEngineeringRequirement(issue: Issue) {
   );
 }
 
-function issueReason(message: string): Copy {
-  const separator = message.indexOf(" / ");
-  return separator < 0
+export function issueReason(message: string): Copy {
+  const separator = message.search(/ \/ (?=[A-Za-z])(?=[^\u3400-\u9fff]*$)/);
+  return separator < 0 || !/[\u3400-\u9fff]/.test(message.slice(0, separator))
     ? [message, message]
     : [message.slice(0, separator), message.slice(separator + 3)];
 }
@@ -622,7 +623,6 @@ export function reviewFindings(
         ![
           "POWER_REFERENCE_ESTIMATE",
           "PLACEMENT_TEXT_APPLIED",
-          "PLACEMENT_GROUP_DENSITY_LIMIT",
         ].includes(issue.code),
     )
     .map((issue) => {

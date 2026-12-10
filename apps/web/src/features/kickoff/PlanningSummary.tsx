@@ -1,3 +1,4 @@
+import { issueReason } from "./planning-review-findings";
 import { computeReferenceName } from "./compute-reference";
 import type { ReactNode } from "react";
 import type { components } from "@keel/api-client/schema";
@@ -129,7 +130,7 @@ function FabricSummary({
       )}
       {wiring && <ComputeAccessComparison review={wiring} w={w} />}
       {match("BASEPOD_WIRING_CAPACITY").map(issue => {
-        const [zh, en] = issue.message.split(" / ");
+        const [zh, en] = issueReason(issue.message);
         return <p key={issue.code} className="text-sm text-muted-foreground">{w(zh, en || zh)}</p>;
       })}
     </div>

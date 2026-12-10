@@ -1,4 +1,4 @@
-import { computeReferences, networkDemand } from "./network-demand";
+import { networkDemand } from "./network-demand";
 import {
   computeSummary,
 } from "./compute-platform";
@@ -18,14 +18,12 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   ArrowRight,
   Check,
   ChevronRight,
   Loader2,
   Sparkles,
-  SlidersHorizontal,
   Layers3,
 } from "lucide-react";
 import { KickoffLayout } from "./Layout";
@@ -48,7 +46,6 @@ import {
   PlanningInputs,
   initialPlanningInput,
   Choice,
-  Field,
   type PlanningInput,
 } from "./InteractiveInputs";
 type S = components["schemas"];
@@ -77,9 +74,6 @@ function InteractiveProject() {
   const [draft, setDraft] = useState<PlanningInput | null>(null);
   const [roomLayoutPending, setRoomLayoutPending] = useState(false);
   const [fresh, setFresh] = useState(false);
-  const [manual, setManual] = useState(false);
-  const [reference, setReference] = useState("");
-  const [patterns, setPatterns] = useState<string[]>([]);
   const rootKey = [
     "interactive",
     scope.data?.project_id,
@@ -258,61 +252,6 @@ function InteractiveProject() {
     plan.isPending,
     focusVisit,
   ]);
-  const exactReferences = computeReferences(
-    input.device_groups,
-    catalog.data?.references ?? [],
-    catalog.data?.model_capabilities ?? [],
-    input.compute_pattern,
-  );
-  const currentReference =
-    reference ||
-    (exactReferences.length === 1
-      ? exactReferences[0].reference.reference_id
-      : "") ||
-    catalog.data?.references.find(
-      (r) =>
-        input.equipment_profiles.some((p) => r.platforms.includes(p)) &&
-        (!input.compute_pattern ||
-          r.pattern_ids.includes(input.compute_pattern)) &&
-        (input.network_technology !== "infiniband" ||
-          r.pattern_ids.includes("ib-rail-leaf-spine")),
-    )?.reference_id ||
-    "";
-  const ref = catalog.data?.references.find(
-    (r) => r.reference_id === currentReference,
-  );
-  const availablePatterns = (ref?.pattern_ids || []).filter(
-    (key) =>
-      !input.compute_pattern ||
-      key === input.compute_pattern ||
-      catalog.data?.patterns.some(
-        (pattern) =>
-          pattern.pattern_id === key && pattern.network_plane !== "compute",
-      ),
-  );
-  const dedicatedStorage =
-    input.site_constraints?.storage_groups?.some(
-      (group) => group.mode === "dedicated",
-    ) ||
-    (input.include_storage &&
-      input.device_groups.some(
-        (device) =>
-          !input.site_constraints?.storage_groups?.some(
-            (group) => group.network_group === (device.network_group ?? ""),
-          ),
-      ));
-  const currentPatterns = patterns.length
-    ? patterns
-    : availablePatterns.filter(
-        (p) =>
-          (input.compute_pattern
-            ? p === input.compute_pattern
-            : p.startsWith(
-                input.network_technology === "infiniband" ? "ib-" : "roce-",
-              )) ||
-          (input.include_oob && p === "oob-fanout") ||
-          (dedicatedStorage && p === "storage-fanout"),
-      );
   const demandCheck = useMutation({
     mutationFn: async (submittedInput: PlanningInput) =>
       unwrap(
@@ -334,7 +273,6 @@ function InteractiveProject() {
       });
     },
   });
-  const reviewedInput = useRef<{ plan: string; version: number } | null>(null);
   const demandChecked =
     demandCheck.isSuccess && demandCheck.variables === input;
   const canWrite = !!scope.data?.permissions.includes("kickoff.import.create");
@@ -356,7 +294,6 @@ function InteractiveProject() {
           new Set(g.fixed_u_positions).size === g.quantity),
     );
   const openGeneration = (planId: string, version: number, proposalRevision: number, hasProposal: boolean) => {
-    reviewedInput.current = { plan: planId, version };
     action({
       plan: planId,
       generation: undefined,
@@ -397,8 +334,6 @@ function InteractiveProject() {
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
-      setReference("");
-      setPatterns([]);
       void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
@@ -437,9 +372,6 @@ function InteractiveProject() {
     }
     save.mutate();
   };
-  const savedInputReviewed =
-    reviewedInput.current?.plan === id &&
-    reviewedInput.current?.version === selected?.input_version;
   const generate = useMutation({
     mutationFn: async (run?: { planId: string; version: number; proposalRevision: number; mode: "ai" | "existing" }) =>
       unwrap(
@@ -449,20 +381,7 @@ function InteractiveProject() {
           body: {
             expected_input_version: run?.version ?? selected?.input_version ?? 1,
             expected_proposal_revision: run?.proposalRevision ?? selected?.proposal_revision ?? 0,
-            mode: run?.mode ?? (manual ? "manual" : selected?.proposal ? "existing" : "ai"),
-            ...(!run && manual
-              ? {
-                  reference_id: currentReference,
-                  reference_ids: [
-                    ...new Set(
-                      exactReferences.map(
-                        ({ reference }) => reference.reference_id,
-                      ),
-                    ),
-                  ].filter((id) => id !== currentReference),
-                  pattern_ids: currentPatterns,
-                }
-              : {}),
+            mode: run?.mode ?? (selected?.proposal ? "existing" : "ai"),
           },
         }),
       ),
@@ -836,7 +755,6 @@ function InteractiveProject() {
         </>
       ) : step === "generate" ? (
         <section className="rounded-xl border bg-card p-6">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr]">
             <div>
               <div className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Sparkles className="size-5" />
@@ -844,7 +762,8 @@ function InteractiveProject() {
               <h2 className="text-lg font-semibold">
                 {busy(run.data)
                   ? tr("running")
-                  : run.data?.state === "failed"
+                  : run.data?.state === "succeeded" ? tr("generated")
+                  : run.data?.state === "failed" && run.data.input_version === selected?.input_version
                     ? tr("failed")
                     : tr("ready")}
               </h2>
@@ -854,9 +773,14 @@ function InteractiveProject() {
                 {input.device_groups.reduce((a, g) => a + g.quantity, 0)}{" "}
                 {tr("devices")}
               </p>
-              {run.data?.error && (
+              {run.data?.error && run.data.input_version === selected?.input_version && (
                 <p className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
-                  {run.data.error}
+                  {run.data.error.replace(/^COMPUTE_ARCHITECTURE_CHANGED:\s*：?/, "")}
+                  {run.data.error.startsWith("COMPUTE_ARCHITECTURE_CHANGED") && (
+                    <Button className="ml-2" size="sm" variant="outline" onClick={() =>
+                      action({ step: "input", input_focus: "site", input_subject: "network_requirements:compute:" })
+                    }>{i18n.language.startsWith("zh") ? "核对网络方案" : "Review network design"}</Button>
+                  )}
                 </p>
               )}
               <div className="mt-6 space-y-4">
@@ -882,9 +806,9 @@ function InteractiveProject() {
                       className={`flex items-center gap-3 text-sm ${n > index ? "text-muted-foreground" : ""}`}
                     >
                       <span
-                        className={`flex size-7 items-center justify-center rounded-full border ${n < index ? "border-primary/20 bg-primary/10 text-primary" : ""}`}
+                        className={`flex size-7 items-center justify-center rounded-full border ${(n < index || run.data?.state === "succeeded") ? "border-primary/20 bg-primary/10 text-primary" : ""}`}
                       >
-                        {n < index ? (
+                        {(n < index || run.data?.state === "succeeded") ? (
                           <Check className="size-3.5" />
                         ) : n === index && busy(run.data) ? (
                           <Loader2 className="size-3.5 animate-spin" />
@@ -912,95 +836,17 @@ function InteractiveProject() {
                 </Button>
               )}
             </div>
-            <div className="space-y-5 rounded-lg border bg-muted/15 p-5">
-              <div className="flex gap-2">
-                <Button
-                  variant={!manual ? "secondary" : "ghost"}
-                  onClick={() => setManual(false)}
-                  disabled={busy(run.data)}
-                >
-                  <Sparkles className="size-4" />
-                  {tr(selected?.proposal ? "reuseProposal" : "ai")}
-                </Button>
-                <Button
-                  variant={manual ? "secondary" : "ghost"}
-                  onClick={() => setManual(true)}
-                  disabled={busy(run.data)}
-                >
-                  <SlidersHorizontal className="size-4" />
-                  {tr("manual")}
-                </Button>
-              </div>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {tr(
-                  selected?.proposal ? "reuseProposalHelp" : "manualFallback",
-                )}
-              </p>
-              {manual && (
-                <>
-                  <Field label={tr("reference")}>
-                    <Choice
-                      value={currentReference}
-                      onChange={(v) => {
-                        setReference(v);
-                        setPatterns([]);
-                      }}
-                      label={tr("reference")}
-                      options={(catalog.data?.references || [])
-                        .filter((r) =>
-                          r.platforms.some((p) =>
-                            input.equipment_profiles.includes(p as never),
-                          ),
-                        )
-                        .map((r) => [r.reference_id, r.reference_id])}
-                    />
-                  </Field>
-                  <Field label={tr("patterns")}>
-                    <div className="space-y-3">
-                      {availablePatterns.map((id) => (
-                        <label
-                          key={id}
-                          className="flex items-center gap-2 text-sm"
-                        >
-                          <Checkbox
-                            checked={currentPatterns.includes(id)}
-                            onCheckedChange={(v) =>
-                              setPatterns(
-                                v === true
-                                  ? [...currentPatterns, id]
-                                  : currentPatterns.filter((p) => p !== id),
-                              )
-                            }
-                          />
-                          {id}
-                        </label>
-                      ))}
-                    </div>
-                  </Field>
-                </>
-              )}
+            <div className="mt-6 flex items-center gap-3 border-t pt-4">
               <Button
-                className="w-full"
                 disabled={
                   !canWrite ||
                   busy(run.data) ||
                   generate.isPending ||
                   demandCheck.isPending ||
                   !!draft ||
-                  (manual &&
-                    input.equipment_profiles.length > 0 &&
-                    (!currentReference || !currentPatterns.length))
+                  !selected
                 }
                 onClick={() => {
-                  if (!savedInputReviewed) {
-                    action({
-                      step: "input",
-                      input_focus: undefined,
-                      input_subject: undefined,
-                    });
-                    demandCheck.mutate(input);
-                    return;
-                  }
                   generate.mutate(undefined);
                 }}
               >
@@ -1009,10 +855,9 @@ function InteractiveProject() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                {tr(!manual && selected?.proposal ? "rerun" : "run")}
+                {tr(selected?.proposal ? "rerun" : "run")}
               </Button>
             </div>
-          </div>
         </section>
       ) : step === "scenarios" ? (
         <InteractiveScenarioWorkspace

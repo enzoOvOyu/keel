@@ -1,3 +1,4 @@
+import { issueReason } from "./planning-review-findings";
 import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -466,7 +467,7 @@ export function NetworkPlanningInputs({
           )}
         {activeChoice?.hgx_ncp_sizing && activeChoice.findings?.map(finding =>
           <p key={finding.subject} className="text-sm text-warning">
-            {w(finding.message.split(" / ")[0], finding.message.split(" / ").at(-1) ?? finding.message)}
+            {w(...issueReason(finding.message))}
           </p>
         )}
         {activeChoice?.hgx_ncp_sizing && activeChoice.feasible && !activeChoice.confirmation && (

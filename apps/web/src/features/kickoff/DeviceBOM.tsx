@@ -481,7 +481,7 @@ function BOMResult({
       return false;
     change({
       ...value,
-      device_groups: [...groups.values()],
+      device_groups: rows.some(row => row.device?.model_revision_id && row.device.purpose) ? [...groups.values()] : value.device_groups,
       material_demands: [...demands.values()],
       resource_source_ids: [
         ...new Set([
