@@ -186,6 +186,12 @@ func TestImportDomainTransaction(t *testing.T) {
 		}
 		otherAsset := create("server-b", "server", nil)
 		// Controlled test catalog fixture; no claim of a real manufacturer specification.
+		t.Cleanup(func() {
+			if _, err := pool.Exec(ctx, `UPDATE cmdb.model_revision SET state='deprecated'
+				WHERE model_id=$1 AND state='published'`, model); err != nil {
+				t.Errorf("retire rack test revisions: %v", err)
+			}
+		})
 		exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'Lab 52U fixture','global','rack')`, model, manufacturer)
 		exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'Lab','rack','global')`, variant, model)
 		exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'fixture-v1','global',$4)`, modelRevision, model, variant, user)
