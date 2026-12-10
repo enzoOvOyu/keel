@@ -772,6 +772,7 @@ export function NetworkPlanningInputs({
     pod: req("compute").compute_pod,
     sizing: activeChoice?.reference_sizing,
     hgxSizing: activeChoice?.hgx_ncp_sizing,
+    hgxPlatform: activeChoice?.reference.platforms[0],
     referenceLayout: activeChoice?.reference_layout ?? previewCompute?.documented_layout,
     projectFabric: previewCompute?.project_fabric,
     computeUnavailable: !!previewCompute?.architecture_missing && !activeChoice && !previewCompute.documented_layout,
@@ -1404,7 +1405,7 @@ export function NetworkPlanningInputs({
 
               {previewCompute?.project_fabric && <ConvergedPortBudget fabric={previewCompute.project_fabric} groups={value.device_groups} w={w} />}
               <AssemblyWiringTable rows={oobPreview?.assembly_wiring} w={w} />
-              {activeChoice?.hgx_ncp_sizing && <HgxNetworkParameters key={activeChoice.architecture_id} sizing={activeChoice.hgx_ncp_sizing} w={w} />}
+              {activeChoice?.hgx_ncp_sizing && <HgxNetworkParameters key={activeChoice.architecture_id} platforms={activeChoice.reference.platforms} sizing={activeChoice.hgx_ncp_sizing} w={w} />}
               {activeChoice?.reference_sizing && (
                 <RubinReferenceParameters key={activeChoice.architecture_id} sizing={activeChoice.reference_sizing} w={w} />
               )}

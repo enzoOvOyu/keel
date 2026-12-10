@@ -663,7 +663,7 @@ export function PlanningReview({
             requirement => requirement.plane === "compute" && requirement.network_group === network_group,
           )?.compute_architecture_id;
           const choice = referenceOptions.find(item => item.architecture_id === applied);
-          if (choice?.hgx_ncp_sizing) return <HgxNetworkParameters key={network_group} sizing={choice.hgx_ncp_sizing} w={w} inspect={(plane, rail) => {
+          if (choice?.hgx_ncp_sizing) return <HgxNetworkParameters key={network_group} platforms={choice.reference.platforms} sizing={choice.hgx_ncp_sizing} w={w} inspect={(plane, rail) => {
             url({review_tab:"connections",review_group:"all",review_plane:"compute",review_q:"",review_arch:applied ?? "",review_logical_plane:plane,review_rail:rail});
             document.getElementById("planning-review-results")?.scrollIntoView({block:"start"});
           }} />;

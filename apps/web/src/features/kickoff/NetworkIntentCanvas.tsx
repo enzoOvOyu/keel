@@ -159,6 +159,7 @@ export function NetworkIntentCanvas({
   sizing,
   referenceLayout,
   hgxSizing,
+  hgxPlatform,
   projectFabric,
   computeUnavailable,
 }: {
@@ -175,6 +176,7 @@ export function NetworkIntentCanvas({
   linkRates?: LinkPreview[];
   w: NetworkWords;
   sizing?: components["schemas"]["KickoffComputeReferenceSizing"];
+  hgxPlatform?: string;
   hgxSizing?: components["schemas"]["KickoffHgxNcpSizing"];
   referenceLayout?: components["schemas"]["KickoffComputeReferenceLayout"];
 }) {
@@ -317,7 +319,7 @@ export function NetworkIntentCanvas({
       if (hgxSizing) {
         const s = hgxSizing;
         const middle = 34 + (s.planes-1)*38;
-        target("hgx", "compute", 0, middle, "HGX B300 NVL8", w(`${s.nodes} 台 · 8 Rail/台`, `${s.nodes} nodes · 8 rails/node`));
+        target("hgx", "compute", 0, middle, `HGX ${hgxPlatform?.toUpperCase() ?? ""} NVL8`, w(`${s.nodes} 台 · 8 Rail/台`, `${s.nodes} nodes · 8 rails/node`));
         let column = 1;
         if (s.access_shuffle) {
           target("access-shuffle","compute",column++ * columnPitch,middle,"Shuffle",w("接入分纤","Access fiber shuffle"));
@@ -709,6 +711,7 @@ export function NetworkIntentCanvas({
     sizing,
     referenceLayout,
   hgxSizing,
+  hgxPlatform,
     projectFabric,
     computeUnavailable,
     w,

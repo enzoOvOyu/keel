@@ -30,6 +30,9 @@ func hgxInventory(in c.KickoffInteractiveInput, group string, s c.KickoffHgxNcpS
 			}
 			continue
 		}
+		if s.DocumentId == node400Document && m.ModelId.String() != "a0763012-020e-4787-b5e4-9807868f30f2" {
+			continue
+		}
 		if !slices.Contains([]string{"539c94cc-356b-5a09-958c-0b7ad1ca719f", "a0763012-020e-4787-b5e4-9807868f30f2"}, m.ModelId.String()) && str(Ext(m), "manufacturer_part_number") != "920-9N42F-00RI-7C0" {
 			continue
 		}
@@ -70,6 +73,14 @@ func hgxInventory(in c.KickoffInteractiveInput, group string, s c.KickoffHgxNcpS
 func nodeRailCages(m cm.CmdbModelRevision, s c.KickoffHgxNcpSizing) ([8]cm.CmdbPortTemplate, error) {
 	var out [8]cm.CmdbPortTemplate
 	for _, p := range value(m.PortTemplates) {
+		if s.DocumentId == node400Document {
+			for i := range out {
+				if p.TemplatePath == fmt.Sprintf("cluster/QSFP112-%d", i+1) && strings.EqualFold(value(p.Connector), "QSFP112") && slices.Contains(p.SupportedSpeedBps, 400*bitsPerGb) {
+					out[i] = p
+				}
+			}
+			continue
+		}
 		for i := range out {
 			if p.TemplatePath == fmt.Sprintf("cluster/OSFP%d", i+1) && strings.EqualFold(value(p.Connector), "OSFP") && slices.Contains(p.SupportedSpeedBps, 800*bitsPerGb) {
 				out[i] = p
@@ -77,6 +88,12 @@ func nodeRailCages(m cm.CmdbModelRevision, s c.KickoffHgxNcpSizing) ([8]cm.CmdbP
 		}
 	}
 	for i, p := range out {
+		if s.DocumentId == node400Document {
+			if p.TemplatePath == "" {
+				return out, fmt.Errorf("Rail %d 缺少已发布的 400G QSFP112 端口", i+1)
+			}
+			continue
+		}
 		if p.TemplatePath == "" || !slices.ContainsFunc(value(p.BreakoutModes), func(m cm.CmdbBreakoutMode) bool {
 			return m.ChildCount == s.Planes && m.ChildSpeedBps == s.LaneGbps*bitsPerGb && m.ModeName == fmt.Sprintf("%dx%dG", s.Planes, s.LaneGbps)
 		}) {
@@ -166,15 +183,22 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 	for _, tier := range [][]device{hosts, leaves, spines, cores} {
 		slices.SortFunc(tier, func(a, b device) int { return strings.Compare(a.key, b.key) })
 	}
+	single := s.DocumentId == node400Document
 	var links []pair
 	add := func(a, b device, pa, pb cm.CmdbPortTemplate, plane, rail, su int, shuffled bool) {
 		socket := func(p cm.CmdbPortTemplate) string {
-			parent, child, _ := strings.Cut(p.TemplatePath, planningModePath)
+			parent, child, split := strings.Cut(p.TemplatePath, planningModePath)
+			if !split {
+				return parent + "/MPO-1"
+			}
 			_, n, _ := strings.Cut(child, "/")
 			lane, _ := strconv.Atoi(n)
 			return fmt.Sprintf("%s/MPO-%d", parent, 1+(lane-1)/(400/s.LaneGbps))
 		}
 		l := pair{nodeFabric: true, shuffle: shuffled, a: a.key, b: b.key, pa: pa.Name, pb: pb.Name, ap: pa, bp: pb, plane: "compute", technology: "ethernet", purpose: "roce", group: group, planningPlane: strconv.Itoa(plane + 1), linkRateBPS: rate, referenceOnly: true, refDirectSpan: !shuffled, refSocketA: socket(pa), refSocketB: socket(pb)}
+		if single {
+			l.referenceOnly = false
+		}
 		if rail >= 0 {
 			l.rail = strconv.Itoa(rail + 1)
 		}
@@ -182,7 +206,15 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 			if s.Tiers == 3 {
 				l.railGroup = su*s.NodesPerSu/512 + 1
 			}
-			l.planningUnit = computeUnitKey(hgxNcpReference, su+1)
+			reference := hgxNcpReference
+			if single {
+				l.railGroup = su/4 + 1
+				reference = "hgx-" + string(value(hosts[0].groupInput.Platform)) + "-ra11859"
+				if hosts[0].model.Specification.Infrastructure != nil {
+					reference = "hgx-" + string(value(hosts[0].model.Specification.Infrastructure.ComputePlatform)) + "-ra11859"
+				}
+			}
+			l.planningUnit = computeUnitKey(reference, su+1)
 		}
 		links = append(links, l)
 	}
@@ -199,7 +231,11 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 		for rail, cage := range cages {
 			for plane := 0; plane < s.Planes; plane++ {
 				i := (su*(8/s.RailsPerLeaf)+rail/s.RailsPerLeaf)*s.Planes + plane
-				add(host, leaves[i], breakoutChild(cage, mode, plane+1), sw(leaves[i], leafLoad[i]), plane, rail, su, s.AccessShuffle)
+				port := cage
+				if !single {
+					port = breakoutChild(cage, mode, plane+1)
+				}
+				add(host, leaves[i], port, sw(leaves[i], leafLoad[i]), plane, rail, su, s.AccessShuffle)
 				leafLoad[i]++
 			}
 		}
@@ -214,8 +250,15 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 		peers, base := len(spines)/s.Planes, 0
 		if s.Tiers == 3 {
 			rails := 8 / s.RailsPerLeaf
-			peers = 32 / rails
-			base = (su*s.NodesPerSu/512)*32 + (ordinal%rails)*peers
+			if single {
+				// One spine for this rail pair in each populated SU of this pod.
+				pod := su / 4
+				peers = min(4, s.SuCount-pod*4)
+				base = pod*16 + (ordinal%rails)*peers
+			} else {
+				peers = 32 / rails
+				base = (su*s.NodesPerSu/512)*32 + (ordinal%rails)*peers
+			}
 		}
 		key := [2]int{base, plane}
 		// Keep the two 200G lanes of a direct MPO together. Rotate the
@@ -237,17 +280,29 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 	if s.Tiers == 3 {
 		coreLoad := make([]int, len(cores))
 		columns := 32 / (8 / s.RailsPerLeaf)
+		if single {
+			columns = 4
+		}
 		width := len(cores) / s.Planes / columns
 		for i, spine := range spines {
 			plane := i % s.Planes
 			col := i / s.Planes % columns
+			if single {
+				col = (i % 16) / min(4, s.SuCount-(i/16)*4)
+			}
 			for j := 0; j < spineLoad[i]; j++ {
 				n := (col*width+j*width/spineLoad[i])*s.Planes + plane
+				if single {
+					n = col*width + (offsets[[2]int{-1, col}]+j)%width
+				}
 				if coreLoad[n] >= radix {
 					return nil, fmt.Errorf("%s：SuperSpine 下联超出端口预算", cores[n].key)
 				}
 				add(spine, cores[n], sw(spine, radix/2+j), sw(cores[n], coreLoad[n]), plane, -1, -1, false)
 				coreLoad[n]++
+			}
+			if single {
+				offsets[[2]int{-1, col}] += spineLoad[i]
 			}
 		}
 	}

@@ -46,13 +46,16 @@ func (t *fabricTree) build(b skill.ConvergedBand, parts []string, needs []fabric
 		if part == "hps" {
 			owner = "storage"
 		}
-		var req []fabricRequest
+		var sides [2][]fabricRequest
 		for _, n := range needs {
 			if n.row.Partition == part {
-				req = append(req, fabricRequest{uplinkPort{int(n.row.SpeedBps), n.copper}, n.floor, n.row.Count, n.row.GroupKey + "/" + n.row.PortPath})
+				sides[n.accessSide] = append(sides[n.accessSide], fabricRequest{uplinkPort{int(n.row.SpeedBps), n.copper}, n.floor, n.row.Count, n.row.GroupKey + "/" + n.row.PortPath})
 			}
 		}
-		t.placeTier(fabricBranch{part, "leaf", owner, 0}, b, req, pending)
+		// Separate chassis pools for the two documented host attachments.
+		for _, req := range sides {
+			t.placeTier(fabricBranch{part, "leaf", owner, 0}, b, req, pending)
+		}
 	}
 	if b.Tiers == 3 {
 		next := map[fabricCircuit]int{}

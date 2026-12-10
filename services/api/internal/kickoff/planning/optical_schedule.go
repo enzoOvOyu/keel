@@ -3,6 +3,7 @@ package planning
 import (
 	"fmt"
 	"github.com/google/uuid"
+	"keel/services/api/internal/kickoff/skill"
 	"maps"
 	"slices"
 	"strconv"
@@ -45,7 +46,7 @@ func (p *scheduledPlane) connected() bool {
 func scheduledComputeGroups(in c.KickoffInteractiveInput) map[string]bool {
 	groups := map[string]bool{}
 	for _, r := range value(value(in.SiteConstraints).NetworkRequirements) {
-		if r.ConfirmedDesign != nil && value(r.ComputeReference) == hgxNcpReference {
+		if r.ConfirmedDesign != nil && skill.IsNodeFabricReference(value(r.ComputeReference)) {
 			groups[r.NetworkGroup] = true
 		}
 	}

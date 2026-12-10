@@ -91,6 +91,7 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 }
 
 type fabricPortNeed struct {
+	accessSide        int
 	row               c.KickoffFabricPortDemand
 	copper, appliance bool
 	floor             int64
@@ -192,7 +193,21 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 					}
 				}
 			}
+			dual := rule.DualHomedNodeGbps > 0 && purpose == "management" && (part == "compute_inband" || part == "control")
 			spec := attachments[service]
+			if dual {
+				spec.LinkGbps, spec.LinksPerChassis, spec.Page = rule.DualHomedNodeGbps, 2, rule.Page
+				// A management node may have separate LOM ports alongside its high-speed DPU.
+				if !usesGPUFabric(dev.kind, dev.role) && selectedPaths == nil {
+					slots = append(slices.Clone(slots), Slots(dev.model, "storage_inband_capable")...)
+					seen := map[string]bool{}
+					slots = slices.DeleteFunc(slots, func(p cm.CmdbPortTemplate) bool {
+						duplicate := seen[p.TemplatePath]
+						seen[p.TemplatePath] = true
+						return duplicate
+					})
+				}
+			}
 			if service == "cmx" && spec.GPUPerRack > 0 {
 				cmxCount += count
 			}
@@ -247,7 +262,11 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 				if bound, ok := accepted[fabricDemandKey{g.GroupKey, row.PortPath, rev}]; ok && (!serviceBound || bound.Service == row.Service && bound.Partition == row.Partition) {
 					row.Partition, row.Service, row.EvidenceId = bound.Partition, bound.Service, bound.EvidenceId
 				}
-				needs = append(needs, fabricPortNeed{row: row, copper: isCopperAccess(p), appliance: appliance, floor: int64(r)})
+				side := 0
+				if dual {
+					side = added
+				}
+				needs = append(needs, fabricPortNeed{accessSide: side, row: row, copper: isCopperAccess(p), appliance: appliance, floor: int64(r)})
 				added++
 			}
 			if required && added == 0 {

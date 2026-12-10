@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -132,6 +133,16 @@ var hardwareReferences = func() []hardwareReference {
 }()
 
 // Matrix-bound products retain their identity on revisions published before the CMDB platform field.
+func IsNodeFabricReference(id string) bool {
+	return slices.ContainsFunc(hardwareReferences, func(r hardwareReference) bool { return r.ID == id && r.NodeFabric != nil })
+}
+
+func RequiresNodeProgram(model cm.CmdbModelRevision) bool {
+	return slices.ContainsFunc(hardwareReferences, func(r hardwareReference) bool {
+		return r.NodeFabric != nil && slices.Contains(r.ModelIDs, model.ModelId) && slices.Contains(r.VariantIDs, model.VariantId)
+	})
+}
+
 func MatrixPlatform(model uuid.UUID) string {
 	for _, row := range hardwareReferences {
 		if row.Platform != "" && slices.Contains(row.ModelIDs, model) {

@@ -7,14 +7,19 @@ type Sizing = components["schemas"]["KickoffHgxNcpSizing"];
 
 export function HgxNetworkParameters({
   sizing: s,
+  platforms,
   w,
   inspect,
 }: {
   sizing: Sizing;
+  platforms: string[];
   w: NetworkWords;
   inspect?: (plane: string, rail: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const native400 = s.document_id === "RA-11859-001";
+  const nic = native400 ? "B3140H" : "CX-8";
+  const platform = platforms[0]?.toUpperCase() ?? "";
   const planes = Array.from({ length: s.planes }, (_, i) => i + 1);
   // The HGX NVL8 document defines eight numbered GPU/CX-8 rails per node.
   const rails = Array.from({ length: 8 }, (_, i) => i + 1);
@@ -39,12 +44,12 @@ export function HgxNetworkParameters({
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt>{w("计算规模", "Compute scale")}</dt>
         <dd>
-          {s.nodes} × HGX B300 NVL8 · {s.su_count} SU · {s.nodes_per_su}{" "}
+          {s.nodes} × HGX {platform} NVL8 · {s.su_count} SU · {s.nodes_per_su}{" "}
           {w("台/SU", "nodes/SU")}
         </dd>
         <dt>{w("节点接入", "Node access")}</dt>
         <dd>
-          8 × CX-8 · {s.planes} Plane × {s.lane_gbps}G / Rail ·{" "}
+          8 × {nic} · {s.planes} Plane × {s.lane_gbps}G / Rail ·{" "}
           {(8 * s.planes * s.lane_gbps) / 1000} Tb/s {w("单向", "one-way")}
         </dd>
         <dt>{w("交换层", "Switch tiers")}</dt>
@@ -54,7 +59,7 @@ export function HgxNetworkParameters({
         </dd>
         <dt>{w("光纤路径", "Fiber path")}</dt>
         <dd>
-          CX-8 → Leaf {path(s.access_shuffle)} · Leaf → Spine{" "}
+          {nic} → Leaf {path(s.access_shuffle)} · Leaf → Spine{" "}
           {path(s.uplink_shuffle)}
           {s.super_spine_count > 0 && ` · Spine → SuperSpine ${path(false)}`}
         </dd>
@@ -63,15 +68,20 @@ export function HgxNetworkParameters({
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs tabular-nums">
             <caption className="pb-2 text-left">
-              {w(
-                "单节点参考映射 · 每个 OSFP 有两个 MPO 出口",
-                "Per-node reference mapping · two MPO exits per OSFP",
-              )}
+              {native400
+                ? w(
+                    "单节点参考映射 · 各 Rail 独占一个 400G 接口",
+                    "Per-node map · one dedicated 400G interface per rail",
+                  )
+                : w(
+                    "单节点参考映射 · 每个 OSFP 有两个 MPO 出口",
+                    "Per-node reference mapping · two MPO exits per OSFP",
+                  )}
             </caption>
             <thead>
               <tr>
-                <th className="p-2">GPU / CX-8 / Rail</th>
-                <th>OSFP</th>
+                <th className="p-2">GPU / {nic} / Rail</th>
+                <th>{native400 ? "QSFP112" : "OSFP"}</th>
                 {planes.map((p) => (
                   <th key={p}>Plane {p}</th>
                 ))}

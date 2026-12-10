@@ -147,6 +147,7 @@ type ConvergedAttachment struct {
 	Purpose             string `json:"purpose"`
 }
 type ConvergedRule struct {
+	DualHomedNodeGbps    int                            `json:"dual_homed_node_gbps,omitempty"`
 	ServiceAttachments   map[string]ConvergedAttachment `json:"service_attachments,omitempty"`
 	LeafPartitionsByPart map[string][]string            `json:"leaf_partitions_by_part,omitempty"`
 	UpperModels          []uuid.UUID                    `json:"upper_model_ids,omitempty"`
@@ -178,11 +179,21 @@ func InterpretedFabric(refs []string, evidence []Evidence) *FabricInterpretation
 			page, _ := e.Locator["page"].(*int)
 			source, ok := e.Locator["source_revision_id"].(uuid.UUID)
 			if ok && page != nil && *page == ref.Fabric.Page && e.Approved && e.Locator["original_chunk_id"] != nil && e.Locator["canonical_url"] == ref.Document.URL {
-				return &FabricInterpretation{Rule: ref.Fabric, Reference: ref.ID, Source: source, Evidence: e.ID}
+				return &FabricInterpretation{Rule: ref.Fabric, Reference: applicableFabricReference(ref.ID, refs, ref.Document.SHA256), Source: source, Evidence: e.ID}
 			}
 		}
 	}
 	return nil
+}
+
+// A shared source can have separate platform bindings; preserve the selected reference identity.
+func applicableFabricReference(owner string, refs []string, checksum string) string {
+	for _, id := range refs {
+		if doc := referenceGuide(id); doc != nil && doc.SHA256 == checksum {
+			return id
+		}
+	}
+	return owner
 }
 
 // Replay the same published document program without repeating retrieval or AI classification.

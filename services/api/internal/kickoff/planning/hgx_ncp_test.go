@@ -117,3 +117,17 @@ func TestHgxSelectedProgramPortSchedule(t *testing.T) {
 		}
 	}
 }
+
+func TestHgxRA11859PublishedScalePoints(t *testing.T) {
+	host := cm.CmdbModelRevision{ModelId: uuid.MustParse("d37e237f-99de-4f5a-ab81-82d2ff650210"), VariantId: uuid.MustParse("40a4ba05-ee42-479f-978c-8406cccca9c0")}
+	program := skill.ReviewedNodeProgram(host, "1f5e3478af521d83e1c4856380b13bf8c535c52116e72bd360b2e71f89c4619c")
+	if program == nil || len(program.Rules) != 1 {
+		t.Fatal("missing published rule")
+	}
+	for _, row := range []struct{ nodes, su, leaf, spine, core int }{{128, 4, 16, 16, 8}, {256, 8, 32, 32, 16}, {512, 16, 64, 64, 32}, {4096, 128, 512, 512, 256}} {
+		got := nodeFabricSize(program.Rules[0], row.nodes)
+		if got.DocumentId != node400Document || got.LaneGbps != 400 || got.AccessShuffle || got.UplinkShuffle || got.SuCount != row.su || got.LeafCount != row.leaf || got.SpineCount != row.spine || got.SuperSpineCount != row.core {
+			t.Fatalf("%d hosts: %+v", row.nodes, got)
+		}
+	}
+}

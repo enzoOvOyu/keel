@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-09.10"
+const Version = "planning-2026-12-10.2"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1220,6 +1220,20 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 		}
 		engineering := map[string]string{"network.technology": e.technology, "network.purpose": purpose, "network.planning_usage": interfaceUse, "network.group": e.group, "network.planning_family": e.plane, "network.planning_source": "interactive"}
+		if e.nodeFabric {
+			req := requirements[networkRequirementKey{e.group, "compute"}]
+			engineering["network.planning_architecture_id"] = value(req.ComputeArchitectureId)
+			if req.ConfirmedDesign != nil {
+				engineering["network.planning_design_digest"] = req.ConfirmedDesign.DesignDigest
+			}
+			if e.rail != "" {
+				engineering["network.planning_gpu_index"] = e.rail
+				engineering["network.planning_nic_index"] = e.rail
+			}
+			if e.railGroup > 0 {
+				engineering["network.planning_rail_group"] = strconv.Itoa(e.railGroup)
+			}
+		}
 		if purpose == "roce" || (e.plane == "storage" || sharedStorage) && storageRoce[e.group] {
 			engineering["network.planning_roce_version"] = "2"
 		}

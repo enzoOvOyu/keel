@@ -111,7 +111,7 @@ func ApplyReferenceRequirements(in c.KickoffInteractiveInput, proposal c.Kickoff
 		}
 		if req.ComputeArchitectureId != nil {
 			network.ReferenceId = value(req.ComputeReference)
-			if network.ReferenceId == rubinDualReference || network.ReferenceId == hgxNcpReference {
+			if network.ReferenceId == rubinDualReference || skill.IsNodeFabricReference(network.ReferenceId) {
 				network.PatternId = string(value(req.ComputePattern))
 			}
 		}

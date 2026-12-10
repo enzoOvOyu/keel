@@ -49,3 +49,9 @@ Kickoff is low-interaction and backend-heavy. It uses CMDB's single asset rule a
 ## HGX B300 NVL8 NCP 推荐
 
 按已发布 HGX 整机型号和变体命中文档。NVIS138-NCPRA-B300 v2 属于 HGX NVL8 NCP Spectrum-X，DGX B300、B300 GPU 组件、HGX 底板与 GB300 NVL72 使用各自的身份和参考。Go 用证据支持的具体方案定容，效果通过 `hgx_ncp_sizing` 进入原推荐页和画布。双平面光纤直连，四平面的 Shuffle 条件由接入、上联和层数分别决定。融合网按主机数量核算，BF3 双口作为共有的南北向物理接入，HPS 前端独立计数。确认后的草稿保存方案摘要；生成器按该摘要展开 GPU／NIC、Rail、Plane、SU、Leaf 和上联端口。参考 Lane、MPO 出口与具备产品依据的施工物料分别计数。[规则索引](../../docs/knowledge/HGX-B300-NCP-SPX-RULES.md) · [推荐页验收](../../docs/qa/kickoff-hgx-b300-ncp/README.md)
+
+## HGX H100、H200、B200 的 Spectrum-X 参考
+
+三款 HGX NVL8 参考整机共用 RA-11859-001 V3，各自绑定已发布的整机变体。工程输入从 BOM 取得型号修订；推荐 Skill 在工程知识包中读取原件与规则，Go 根据本期数量和端口能力展开方案。用户确认的方案身份和摘要随草稿保存，集中核查按架构、Rail 和 Plane 查回生成的端接。
+
+每节点 8 个独立的 B3140H 400G 出口。每 SU 32 台，每节点按两条 Rail 一组接四台 Leaf。每 Pod 最多四个 SU，Spine 再连四组 SuperSpine。前端区分表 1 的四个规模点与按同一规则推算的项目数量。融合网的计算及管理节点分别使用两条 200G 链路接入不同交换机；OOB 分别消费主机、DPU 和交换机管理口。设备位置、可采购线缆长度和实际型号仍取本期工程资料。[文档规则](../../docs/knowledge/HGX-RA11859-SPX-RULES.md)

@@ -19,7 +19,7 @@ export function solutionTitle(solution: Solution, w: NetworkWords) {
     const requirement = solution.effective_network_requirements?.find(r => r.network_group === n.network_group && r.plane === "compute");
     const choice = solution.compute_reference_choices?.find(group => group.network_group === n.network_group)
       ?.choices.find(choice => choice.architecture_id === requirement?.compute_architecture_id);
-    if(choice?.hgx_ncp_sizing) return [n.network_group, "HGX B300 NVL8", architecturePresentation(choice,w).title].filter(Boolean).join(" · ");
+    if(choice?.hgx_ncp_sizing) return [n.network_group, `HGX ${choice.reference.platforms[0]?.toUpperCase() ?? ""} NVL8`, architecturePresentation(choice,w).title].filter(Boolean).join(" · ");
     const reference = choice?.reference_sizing;
     if (reference) return [networks.length > 1 && n.network_group, reference.implementation,
       w(`${reference.racks_per_su} 柜/SU`, `${reference.racks_per_su} racks/SU`),

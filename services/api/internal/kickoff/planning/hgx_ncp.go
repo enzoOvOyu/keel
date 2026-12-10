@@ -11,6 +11,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+const node400Document = "RA-11859-001"
+
 const hgxNcpReference = "hgx-b300-ncp-spectrum"
 
 func nodeFabricSize(r skill.NodeFabricRule, nodes int) c.KickoffHgxNcpSizing {
@@ -21,7 +23,13 @@ func nodeFabricSize(r skill.NodeFabricRule, nodes int) c.KickoffHgxNcpSizing {
 	// per lane. Size from populated host ports when the last SU is partial.
 	perPlaneSpines := (nodes*8 + radix - 1) / radix
 	superSpines := 0
-	if r.Tiers == 3 {
+	document := "NVIS138-NCPRA-B300"
+	if r.Planes == 1 && r.Tiers == 3 {
+		// RA-11859 Fig. 7: four rail pairs per SU and four core groups.
+		document = node400Document
+		perPlaneSpines = units * (8 / r.RailsPerLeaf)
+		superSpines = ((units + 1) / 2) * 4
+	} else if r.Tiers == 3 {
 		// Every rail group has its own spine-leaf group. Grouped and isolated
 		// 4K variants have equal switch counts per populated 512-host group.
 		railGroups := (nodes + 511) / 512
@@ -29,7 +37,7 @@ func nodeFabricSize(r skill.NodeFabricRule, nodes int) c.KickoffHgxNcpSizing {
 		superSpines = railGroups * 16 * r.Planes
 	}
 	return c.KickoffHgxNcpSizing{
-		DocumentId: "NVIS138-NCPRA-B300", Page: r.Page, Nodes: nodes,
+		DocumentId: document, Page: r.Page, Nodes: nodes,
 		NodesPerSu: r.NodesPerSU, SuCount: units, Tiers: r.Tiers, Planes: r.Planes,
 		RailsPerLeaf: r.RailsPerLeaf, LaneGbps: r.LaneGbps, LeafCount: perPlaneLeaves * r.Planes,
 		SpineCount: perPlaneSpines * r.Planes, SuperSpineCount: superSpines,
@@ -53,7 +61,7 @@ func hgxNcpOptions(in c.KickoffInteractiveInput, group string, nodes int, base c
 	for _, rule := range program.Rules {
 		// The reference shows the three-tier design for scale beyond the
 		// two-tier maximum, and the isolated alternative at full 4K boundaries.
-		if nodes > rule.MaximumNodes || rule.Tiers == 3 && (nodes <= 4096 || nodes%512 != 0) {
+		if nodes > rule.MaximumNodes || rule.Planes > 1 && rule.Tiers == 3 && (nodes <= 4096 || nodes%512 != 0) {
 			continue
 		}
 		sizing := nodeFabricSize(rule, nodes)
@@ -76,7 +84,7 @@ func hgxNcpOptions(in c.KickoffInteractiveInput, group string, nodes int, base c
 
 func hgxNcpMatch(choices []c.KickoffComputeArchitectureChoice) (c.KickoffComputeArchitectureChoice, bool) {
 	i := slices.IndexFunc(choices, func(choice c.KickoffComputeArchitectureChoice) bool {
-		return choice.Reference.ReferenceId == hgxNcpReference
+		return skill.IsNodeFabricReference(choice.Reference.ReferenceId)
 	})
 	if i < 0 {
 		return c.KickoffComputeArchitectureChoice{}, false

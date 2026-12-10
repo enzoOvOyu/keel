@@ -154,6 +154,12 @@ func architectureHosts(in c.KickoffInteractiveInput, group string) ([]c.KickoffI
 	return hosts, nodes
 }
 
+func hasDocumentNodes(hosts []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) bool {
+	return slices.ContainsFunc(hosts, func(g c.KickoffInteractiveDeviceGroup) bool {
+		return skill.RequiresNodeProgram(models[value(g.ModelRevisionId)])
+	})
+}
+
 // ArchitectureReferenceTargets identifies document queries from the exact BOM.
 // It does not size equipment or construct a candidate.
 func ArchitectureReferenceTargets(in c.KickoffInteractiveInput, group string, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffEffectiveComputeNetwork {
@@ -165,6 +171,9 @@ func ArchitectureReferenceTargets(in c.KickoffInteractiveInput, group string, mo
 	if reference, ok := hgxNcpMatch(matrixReferenceMatches(in, group, nodes, hosts, models)); ok {
 		return []c.KickoffEffectiveComputeNetwork{{NetworkGroup: group, ReferenceId: reference.Reference.ReferenceId,
 			PatternId: reference.PatternId, Technology: "roce"}}
+	}
+	if hasDocumentNodes(hosts, models) {
+		return nil
 	}
 	var targets []c.KickoffEffectiveComputeNetwork
 	for _, ref := range exactSUReferences(in, models, group, hosts, skill.EngineeringCatalog(), true) {
@@ -197,6 +206,9 @@ func architectureOptions(in c.KickoffInteractiveInput, group string, models map[
 			return nil
 		}
 		return hgxNcpOptions(in, group, nodes, reference, models)
+	}
+	if hasDocumentNodes(hosts, models) {
+		return nil
 	}
 	if scheduledComputeGroups(in)[group] {
 		options := matrixArchitectureOptions(in, group, nodes, hosts, models, allows)
@@ -365,9 +377,10 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 			continue
 		}
 		checked[key] = true
-		hosts, nodes := architectureHosts(in, key)
-		if len(hosts) > 0 {
-			if _, ok := hgxNcpMatch(matrixReferenceMatches(in, key, nodes, hosts, models)); ok && requirements[networkRequirementKey{key, "compute"}].ConfirmedDesign == nil {
+		hosts, _ := architectureHosts(in, key)
+		if hasDocumentNodes(hosts, models) {
+			req := requirements[networkRequirementKey{key, "compute"}]
+			if req.ConfirmedDesign == nil || !skill.IsNodeFabricReference(value(req.ComputeReference)) {
 				return fmt.Errorf("%s：请在网络连接要求中确认本期 NCP 接线方案", key)
 			}
 		}
@@ -377,7 +390,7 @@ func ValidateArchitectureSelections(in c.KickoffInteractiveInput, models map[uui
 			continue
 		}
 		expected := architectureID(req.NetworkGroup, value(req.ComputeReference), string(value(req.ComputePattern)), string(value(req.ComputeTechnology)), string(value(req.AccessWiring)))
-		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference || value(req.ComputeReference) == hgxNcpReference {
+		if expected == *req.ComputeArchitectureId || value(req.ComputeReference) == rubinNCPReference || skill.IsNodeFabricReference(value(req.ComputeReference)) {
 			options := byGroup[req.NetworkGroup]
 			if options == nil {
 				options = architectureOptions(in, req.NetworkGroup, models, false)
