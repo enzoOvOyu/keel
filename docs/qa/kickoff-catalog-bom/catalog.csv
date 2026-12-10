@@ -197,7 +197,7 @@ switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,MSN2201-CB2FC /
 switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,920-9N110-00R1-NC0 (SN2201_M DC),c7e8dfb6-c614-4355-87d0-43d75c6a4dbf,Spectrum 平台与参考端口 · 2026.12,1,,100,,53,0,,,,,已发布配置
 switch,NVIDIA SN4700,global,6365b7e7-22aa-4646-9ed0-923f5b5a5470,920-9N301-00FB-0C0,0419b516-c526-4f39-811a-38a1934cde49,Spectrum 平台与参考端口 · 2026.12,1,,630,,32,0,,,,,已发布配置
 switch,NVIDIA SN5400,global,a540e1c6-03c1-43d2-81aa-2138206b05f6,920-9N42C-00FB-7C0 P2C AC,1eec0d1c-5056-4566-be66-11c2871924f2,official-2026-11-12-implementation-v1,2,,670,,66,0,,,,,已发布配置
-switch,NVIDIA SN5600,global,a0763012-020e-4787-b5e4-9807868f30f2,920-9N42F-00RI-7C0 C2P AC legacy,d7b3a5c1-824e-415f-82de-1d0aecc580da,Spectrum-X · 64×800G / 128×400G,2,,940,,65,0,,,,,已发布配置
+switch,NVIDIA SN5600,global,a0763012-020e-4787-b5e4-9807868f30f2,920-9N42F-00RI-7C0 C2P AC legacy,2d066cdd-4805-4cb8-ada6-f12f1aa49950,Spectrum-X · 64×800G / 128×400G · RJ45 管理口,2,,940,,66,0,,,,,已发布配置
 switch,NVIDIA SN5610,global,539c94cc-356b-5a09-958c-0b7ad1ca719f,64 OSFP + 2 SFP28 reference,571fecd6-7964-48b9-b382-be0fc8ad6c14,Spectrum 平台与参考端口 · 2026.12,2,,900,,67,0,,,,,已发布配置
 switch,NVIDIA SN6200-LD,global,9c63c694-de1d-41a9-b21c-ea829ff1d610,ETL256 · 平台参考,cbfbec45-7fe0-43a4-aa42-46baa62c7b8d,Spectrum-6 ASIC 与端口规格 · 2026.12,1,,,,32,0,,,,,无已登记的规划功耗依据
 switch,NVIDIA SN6600,global,611c085d-a718-4b3e-bb88-7d6477630d33,920-9N63F-00RI-3C0,a2478032-a6e2-4b41-987d-9291520cb4a3,Spectrum-6 ASIC 与端口规格 · 2026.12,3,4000,3940,,64,0,,,,,已发布配置

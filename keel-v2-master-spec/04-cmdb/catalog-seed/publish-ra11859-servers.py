@@ -41,7 +41,12 @@ root = "/cmdb/models/" + switch["model_id"]
 for entry in api.items("/cmdb/catalog", state="published", model_id=switch["model_id"]):
     previous = api.call("GET", root+"/revisions/"+entry["revision"]["model_revision_id"])[0]
     data_ports = [p for p in previous["port_templates"] if p.get("connector") == "OSFP"]
-    if len(data_ports) != 64 or all(any(m["mode_name"]=="2x400G" for m in p.get("breakout_modes",[])) for p in data_ports):
+    if len(data_ports) != 64:
+        continue
+    management_path = "oob/management/mgt"
+    add_management = not any(p["template_path"] == management_path for p in previous["port_templates"])
+    add_breakout = any(not any(m["mode_name"] == "2x400G" for m in p.get("breakout_modes", [])) for p in data_ports)
+    if not add_management and not add_breakout:
         continue
     allowed = {"field_path","source_url","source_title","source_revision","applicable_variant_id","captured_at","review_state","unit","conditions"}
     evidence = [{k:v for k,v in e.items() if k in allowed} for e in previous["source_evidence"]]
@@ -49,8 +54,19 @@ for entry in api.items("/cmdb/catalog", state="published", model_id=switch["mode
         if not any(m["mode_name"]=="2x400G" for m in p.get("breakout_modes",[])):
             p.setdefault("breakout_modes",[]).append(dict(mode_name="2x400G",child_count=2,child_speed_bps=400000000000,requires_disabled_template_paths=[],source_software="RA-11859-001 V3"))
             evidence.append(dict(field_path="port_templates."+p["template_path"]+".breakout_modes",source_url=source,source_title="Compute fabric SN5600 operating mode",source_revision="RA-11859-001 V3 · Table 1",applicable_variant_id=previous["variant_id"],captured_at="2026-12-10T00:00:00Z",review_state="pending_review"))
+    if add_management:
+        previous["port_templates"].append(dict(
+            template_path=management_path, name="MGT", port_kind="ethernet",
+            connector="RJ45", supported_speed_bps=[10_000_000, 100_000_000, 1_000_000_000]))
+        evidence.append(dict(
+            field_path="port_templates." + management_path,
+            source_url="https://docs.nvidia.com/nvidia-spectrum-4-sn5000-2u-switch-systems-hardware-user-manual.pdf",
+            source_title="NVIDIA Spectrum-4 SN5000 hardware manual · Ethernet management interface",
+            source_revision="Interfaces · Management (Ethernet)",
+            applicable_variant_id=previous["variant_id"], captured_at="2026-12-10T00:00:00Z",
+            review_state="pending_review"))
     content = {k:previous[k] for k in import_module("publish-spectrum-switches").TEMPLATES if previous.get(k)}
-    rev,_ = api.call("POST",root+"/revisions",dict(**content,specification=previous["specification"],source_evidence=evidence,variant_id=previous["variant_id"],based_on_revision_id=previous["model_revision_id"],revision_label="Spectrum-X · 64×800G / 128×400G",initial_state="candidate"))
+    rev,_ = api.call("POST",root+"/revisions",dict(**content,specification=previous["specification"],source_evidence=evidence,variant_id=previous["variant_id"],based_on_revision_id=previous["model_revision_id"],revision_label="Spectrum-X · 64×800G / 128×400G · RJ45 管理口",initial_state="candidate"))
     path=root+"/revisions/"+rev["model_revision_id"]
     for action in ("submit_review","publish"):
         _,etag=api.call("GET",path)
