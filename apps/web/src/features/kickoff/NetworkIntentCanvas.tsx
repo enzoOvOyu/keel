@@ -186,6 +186,11 @@ export function NetworkIntentCanvas({
   }>();
   const selectedBand =
     legendSelection?.group === group ? legendSelection.band : undefined;
+  const computeSizing = hgxSizing
+    ? { units: hgxSizing.su_count, quantity: hgxSizing.nodes, perUnit: hgxSizing.nodes_per_su, rackScale: false }
+    : sizing
+      ? { units: sizing.unit_count, quantity: sizing.racks, perUnit: sizing.racks_per_su, rackScale: true }
+      : undefined;
   const { nodes, edges } = useMemo(() => {
     const nodes: FlowNode[] = [];
     const edges: RateEdge[] = [];
@@ -319,7 +324,9 @@ export function NetworkIntentCanvas({
       if (hgxSizing) {
         const s = hgxSizing;
         const middle = 34 + (s.planes-1)*38;
-        target("hgx", "compute", 0, middle, `HGX ${hgxPlatform?.toUpperCase() ?? ""} NVL8`, w(`${s.nodes} 台 · 8 Rail/台`, `${s.nodes} nodes · 8 rails/node`));
+        const suNodes = Math.min(s.nodes, s.nodes_per_su);
+        const leavesPerPlane = s.leaf_count / s.su_count / s.planes;
+        target("hgx", "compute", 0, middle, `HGX ${hgxPlatform?.toUpperCase() ?? ""} NVL8`, w(`SU 1 · ${suNodes} 台 · 8 Rail/台`, `SU 1 · ${suNodes} nodes · 8 rails/node`));
         let column = 1;
         if (s.access_shuffle) {
           target("access-shuffle","compute",column++ * columnPitch,middle,"Shuffle",w("接入分纤","Access fiber shuffle"));
@@ -328,34 +335,31 @@ export function NetworkIntentCanvas({
         for (let p = 1; p <= s.planes; p++) {
           const y = 34 + (p-1)*76;
           const id = (tier: string) => `hgx-${tier}${p === 1 ? "" : "-" + p}`;
-          target(id("leaf"),"compute",column*columnPitch,y,`Plane ${p} · Leaf × ${s.leaf_count/s.planes}`,`${s.rails_per_leaf} Rail / Leaf`);
+          target(id("leaf"),"compute",column*columnPitch,y,`Plane ${p} · Leaf × ${leavesPerPlane}`,`${s.rails_per_leaf} Rail / Leaf`);
           relation(s.access_shuffle ? "access-shuffle" : "hgx",id("leaf"),"compute_access",s.lane_gbps);
           let next = column+1;
           if(s.uplink_shuffle) {
             target(id("shuffle"),"compute",next++ *columnPitch,y,"Shuffle",w("上联分纤","Uplink fiber shuffle"));
             relation(id("leaf"),id("shuffle"),"compute_uplink",s.lane_gbps);
           }
-          target(id("spine"),"compute",next++ *columnPitch,y,`Spine × ${s.spine_count/s.planes}`,`Plane ${p}`);
+          target(id("spine"),"compute",next++ *columnPitch,y,`Spine · Plane ${p}`,
+            s.su_count > 1 ? w("计算网上联层", "Fabric uplink tier") : w(`${s.spine_count / s.planes} 台`, `${s.spine_count / s.planes} switches`));
           relation(id(s.uplink_shuffle ? "shuffle" : "leaf"),id("spine"),"compute_uplink",s.lane_gbps);
           if(s.super_spine_count) {
-            target(id("core"),"compute",next*columnPitch,y,`SuperSpine × ${s.super_spine_count/s.planes}`,`Plane ${p}`);
+            target(id("core"),"compute",next*columnPitch,y,`SuperSpine · Plane ${p}`,w("跨 SU 上联", "Inter-SU uplinks"));
             relation(id("spine"),id("core"),"compute_core_uplink",s.lane_gbps);
           }
         }
       } else if (sizing) {
         const total = (count: number) => w(`${count} 台`, `${count} switches`);
+        const suRacks = Math.min(sizing.racks, sizing.racks_per_su);
         target(
           "rubin-trays",
           "compute",
           0,
           34,
-          w("NVL72 计算托盘", "NVL72 compute trays"),
-          sizing.nvlink_domain
-            ? w(
-                `${sizing.racks * sizing.nvlink_domain.compute_trays} 托盘 · ${sizing.racks * sizing.nvlink_domain.gpu_packages} GPU`,
-                `${sizing.racks * sizing.nvlink_domain.compute_trays} trays · ${sizing.racks * sizing.nvlink_domain.gpu_packages} GPUs`,
-              )
-            : w(`${sizing.racks} 柜 · ${sizing.unit_count} SU`, `${sizing.racks} racks · ${sizing.unit_count} SU`),
+          w("NVL72 整柜", "NVL72 racks"),
+          w(`SU 1 · ${suRacks} 柜 · 柜内 NVLink`, `SU 1 · ${suRacks} racks · in-rack NVLink`),
         );
         let previous = "rubin-trays";
         let x = 0;
@@ -368,10 +372,12 @@ export function NetworkIntentCanvas({
         if (sizing.access_shuffle)
           tier("access-shuffle", w("接入 Shuffle", "Access shuffle"), w("托盘至 Leaf 分纤", "Tray-to-leaf fiber mapping"), "compute_access");
         tier("rubin-leaf", `Leaf · ${sizing.implementation}`,
-          `${total(sizing.leaf_count)} · ${w(`${sizing.planes} 平面`, `${sizing.planes} planes`)} · ${sizing.rails} Rail`, "compute_access");
+          `${total(sizing.leaf_count / sizing.unit_count)} · ${w(`${sizing.planes} 平面`, `${sizing.planes} planes`)} · ${sizing.rails} Rail`, "compute_access");
         if (sizing.uplink_shuffle)
           tier("uplink-shuffle", w("上联 Shuffle", "Uplink shuffle"), w("Leaf 至 Spine 分纤", "Leaf-to-spine fiber mapping"), "compute_uplink");
-        tier("rubin-spine", "Spine", total(sizing.spine_count), "compute_uplink");
+        tier("rubin-spine", "Spine", sizing.unit_count > 1
+          ? w("计算网上联层", "Fabric uplink tier")
+          : total(sizing.spine_count), "compute_uplink");
       } else if (dualPlane) {
         target(
           "gpu",
@@ -744,6 +750,18 @@ export function NetworkIntentCanvas({
       role="region"
       aria-label={w("网络规划示意画布", "Network planning canvas")}
     >
+      {computeSizing && computeSizing.units > 1 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 text-xs">
+          <span className="font-medium">{w("计算网示意展开 SU 1", "Compute diagram shows SU 1")}</span>
+          <span className="text-muted-foreground">
+            {computeSizing.units === 2 ? "SU 2" : `SU 2–${computeSizing.units}`}
+            {" · "}
+            {computeSizing.rackScale
+              ? w(`合计 ${computeSizing.quantity - computeSizing.perUnit} 柜`, `${computeSizing.quantity - computeSizing.perUnit} racks in total`)
+              : w(`合计 ${computeSizing.quantity - computeSizing.perUnit} 台`, `${computeSizing.quantity - computeSizing.perUnit} nodes in total`)}
+          </span>
+        </div>
+      )}
       {(pod || dualPlane) && (
         <div className="flex flex-wrap gap-x-4 border-b px-4 py-2 text-xs text-muted-foreground">
           {pod && <span>Pod · {pod}</span>}
