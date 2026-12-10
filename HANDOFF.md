@@ -40,7 +40,7 @@
 
 **生成器定版基线。** 当前算法以 [planning.Version](services/api/internal/kickoff/planning/engine.go) 为准，每次结果携带 algorithm_version。接口版本以 [Kickoff OpenAPI](contracts/openapi/kickoff.yaml) 的 info.version 为准。按精确型号、网络组、接口模式和交换机选择厂商 SU。2–8 台 DGX NDR 可核算双 QM9700 的 BasePOD 接线；B300 Spectrum-X 可在同一官方 SU 下比较 64 台参考接线和 32 台工程接线块。故障规模按各方案的实际端口对计算，NVL72 计到外联计算托盘。RAGFlow 按适用产品和技术检索已发布知识包。[生成器](services/api/internal/kickoff/planning/reference_plans.go) · [逐型号 SU、接线来源与字段](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#1712-本期工程方案)
 
-**生成与集中核查。** 推荐对每个可确认候选运行与生成相同的设备定容、落位、端接和物料求解。Skill 按文档适用页核对推荐依据，Go 单列可施工端接、参考 Lane、缺线缆和未落位数量。用户确认后，生成页通过一个提交动作执行选中方案。集中核查显示实算结果和确认时的逐字段比对状态；真实的施工缺项随方案保留。[项目验收与浏览器截图](docs/qa/kickoff-delivery/README.md)
+**生成与集中核查。** 推荐对每个可确认候选运行与生成相同的设备定容、落位、端接和物料求解。Skill 按文档适用页核对推荐依据，推荐页主区展示选中方案的网络画布，候选旁保留工程缺项。集中核查提供实际端接和物料统计。用户确认后，生成页通过一个提交动作执行选中方案。集中核查显示实算结果和确认时的逐字段比对状态；真实的施工缺项随方案保留。[项目验收与浏览器截图](docs/qa/kickoff-delivery/README.md)
 
 架构在工程输入确认。生成页复用已保存的本期输入，重新进入页面可直接重算。设备口、参考与融合网逻辑服务变化须重新确认；独立的线缆／模块 BOM 变更保留架构选择。融合网预算和生成共用 HPS 连通性核算。编号平面的落位与独立性按确认的平面数及实际交换机核对。融合网在同一对端交换机内按落位整理等价子口，分支线分别按 MPO 出口核算。B200 128 节点项目 `c33be48f-5a61-4658-abca-5964a67dc970` 生成任务 `01a25eef-928b-7e08-b538-b380fde553c3` 已匹配全部 3,746 条连接。MFP7E20 的分支点在源端 0.2 m，两支跨柜时分别核算走线路径，每个 MPO 出口按较长支路选择一根标准长度。整柜可用项目登记的柜位包络规划走线，尺寸来源随规划记录保留。带外接入短缺按实际兼容口数给出增配数量。B300 四平面验收项目需要 356 个带外接入口，8 台 SN2201 的配置已生成完整端接。旧草稿锁定的知识包可能早于 OEM 配置绑定，换型号时页面会指出所选修订缺少接线规则。SN4700 的 MGT 与 100G QSFP28 上联分别按独立管理端口和数据口处理。Rubin 的参考 Lane 与现场面板配线分别计数，集中核查可定位到配线表入口。 [生成入口](apps/web/src/features/kickoff/Interactive.tsx) · [融合网重放](services/api/internal/kickoff/planning/confirmed_fabric.go) · [分支线选型](services/api/internal/kickoff/planning/optical_splitters.go)
 

@@ -1,4 +1,3 @@
-import { PlanningDelivery } from "./PlanningDelivery";
 import { issueReason } from "./planning-review-findings";
 import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
@@ -471,8 +470,8 @@ export function NetworkPlanningInputs({
               )}
             </p>
           )}
-        {!activeChoice?.confirmation?.delivery && activeChoice?.findings?.map(finding =>
-          <p key={finding.code + finding.subject} className="text-sm text-warning">
+        {(activeChoice?.confirmation?.delivery?.findings ?? activeChoice?.findings)?.map((finding, index) =>
+          <p key={`${finding.code}-${finding.subject}-${index}`} className="text-sm text-warning">
             {w(...issueReason(finding.message))}
           </p>
         )}
@@ -1215,7 +1214,6 @@ export function NetworkPlanningInputs({
                 <ArchitectureSources w={w} recommendation={activeChoice?.recommendation} reference={activeChoice?.reference} sizing={activeChoice?.reference_sizing} layout={activeChoice?.reference_layout ?? previewCompute?.documented_layout}
                   groups={activeChoice?.device_groups} evidence={[...(activeChoice?.evidence ?? []), ...(visibleRates?.flatMap(link => link.architecture_evidence ?? []) ?? [])]} />
               </div>
-              <PlanningDelivery assessment={activeChoice?.confirmation?.delivery} w={w} />
               {rates.data ? (
                 <NetworkIntentCanvas
                   {...canvas}
