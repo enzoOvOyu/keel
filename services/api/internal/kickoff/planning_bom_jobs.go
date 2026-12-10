@@ -141,7 +141,7 @@ func (s *Service) handlePlanningBOM(ctx context.Context, job jobs.Job, save func
 		return save(marsh(planningBOMCheckpoint{Failure: &code, AIStatus: state.AIStatus}))
 	}
 	if state.Blocks == 0 {
-		state.Blocks, err = persistPlanningBOMBlocks(ctx, store, key, filename)
+		state.Blocks, err = persistPlanningBOMBlocks(ctx, store, key, filename, string(in.Category))
 		switch {
 		case errors.Is(err, errBOMTooManyLines):
 			return fail("BOM_TOO_MANY_LINES")
@@ -220,7 +220,7 @@ func bomBlockKey(key string, index int) string {
 
 type bomParseError struct{ error }
 
-func persistPlanningBOMBlocks(ctx context.Context, store storage.ObjectStore, key, filename string) (int, error) {
+func persistPlanningBOMBlocks(ctx context.Context, store storage.ObjectStore, key, filename, category string) (int, error) {
 	body, err := store.Get(ctx, key)
 	if err != nil {
 		return 0, err
@@ -243,7 +243,7 @@ func persistPlanningBOMBlocks(ctx context.Context, store storage.ObjectStore, ke
 			count++
 		}
 		return storeErr
-	})
+	}, category)
 	if storeErr != nil {
 		return 0, storeErr
 	}

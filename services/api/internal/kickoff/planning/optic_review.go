@@ -63,7 +63,14 @@ func (index *cableIndex) pins(in c.KickoffInteractiveInput, e pair, a, b device)
 		return opticPins{}
 	}
 	choices := *in.OpticChoices
-	return opticPins{choices[index.profile(a, e.ap, e).key()], choices[index.profile(b, e.bp, e).key()]}
+	use := linkApplication(e, a, b)
+	pin := func(d device, port cm.CmdbPortTemplate) uuid.UUID {
+		if id := choices[opticBusinessKey(use, d)]; id != uuid.Nil {
+			return id
+		}
+		return choices[index.profile(d, port, e).key()]
+	}
+	return opticPins{pin(a, e.ap), pin(b, e.bp)}
 }
 func (p opticPins) allows(a, b uuid.UUID) bool {
 	return (p.a == uuid.Nil || p.a == a) && (p.b == uuid.Nil || p.b == b)
@@ -82,6 +89,7 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 	}
 	groups := map[opticPort]*groupReview{}
 	seen := map[[2]opticPort]bool{}
+	rules := newMaterialPolicy(in, index)
 	splitters := indexOpticalSplitters(index)
 	for _, link := range pairs {
 		e := cableLinkProfile(link)
@@ -89,6 +97,7 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 			continue
 		}
 		a, b := devices[e.a], devices[e.b]
+		application := linkApplication(e, a, b)
 		scope := [2]opticPort{index.profile(a, e.ap, e), index.profile(b, e.bp, e)}
 		// Management has its own medium policy even when it shares the same port specs.
 		typeOnly := value(in.CablingMethod) == "optical_transceiver" || value(in.CablingMethod) == "apc"
@@ -101,6 +110,7 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 		}
 		// Distinguish planes when cabling_method applies to one but not the other.
 		key := scope
+		key[1].tech += "/" + application
 		if isManagementPlane(e.plane) {
 			key[0].tech += "/management"
 		}
@@ -111,12 +121,12 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 		options := map[opticPairOption]bool{}
 		if isManagementPlane(e.plane) || (value(in.CablingMethod) != "dac" && value(in.CablingMethod) != "aoc") {
 			for _, o := range index.optical(e, a, b) {
-				if opticalMethodFits(e, o.fiber, in) {
+				if opticalMethodFits(e, o.fiber, in) && rules.allows("cable", application, o.fiber) && rules.opticAllowed(application, a, o.a) && rules.opticAllowed(application, b, o.b) {
 					options[opticPairOption{o.a.ModelRevisionId, o.b.ModelRevisionId}] = true
 				}
 			}
 			for _, s := range splitters {
-				if !s.matchesEndpoints(e, index, devices, in) {
+				if !s.matchesEndpoints(e, index, devices, in) || !rules.allows("cable", application, s.fiber) || !rules.allows("optic", application, s.source) || !rules.allows("optic", application, s.branch) {
 					continue
 				}
 				o := opticPairOption{s.source.ModelRevisionId, s.branch.ModelRevisionId}
@@ -129,7 +139,7 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 		directAlternative := false
 		if !typeOnly && pinned == (opticPins{}) {
 			directAlternative = slices.ContainsFunc(index.direct[connectorKey(scope[0].connector, scope[1].connector)], func(m cm.CmdbModelRevision) bool {
-				return directCableFits(e, m, in) || channelCableFits(e, m, in)
+				return rules.allows("cable", application, m) && (directCableFits(e, m, in) || channelCableFits(e, m, in))
 			})
 			if len(options) == 0 && directAlternative {
 				continue
@@ -202,9 +212,20 @@ func reviewOptics(in c.KickoffInteractiveInput, ds []device, pairs []pair, index
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(value(in.OpticChoices))) {
-		if !active[key] {
+		if !active[key] && !strings.HasPrefix(key, "business/") {
 			action("equipment", local("先前指定光模块的端口组已变更。请在光模块选型中恢复自动匹配，或为当前端口组重新选择。", "A previously selected port profile has changed. Restore automatic optic selection or choose a model for the current profile."), "cabling", key)
 		}
 	}
 	return profiles
+}
+
+func opticBusinessKey(use string, d device) string {
+	end := "host"
+	if d.kind == "switch" {
+		end = "switch"
+		if strings.Contains(d.role, "spine") || strings.Contains(d.role, "aggregation") {
+			end = "spine"
+		}
+	}
+	return "business/" + use + "/" + end
 }

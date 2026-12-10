@@ -8,6 +8,7 @@ import (
 )
 
 type PlanningBOMModel struct {
+	LengthM                    float32
 	Revision, Model            uuid.UUID
 	Type, Label, Platform, Key string
 }
@@ -31,7 +32,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
  WHERE r.state='published' AND (r.tenant_id IS NULL OR (r.tenant_id=$1 AND $2))
  ORDER BY r.variant_id,r.published_at DESC,r.model_revision_id DESC
  )
- SELECT DISTINCT p.model_revision_id,p.model_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,requested.raw
+ SELECT DISTINCT p.model_revision_id,p.model_id,p.model_type,concat_ws(' · ',p.model_name,p.variant_name,p.revision_label),p.platform,requested.raw,CASE WHEN jsonb_typeof(p.extensions->'length_m')='number' THEN (p.extensions->>'length_m')::real ELSE 0 END
  FROM published p
  CROSS JOIN LATERAL (SELECT lower(btrim(x)) AS key FROM unnest(ARRAY[p.model_revision_id::text,p.model_name,
  p.short_name,regexp_replace(p.short_name,' system$','','i'),p.variant_name,p.revision_label,
@@ -44,7 +45,7 @@ func (s *Service) PlanningBOMModels(ctx context.Context, actor iam.Principal, na
 	out := []PlanningBOMModel{}
 	for rows.Next() {
 		var model PlanningBOMModel
-		if err := rows.Scan(&model.Revision, &model.Model, &model.Type, &model.Label, &model.Platform, &model.Key); err != nil {
+		if err := rows.Scan(&model.Revision, &model.Model, &model.Type, &model.Label, &model.Platform, &model.Key, &model.LengthM); err != nil {
 			return nil, err
 		}
 		out = append(out, model)

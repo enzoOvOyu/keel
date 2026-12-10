@@ -473,11 +473,10 @@ export function EngineeringConstraints({
           </h3>
           <div className="min-w-0 space-y-1 break-words text-muted-foreground">
             <p>
-              {medium?.length
+              {value.material_demands?.length ? w(`客户物料清单 · ${value.material_demands.length} 项型号配置`,`Customer BOM · ${value.material_demands.length} SKUs`) : (value.cable_choices?.length || Object.keys(value.optic_choices??{}).length) ? w("按业务与安装位置指定型号","Models selected by service and installation point") : medium?.length
                 ? w("允许介质 ", "Allowed media ") + medium.join("、")
                 : w("不限介质", "Any compatible medium")}
-              {" · "}
-              {materials}
+              {!value.material_demands?.length && !value.cable_choices?.length && !Object.keys(value.optic_choices??{}).length && <>{" · "}{materials}</>}
             </p>
             {reuse.length > 0 && (
               <p>

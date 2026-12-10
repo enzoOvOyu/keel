@@ -37,6 +37,7 @@ export type ConfigurationPickerProps = {
     configuration?: components["schemas"]["CmdbModelRevision"],
   ) => void;
   initialSearch?: string;
+  standardLengthM?: number;
   value: string;
   onChange: (revision: string) => void;
 };

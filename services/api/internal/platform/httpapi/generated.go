@@ -8464,6 +8464,42 @@ func (e KickoffMappingFieldNormalizer) Valid() bool {
 	}
 }
 
+// Defines values for KickoffMaterialApplication.
+const (
+	KickoffMaterialApplicationComputeAccess    KickoffMaterialApplication = "compute_access"
+	KickoffMaterialApplicationComputeUplink    KickoffMaterialApplication = "compute_uplink"
+	KickoffMaterialApplicationManagementAccess KickoffMaterialApplication = "management_access"
+	KickoffMaterialApplicationManagementUplink KickoffMaterialApplication = "management_uplink"
+	KickoffMaterialApplicationOobAccess        KickoffMaterialApplication = "oob_access"
+	KickoffMaterialApplicationOobUplink        KickoffMaterialApplication = "oob_uplink"
+	KickoffMaterialApplicationStorageAccess    KickoffMaterialApplication = "storage_access"
+	KickoffMaterialApplicationStorageUplink    KickoffMaterialApplication = "storage_uplink"
+)
+
+// Valid indicates whether the value is a known member of the KickoffMaterialApplication enum.
+func (e KickoffMaterialApplication) Valid() bool {
+	switch e {
+	case KickoffMaterialApplicationComputeAccess:
+		return true
+	case KickoffMaterialApplicationComputeUplink:
+		return true
+	case KickoffMaterialApplicationManagementAccess:
+		return true
+	case KickoffMaterialApplicationManagementUplink:
+		return true
+	case KickoffMaterialApplicationOobAccess:
+		return true
+	case KickoffMaterialApplicationOobUplink:
+		return true
+	case KickoffMaterialApplicationStorageAccess:
+		return true
+	case KickoffMaterialApplicationStorageUplink:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffNamingInferenceFieldPath.
 const (
 	RackName KickoffNamingInferenceFieldPath = "rack_name"
@@ -8487,37 +8523,37 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 
 // Defines values for KickoffNetworkLinkPreviewLink.
 const (
-	ComputeAccess          KickoffNetworkLinkPreviewLink = "compute_access"
-	ComputeCoreUplink      KickoffNetworkLinkPreviewLink = "compute_core_uplink"
-	ComputeUplink          KickoffNetworkLinkPreviewLink = "compute_uplink"
-	ManagementAccess       KickoffNetworkLinkPreviewLink = "management_access"
-	OobAccess              KickoffNetworkLinkPreviewLink = "oob_access"
-	OobUplink              KickoffNetworkLinkPreviewLink = "oob_uplink"
-	StorageAccess          KickoffNetworkLinkPreviewLink = "storage_access"
-	StorageApplianceAccess KickoffNetworkLinkPreviewLink = "storage_appliance_access"
-	StorageConverged       KickoffNetworkLinkPreviewLink = "storage_converged"
+	KickoffNetworkLinkPreviewLinkComputeAccess          KickoffNetworkLinkPreviewLink = "compute_access"
+	KickoffNetworkLinkPreviewLinkComputeCoreUplink      KickoffNetworkLinkPreviewLink = "compute_core_uplink"
+	KickoffNetworkLinkPreviewLinkComputeUplink          KickoffNetworkLinkPreviewLink = "compute_uplink"
+	KickoffNetworkLinkPreviewLinkManagementAccess       KickoffNetworkLinkPreviewLink = "management_access"
+	KickoffNetworkLinkPreviewLinkOobAccess              KickoffNetworkLinkPreviewLink = "oob_access"
+	KickoffNetworkLinkPreviewLinkOobUplink              KickoffNetworkLinkPreviewLink = "oob_uplink"
+	KickoffNetworkLinkPreviewLinkStorageAccess          KickoffNetworkLinkPreviewLink = "storage_access"
+	KickoffNetworkLinkPreviewLinkStorageApplianceAccess KickoffNetworkLinkPreviewLink = "storage_appliance_access"
+	KickoffNetworkLinkPreviewLinkStorageConverged       KickoffNetworkLinkPreviewLink = "storage_converged"
 )
 
 // Valid indicates whether the value is a known member of the KickoffNetworkLinkPreviewLink enum.
 func (e KickoffNetworkLinkPreviewLink) Valid() bool {
 	switch e {
-	case ComputeAccess:
+	case KickoffNetworkLinkPreviewLinkComputeAccess:
 		return true
-	case ComputeCoreUplink:
+	case KickoffNetworkLinkPreviewLinkComputeCoreUplink:
 		return true
-	case ComputeUplink:
+	case KickoffNetworkLinkPreviewLinkComputeUplink:
 		return true
-	case ManagementAccess:
+	case KickoffNetworkLinkPreviewLinkManagementAccess:
 		return true
-	case OobAccess:
+	case KickoffNetworkLinkPreviewLinkOobAccess:
 		return true
-	case OobUplink:
+	case KickoffNetworkLinkPreviewLinkOobUplink:
 		return true
-	case StorageAccess:
+	case KickoffNetworkLinkPreviewLinkStorageAccess:
 		return true
-	case StorageApplianceAccess:
+	case KickoffNetworkLinkPreviewLinkStorageApplianceAccess:
 		return true
-	case StorageConverged:
+	case KickoffNetworkLinkPreviewLinkStorageConverged:
 		return true
 	default:
 		return false
@@ -8643,10 +8679,12 @@ func (e KickoffPlanningBOMStatus) Valid() bool {
 
 // Defines values for KickoffPlanningBOMCategory.
 const (
-	KickoffPlanningBOMCategoryCpu     KickoffPlanningBOMCategory = "cpu"
-	KickoffPlanningBOMCategoryGpu     KickoffPlanningBOMCategory = "gpu"
-	KickoffPlanningBOMCategoryNetwork KickoffPlanningBOMCategory = "network"
-	KickoffPlanningBOMCategoryStorage KickoffPlanningBOMCategory = "storage"
+	KickoffPlanningBOMCategoryCpu       KickoffPlanningBOMCategory = "cpu"
+	KickoffPlanningBOMCategoryEquipment KickoffPlanningBOMCategory = "equipment"
+	KickoffPlanningBOMCategoryGpu       KickoffPlanningBOMCategory = "gpu"
+	KickoffPlanningBOMCategoryMaterials KickoffPlanningBOMCategory = "materials"
+	KickoffPlanningBOMCategoryNetwork   KickoffPlanningBOMCategory = "network"
+	KickoffPlanningBOMCategoryStorage   KickoffPlanningBOMCategory = "storage"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningBOMCategory enum.
@@ -8654,7 +8692,11 @@ func (e KickoffPlanningBOMCategory) Valid() bool {
 	switch e {
 	case KickoffPlanningBOMCategoryCpu:
 		return true
+	case KickoffPlanningBOMCategoryEquipment:
+		return true
 	case KickoffPlanningBOMCategoryGpu:
+		return true
+	case KickoffPlanningBOMCategoryMaterials:
 		return true
 	case KickoffPlanningBOMCategoryNetwork:
 		return true
@@ -24667,7 +24709,7 @@ type KickoffInteractiveDeviceGroupProcurement string
 
 // KickoffInteractiveInput defines model for KickoffInteractiveInput.
 type KickoffInteractiveInput struct {
-	// CableChoices Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.
+	// CableChoices Exact SKU for a grouped connection specification, or a cable family anchored by a catalog revision for business/{application}. The solver sizes the latter by route length.
 	CableChoices *[]struct {
 		CompatibilityKey string             `json:"compatibility_key"`
 		ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
@@ -24697,7 +24739,7 @@ type KickoffInteractiveInput struct {
 	NetworkTechnology KickoffInteractiveInputNetworkTechnology `json:"network_technology"`
 	Objectives        []string                                 `json:"objectives"`
 
-	// OpticChoices Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.
+	// OpticChoices Optional exact optic revision per reviewed port profile or business/{application}/{host|switch|spine} endpoint. Omit a key for automatic selection.
 	OpticChoices      *map[string]openapi_types.UUID   `json:"optic_choices,omitempty"`
 	PathSegments      *[]KickoffPlanningPath           `json:"path_segments,omitempty"`
 	Policy            *KickoffPlanningPolicy           `json:"policy,omitempty"`
@@ -25118,6 +25160,9 @@ type KickoffMatchedModel struct {
 	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
 }
 
+// KickoffMaterialApplication defines model for KickoffMaterialApplication.
+type KickoffMaterialApplication string
+
 // KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
 type KickoffModelResolutionBatch struct {
 	ImportId        openapi_types.UUID  `json:"import_id"`
@@ -25331,14 +25376,17 @@ type KickoffPlanningBOMCategory string
 
 // KickoffPlanningBOMItem defines model for KickoffPlanningBOMItem.
 type KickoffPlanningBOMItem struct {
-	Device       *KickoffInteractiveDeviceGroup      `json:"device,omitempty"`
-	Issue        *string                             `json:"issue,omitempty"`
-	Material     *KickoffPlanningMaterialDemand      `json:"material,omitempty"`
-	MaterialType *KickoffPlanningBOMItemMaterialType `json:"material_type,omitempty"`
-	Model        string                              `json:"model"`
-	Quantity     int                                 `json:"quantity"`
-	Row          int                                 `json:"row"`
-	Sheet        string                              `json:"sheet"`
+	Applications    *[]KickoffMaterialApplication       `json:"applications,omitempty"`
+	Device          *KickoffInteractiveDeviceGroup      `json:"device,omitempty"`
+	Issue           *string                             `json:"issue,omitempty"`
+	Material        *KickoffPlanningMaterialDemand      `json:"material,omitempty"`
+	MaterialType    *KickoffPlanningBOMItemMaterialType `json:"material_type,omitempty"`
+	Model           string                              `json:"model"`
+	Quantity        int                                 `json:"quantity"`
+	Row             int                                 `json:"row"`
+	Sheet           string                              `json:"sheet"`
+	SourceUse       *string                             `json:"source_use,omitempty"`
+	StandardLengthM *float32                            `json:"standard_length_m,omitempty"`
 
 	// UnresolvedQuantity Resolved evidence kept for review when the requested quantity is unclear.
 	UnresolvedQuantity *KickoffPlanningBOMMatch `json:"unresolved_quantity,omitempty"`
@@ -25477,10 +25525,16 @@ type KickoffPlanningMapped struct {
 
 // KickoffPlanningMaterialDemand defines model for KickoffPlanningMaterialDemand.
 type KickoffPlanningMaterialDemand struct {
+	// Applications Applicable planning link uses. Omit for stock shared across compatible uses.
+	Applications *[]KickoffMaterialApplication `json:"applications,omitempty"`
+
+	// BomSourceId Source document of the confirmed material BOM.
+	BomSourceId     *openapi_types.UUID                       `json:"bom_source_id,omitempty"`
 	Label           *string                                   `json:"label,omitempty"`
 	MaterialType    KickoffPlanningMaterialDemandMaterialType `json:"material_type"`
 	ModelRevisionId openapi_types.UUID                        `json:"model_revision_id"`
 	Quantity        int                                       `json:"quantity"`
+	SourceUses      *[]string                                 `json:"source_uses,omitempty"`
 }
 
 // KickoffPlanningMaterialDemandMaterialType defines model for KickoffPlanningMaterialDemand.MaterialType.

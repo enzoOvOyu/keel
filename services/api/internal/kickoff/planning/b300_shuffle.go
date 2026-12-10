@@ -97,18 +97,41 @@ type b300OpticalMaterials struct {
 	cables        []cm.CmdbModelRevision
 }
 
-func (m b300OpticalMaterials) attachments(circuit b300OpticalCircuit, devices map[string]device, in c.KickoffInteractiveInput, index *cableIndex) (*c.KickoffOpticalShuffleOptic, *c.KickoffOpticalShuffleOptic) {
+func (m b300OpticalMaterials) attachments(circuit b300OpticalCircuit, devices map[string]device, in c.KickoffInteractiveInput, index *cableIndex, rules materialPolicy) (*c.KickoffOpticalShuffleOptic, *c.KickoffOpticalShuffleOptic) {
 	a, b := devices[circuit.link.a], devices[circuit.link.b]
 	am, bm := m.network, m.network
 	if a.kind != "switch" {
 		am = m.host
 	}
 	pins := index.pins(in, circuit.link, a, b)
-	if !pins.allows(am.ModelRevisionId, bm.ModelRevisionId) {
-		return nil, nil
+	use := linkApplication(circuit.link, a, b)
+	resolve := func(d device, port cm.CmdbPortTemplate, socket b300MPO, standard cm.CmdbModelRevision, pin uuid.UUID) *c.KickoffOpticalShuffleOptic {
+		if pin == uuid.Nil && len(rules.stock["optic"]) == 0 {
+			return &c.KickoffOpticalShuffleOptic{ModelRevisionId: standard.ModelRevisionId, ConnectorOrdinal: socket.socket, OpticalChannel: socket.lane}
+		}
+		choices := []cm.CmdbModelRevision{standard}
+		if pin != uuid.Nil {
+			choices = []cm.CmdbModelRevision{index.models[pin]}
+		} else if len(rules.stock["optic"]) > 0 {
+			choices = index.optics[strings.ToUpper(value(port.Connector))]
+		}
+		for _, m := range choices {
+			if !rules.opticAllowed(use, d, m) {
+				continue
+			}
+			x := Ext(m)
+			if opticConnector(m) != "MPO-12/APC" || str(x, "fiber_mode") != "single_mode" || str(x, "cooling_shell") != str(Ext(standard), "cooling_shell") || number(x, "wavelength_nm") != number(Ext(standard), "wavelength_nm") {
+				continue
+			}
+			attach := c.KickoffOpticalShuffleOptic{ModelRevisionId: m.ModelRevisionId, ConnectorOrdinal: socket.socket, OpticalChannel: socket.lane}
+			end := opticalLinkEnd(d.key, port)
+			if attachShuffleOptic(&end, d, attach, m, index, circuit.link.technology, pairRate(circuit.link)) == nil {
+				return &attach
+			}
+		}
+		return nil
 	}
-	return &c.KickoffOpticalShuffleOptic{ModelRevisionId: am.ModelRevisionId, ConnectorOrdinal: circuit.a.socket, OpticalChannel: circuit.a.lane},
-		&c.KickoffOpticalShuffleOptic{ModelRevisionId: bm.ModelRevisionId, ConnectorOrdinal: circuit.b.socket, OpticalChannel: circuit.b.lane}
+	return resolve(a, circuit.link.ap, circuit.a, am, pins.a), resolve(b, circuit.link.bp, circuit.b, bm, pins.b)
 }
 
 func b300PanelPlacement(panel device, near string, racks []*rack, policy c.KickoffPlanningPolicy) device {
@@ -203,33 +226,41 @@ func planB300OpticalRoutes(in c.KickoffInteractiveInput, ds []device, rs []*rack
 		rackIndex[r.input.ResourceKey] = r
 	}
 	graph, cache := mediumGraph(in, "fiber"), map[string]map[string]float32{}
-	type spanKey struct{ a, b string }
-	spans := map[spanKey]cm.CmdbModelRevision{}
-	selectSpan := func(a, b device) cm.CmdbModelRevision {
-		key := spanKey{a.key, b.key}
-		if c, ok := spans[key]; ok {
-			return c
+	rules := newMaterialPolicy(in, index)
+	spans := map[b300MPO]cm.CmdbModelRevision{}
+	reserved := map[uuid.UUID]int{}
+	selectSpan := func(key b300MPO, a, b device, use string) cm.CmdbModelRevision {
+		if m, ok := spans[key]; ok {
+			return m
 		}
-		var selected cm.CmdbModelRevision
 		_, upper, basis := cableRouteRange(a, b, rackIndex[a.rack], rackIndex[b.rack], graph, cache, policy)
-		if basis != "unknown" {
-			if i := slices.IndexFunc(materials.cables, func(m cm.CmdbModelRevision) bool {
-				return number(Ext(m), "length_m") >= upper+policy.ServiceSlackM
-			}); i >= 0 {
-				selected = materials.cables[i]
+		var first cm.CmdbModelRevision
+		if basis == "unknown" {
+			return first
+		}
+		for _, m := range materials.cables {
+			if !rules.allows("cable", use, m) || number(Ext(m), "length_m") < upper+policy.ServiceSlackM {
+				continue
+			}
+			if first.ModelRevisionId == uuid.Nil {
+				first = m
+			}
+			demand, limited := rules.stock["cable"][m.ModelRevisionId]
+			if !limited || reserved[m.ModelRevisionId] < demand.Quantity {
+				return m
 			}
 		}
-		spans[key] = selected
-		return selected
+		return first
 	}
 	var findings []c.KickoffPlanningIssue
 	routes := slices.Clone(value(site.OpticalShuffleRoutes))
 	missing := map[string]int{}
 	emit := func(circuit b300OpticalCircuit, panel *device, block int) {
 		link := circuit.link
-		aOptic, bOptic := materials.attachments(circuit, devices, in, index)
+		aOptic, bOptic := materials.attachments(circuit, devices, in, index, rules)
 		a, b := devices[link.a], devices[link.b]
-		if aOptic == nil || a.rack == "" || b.rack == "" {
+		use := linkApplication(link, a, b)
+		if aOptic == nil || bOptic == nil || a.rack == "" || b.rack == "" {
 			missing[link.group]++
 			return
 		}
@@ -247,8 +278,10 @@ func planB300OpticalRoutes(in c.KickoffInteractiveInput, ds []device, rs []*rack
 			segments = [][2]device{{a, *panel}, {*panel, b}}
 		}
 		var total float32
-		for _, segment := range segments {
-			selected := selectSpan(segment[0], segment[1])
+		keys := [2]b300MPO{circuit.a, circuit.b}
+		keys[0].lane, keys[1].lane = 0, 0
+		for ordinal, segment := range segments {
+			selected := selectSpan(keys[ordinal], segment[0], segment[1], use)
 			if selected.ModelRevisionId == uuid.Nil || !opticalMethodFits(link, selected, in) {
 				missing[link.group]++
 				return
@@ -259,6 +292,12 @@ func planB300OpticalRoutes(in c.KickoffInteractiveInput, ds []device, rs []*rack
 				return
 			}
 			route.CableModelRevisionIds = append(route.CableModelRevisionIds, selected.ModelRevisionId)
+		}
+		for i, id := range route.CableModelRevisionIds {
+			if _, exists := spans[keys[i]]; !exists {
+				spans[keys[i]] = index.models[id]
+				reserved[id]++
+			}
 		}
 		routes = append(routes, route)
 	}

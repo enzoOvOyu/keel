@@ -17,6 +17,7 @@ import (
 
 type planningBOMRow struct {
 	Sheet, Model, SKU, Configuration, Kind, Role, Service string
+	StandardLengthM                                       float32
 	Row, Quantity                                         int
 }
 
@@ -28,16 +29,18 @@ func bomColumn(raw string) string {
 		return -1
 	}, raw)
 	switch key {
-	case "model", "modelname", "modelnumber", "productmodel", "型号", "设备型号", "产品型号", "物料型号", "型号model":
+	case "model", "modelname", "modelnumber", "productmodel", "型号", "设备型号", "产品型号", "物料型号", "型号model", "线缆型号", "光模块型号":
 		return "model"
 	case "modelrevisionid", "sku", "pn", "partno", "partnumber", "物料编码", "料号", "partnumber料号", "料号partnumber":
 		return "sku"
 	case "vendorconfiguration", "vendorconfig", "configurationvariant", "publishedconfiguration", "modelconfiguration", "modelvariant", "厂商配置", "型号配置", "型号版本", "规格版本", "配置版本":
 		return "configuration"
-	case "qty", "quantity", "count", "数量", "需求数量", "采购数量", "数量qty", "qty数量":
+	case "qty", "quantity", "count", "数量", "需求数量", "采购数量", "数量qty", "qty数量", "需求":
 		return "quantity"
-	case "role", "purpose", "networkrole", "用途", "角色", "设备角色", "设备用途", "网络用途":
+	case "role", "purpose", "networkrole", "用途", "角色", "设备角色", "设备用途", "网络用途", "业务类型":
 		return "role"
+	case "标准线长m", "标准长度m", "lengthm":
+		return "length_m"
 	case "type", "category", "devicetype", "itemtype", "设备类型", "物料类型", "类型", "类别":
 		return "type"
 	}
@@ -195,7 +198,7 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 
 		matches = slices.DeleteFunc(matches, func(model cmdb.PlanningBOMModel) bool {
 			m := bomKind(model.Type)
-			return kind != "" && m != kind || kind == "" && row.Role == "" && category == "gpu" && m == "server" && model.Platform == ""
+			return (m == "cable" && row.StandardLengthM > 0 && model.LengthM != row.StandardLengthM) || kind != "" && m != kind || kind == "" && row.Role == "" && category == "gpu" && m == "server" && model.Platform == ""
 		})
 		var found cmdb.PlanningBOMModel
 		if len(matches) == 1 {
@@ -214,6 +217,17 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 			case "storage":
 				kind = "storage"
 			}
+		}
+		material := kind == "optic" || kind == "cable"
+		if category == "equipment" && material || category == "materials" && !material {
+			continue
+		}
+		if material && row.Role != "" {
+			item.SourceUse = &row.Role
+			item.Applications = skill.BOMMaterialApplications(row.Role)
+		}
+		if material && row.StandardLengthM > 0 {
+			item.StandardLengthM = &row.StandardLengthM
 		}
 		var issue string
 		if len(matches) == 0 {
@@ -256,7 +270,11 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 			if revision != nil {
 				item.Material = &c.KickoffPlanningMaterialDemand{
 					ModelRevisionId: *revision, MaterialType: c.KickoffPlanningMaterialDemandMaterialType(kind), Label: &label, Quantity: row.Quantity,
+					Applications: item.Applications,
 				}
+			}
+			if item.Material != nil && row.Role != "" {
+				item.Material.SourceUses = &[]string{row.Role}
 			}
 		} else if kind != "" {
 			item.Device = &c.KickoffInteractiveDeviceGroup{GroupKey: bomGroupKey(source, category, row), AssetType: kind, ModelDescription: label, ModelRevisionId: revision, Quantity: row.Quantity, Purpose: purpose}

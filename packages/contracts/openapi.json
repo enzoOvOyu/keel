@@ -61669,10 +61669,25 @@
       "KickoffPlanningBOMCategory": {
         "type": "string",
         "enum": [
+          "equipment",
+          "materials",
           "gpu",
           "cpu",
           "storage",
           "network"
+        ]
+      },
+      "KickoffMaterialApplication": {
+        "type": "string",
+        "enum": [
+          "compute_access",
+          "compute_uplink",
+          "management_access",
+          "management_uplink",
+          "storage_access",
+          "storage_uplink",
+          "oob_access",
+          "oob_uplink"
         ]
       },
       "KickoffPlanningMaterialDemand": {
@@ -61703,6 +61718,24 @@
           "label": {
             "type": "string",
             "maxLength": 200
+          },
+          "bom_source_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Source document of the confirmed material BOM."
+          },
+          "source_uses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "applications": {
+            "description": "Applicable planning link uses. Omit for stock shared across compatible uses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffMaterialApplication"
+            }
           }
         }
       },
@@ -61777,6 +61810,20 @@
           },
           "material": {
             "$ref": "#/components/schemas/KickoffPlanningMaterialDemand"
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffMaterialApplication"
+            }
+          },
+          "source_use": {
+            "type": "string"
+          },
+          "standard_length_m": {
+            "type": "number",
+            "format": "float",
+            "exclusiveMinimum": 0
           },
           "material_type": {
             "type": "string",
@@ -63491,7 +63538,7 @@
             }
           },
           "optic_choices": {
-            "description": "Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.",
+            "description": "Optional exact optic revision per reviewed port profile or business/{application}/{host|switch|spine} endpoint. Omit a key for automatic selection.",
             "type": "object",
             "additionalProperties": {
               "type": "string",
@@ -63499,7 +63546,7 @@
             }
           },
           "cable_choices": {
-            "description": "Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.",
+            "description": "Exact SKU for a grouped connection specification, or a cable family anchored by a catalog revision for business/{application}. The solver sizes the latter by route length.",
             "type": "array",
             "items": {
               "type": "object",

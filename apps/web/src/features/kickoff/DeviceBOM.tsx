@@ -27,10 +27,12 @@ type BOM = S["KickoffPlanningBOM"];
 type Row = S["KickoffPlanningBOMItem"];
 type Words = (zh: string, en: string) => string;
 
-const categories: Category[] = ["gpu", "cpu", "storage", "network"];
+const categories: Category[] = ["equipment", "materials"];
 const pending = (task?: BOM) =>
   task?.status === "queued" || task?.status === "running";
 const labels = (w: Words): Record<Category, string> => ({
+  equipment: w("设备 BOM","Equipment BOM"),
+  materials: w("线缆与光模块 BOM","Cable and optic BOM"),
   gpu: "GPU BOM",
   cpu: "CPU BOM",
   storage: w("存储 BOM", "Storage BOM"),
@@ -72,7 +74,7 @@ export function DeviceBOM({
   const selectedCategory = params.get("bom_category") as Category;
   const category = categories.includes(selectedCategory)
     ? selectedCategory
-    : "gpu";
+    : "equipment";
   const requested = params.get("bom");
   const fileRef = useRef<HTMLInputElement>(null);
   // 文件选择器可能在 URL 完成切换前打开，上传使用刚选中的分类。
@@ -453,7 +455,7 @@ function BOMResult({
       value.device_groups.map((group) => [group.group_key, group]),
     );
     const demands = new Map(
-      (value.material_demands ?? []).map((row) => [row.model_revision_id, row]),
+      (value.material_demands ?? []).filter(row=> category!=="materials" || !row.bom_source_id).map((row) => [row.model_revision_id, row]),
     );
     const imported = new Map<string, Material>();
     for (const row of rows) {
@@ -463,7 +465,10 @@ function BOMResult({
         const prior = imported.get(row.material.model_revision_id);
         imported.set(row.material.model_revision_id, {
           ...row.material,
+          bom_source_id: result.source_document_id,
           quantity: row.material.quantity + (prior?.quantity ?? 0),
+          source_uses: [...new Set([...(prior?.source_uses ?? []), ...(row.material.source_uses ?? (row.source_use?[row.source_use]:[]))])],
+          applications: [...new Set([...(prior?.applications ?? []), ...(row.material.applications ?? [])])],
         });
       }
     }
@@ -476,6 +481,7 @@ function BOMResult({
       return false;
     change({
       ...value,
+      ...(imported.size ? {cabling_method:"recommend" as const,site_constraints:{...value.site_constraints,allowed_cable_media:undefined,preferred_cabling:undefined}} : {}),
       device_groups: [...groups.values()],
       material_demands: [...demands.values()],
       resource_source_ids: [
@@ -556,7 +562,7 @@ function BOMResult({
                     </div>
                   )}
                   {row.material_type && (
-                    <div>{kindLabel(row.material_type)}</div>
+                    <div>{[kindLabel(row.material_type),row.source_use,row.standard_length_m ? row.standard_length_m+" m":undefined].filter(Boolean).join(" · ")}</div>
                   )}
                   <BOMModelMatch row={row} w={w} />
                 </td>
@@ -597,6 +603,8 @@ function BOMResult({
                   if (match.model_revision_id)
                     row.material = {
                       material_type: match.asset_type,
+                      applications:active.applications,
+                      source_uses:active.source_use?[active.source_use]:undefined,
                       model_revision_id: match.model_revision_id,
                       label: match.label,
                       quantity,
@@ -712,6 +720,7 @@ function BOMResult({
           {(active.device || active.material_type) && (
             <DemandConfigurationPicker
               modelType={active.device?.asset_type ?? active.material_type!}
+              standardLengthM={active.material_type==="cable"?active.standard_length_m:undefined}
               initialSearch={active.model}
               value={
                 active.device?.model_revision_id ??
@@ -744,6 +753,9 @@ function BOMResult({
                     ...active,
                     issue: undefined,
                     material: {
+                      ...active.material,
+                      applications: active.applications,
+                      source_uses:active.source_use?[active.source_use]:undefined,
                       model_revision_id: id,
                       material_type: active.material_type,
                       quantity: active.quantity,
@@ -764,10 +776,11 @@ function BOMResult({
           )}
         </p>
       )}
+      {category==="materials" && eligible<rows.length && <p className="text-sm text-muted-foreground">{w("点选待核对的行，确认对应的已发布型号和数量后应用整份物料清单。","Select each unresolved line and confirm its catalog model and quantity before applying the complete material BOM.")}</p>}
       <div className="flex justify-end">
         <Button
           type="button"
-          disabled={!eligible || disabled}
+          disabled={!eligible || disabled || (category==="materials" && eligible!==rows.length)}
           onClick={() => {
             if (apply()) {
               setApplyError(false);

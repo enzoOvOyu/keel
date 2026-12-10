@@ -12321,7 +12321,9 @@ export interface components {
             mappings: components["schemas"]["KickoffPlanningColumnMap"][];
         };
         /** @enum {string} */
-        KickoffPlanningBOMCategory: "gpu" | "cpu" | "storage" | "network";
+        KickoffPlanningBOMCategory: "equipment" | "materials" | "gpu" | "cpu" | "storage" | "network";
+        /** @enum {string} */
+        KickoffMaterialApplication: "compute_access" | "compute_uplink" | "management_access" | "management_uplink" | "storage_access" | "storage_uplink" | "oob_access" | "oob_uplink";
         KickoffPlanningMaterialDemand: {
             /** Format: uuid */
             model_revision_id: string;
@@ -12329,6 +12331,14 @@ export interface components {
             material_type: "cable" | "optic";
             quantity: number;
             label?: string;
+            /**
+             * Format: uuid
+             * @description Source document of the confirmed material BOM.
+             */
+            bom_source_id?: string;
+            source_uses?: string[];
+            /** @description Applicable planning link uses. Omit for stock shared across compatible uses. */
+            applications?: components["schemas"]["KickoffMaterialApplication"][];
         };
         KickoffPlanningBOMMatch: {
             converged_service?: components["schemas"]["KickoffConvergedService"];
@@ -12349,6 +12359,10 @@ export interface components {
             quantity: number;
             device?: components["schemas"]["KickoffInteractiveDeviceGroup"];
             material?: components["schemas"]["KickoffPlanningMaterialDemand"];
+            applications?: components["schemas"]["KickoffMaterialApplication"][];
+            source_use?: string;
+            /** Format: float */
+            standard_length_m?: number;
             /** @enum {string} */
             material_type?: "cable" | "optic";
             /** @description Resolved evidence kept for review when the requested quantity is unclear. */
@@ -12721,11 +12735,11 @@ export interface components {
             objectives: string[];
             /** @description Customer context for the planning Skill. Only confirmed structured inputs affect the deterministic planner. */
             customer_notes?: string[];
-            /** @description Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection. */
+            /** @description Optional exact optic revision per reviewed port profile or business/{application}/{host|switch|spine} endpoint. Omit a key for automatic selection. */
             optic_choices?: {
                 [key: string]: string;
             };
-            /** @description Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length. */
+            /** @description Exact SKU for a grouped connection specification, or a cable family anchored by a catalog revision for business/{application}. The solver sizes the latter by route length. */
             cable_choices?: {
                 compatibility_key: string;
                 /** Format: uuid */

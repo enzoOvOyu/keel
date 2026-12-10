@@ -249,6 +249,13 @@ func TestCableLengthSelectionAndPinnedRecalculation(t *testing.T) {
 	if len(bom) != 2 || value(length) != 15 {
 		t.Fatal("select the minimum suitable standard length for each route", bom, length, issues)
 	}
+	stockInput := in
+	stockInput.MaterialDemands = &[]c.KickoffPlanningMaterialDemand{{ModelRevisionId: catalog[1].ModelRevisionId, MaterialType: "cable", Quantity: 3, Applications: &[]c.KickoffMaterialApplication{"oob_access"}}}
+	stockInput.PathSegments = &[]c.KickoffPlanningPath{{SegmentKey: "tray-entry", FromNode: "r0", ToNode: "tray-A", LengthM: 1, Kind: ptr("overhead")}, {SegmentKey: "tray-near", FromNode: "tray-A", ToNode: "r1", LengthM: 1, Kind: ptr("overhead")}, {SegmentKey: "tray-far", FromNode: "tray-A", ToNode: "r2", LengthM: 5, Kind: ptr("overhead")}}
+	_, stockBOM, _, stockMeters, _, _ := planCables(ds, racks, pairs, catalog, stockInput, policy, catalogTypes(catalog, "cable"))
+	if len(stockBOM) != 1 || value(stockBOM[0].ModelRevisionId) != catalog[1].ModelRevisionId || value(stockBOM[0].Quantity) != 2 || value(stockMeters) != 20 {
+		t.Fatalf("BOM did not constrain both tray runs: %+v", stockBOM)
+	}
 	clone := in
 	newPaths := append([]c.KickoffPlanningPath{}, *in.PathSegments...)
 	newPaths[0].LengthM = 2
@@ -362,5 +369,15 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, catalogTypes(catalog, "cable"))
 	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != len(catalog) || total != nil {
 		t.Fatal("unknown path lost demand or silently chose shortest SKU", bom)
+	}
+}
+
+func TestMaterialBOMOpticUseFollowsNetworkAndEndpoint(t *testing.T) {
+	model := cm.CmdbModelRevision{ModelRevisionId: uuid.New()}
+	d := c.KickoffPlanningMaterialDemand{ModelRevisionId: model.ModelRevisionId, MaterialType: "optic", Quantity: 2, SourceUses: ptr([]string{"RDMA-TOR两端 + TCP-LF侧"}), Applications: ptr([]c.KickoffMaterialApplication{"compute_uplink", "management_uplink"})}
+	rules := newMaterialPolicy(c.KickoffInteractiveInput{MaterialDemands: &[]c.KickoffPlanningMaterialDemand{d}}, nil)
+	lower, upper := device{kind: "switch", role: "leaf"}, device{kind: "switch", role: "spine"}
+	if !rules.opticAllowed("compute_uplink", lower, model) || !rules.opticAllowed("compute_uplink", upper, model) || rules.opticAllowed("management_uplink", lower, model) || !rules.opticAllowed("management_uplink", upper, model) || rules.opticAllowed("oob_access", lower, model) {
+		t.Fatal("optic applied outside its stated service or endpoint")
 	}
 }

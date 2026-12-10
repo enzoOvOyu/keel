@@ -90,7 +90,7 @@ func architectureOpticFindings(in c.KickoffInteractiveInput, proposal c.KickoffE
 	hasScopedChoice := false
 	for key, id := range choices {
 		deviceGroup, _, _ := strings.Cut(key, "/")
-		if !groupKeys[deviceGroup] {
+		if !groupKeys[deviceGroup] && !strings.HasPrefix(key, "business/compute_") {
 			continue
 		}
 		hasScopedChoice = true
@@ -124,6 +124,11 @@ func architectureOpticFindings(in c.KickoffInteractiveInput, proposal c.KickoffE
 			profile := index.profile(d, end.port, link)
 			key := profile.key()
 			id := choices[key]
+			business := opticBusinessKey(linkApplication(link, endpoints[link.a], endpoints[link.b]), d)
+			if pinned := choices[business]; pinned != uuid.Nil {
+				id = pinned
+				key = business + "/" + key
+			}
 			if id == uuid.Nil || seen[key] {
 				continue
 			}

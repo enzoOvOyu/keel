@@ -589,6 +589,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			return planningError("MATERIAL_MODEL_REQUIRED", "请选择类型一致的已发布线缆或光模块配置 / Select a published cable or optic revision")
 		}
 		materials[demand.ModelRevisionId] = model
+		planningCatalog = append(planningCatalog, model)
 	}
 	for _, choice := range deref(input.CableChoices) {
 		if model, exists := models[choice.ModelRevisionId]; exists && modelTypes[model.ModelRevisionId] == "cable" {
@@ -880,6 +881,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			if model, ok := models[id]; ok && modelTypes[id] == "optic" {
 				pinned.Cables = append(pinned.Cables, model)
 			}
+		}
+		for _, m := range materials {
+			pinned.Cables = append(pinned.Cables, m)
 		}
 		pinned.Cables = uniquePlanningModels(pinned.Cables)
 		pinnedIDs := make([]uuid.UUID, 0, len(pinned.Models)+len(pinned.Cables))

@@ -99,6 +99,7 @@ export function DemandConfigurationPicker(props: ConfigurationPickerProps) {
   const query = searchable(search);
   const entries = (catalog.data ?? []).filter((row) => {
     if (!row.revision || !row.variant) return false;
+    if (props.standardLengthM && Number(row.revision.specification.extensions?.length_m) !== props.standardLengthM) return false;
     if (
       platform &&
       row.revision.specification.infrastructure?.compute_platform !==

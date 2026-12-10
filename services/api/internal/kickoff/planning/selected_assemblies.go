@@ -73,6 +73,7 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 	}
 	bom := map[uuid.UUID]*c.KickoffPlanningRecord{}
 	selected, meters, slack := 0, float32(0), float32(0)
+	rules := newMaterialPolicy(in, index)
 	for anchor, links := range groups {
 		first := links[0]
 		port := first.ap
@@ -95,6 +96,9 @@ func selectChannelAssemblies(pairs []pair, records []c.KickoffPlanningRecord, in
 		var chosenLength, longest float32
 		var chosenPreferred bool
 		for _, m := range options {
+			if !rules.allows("cable", linkApplication(first.pair, devices[first.a], devices[first.b]), m) {
+				continue
+			}
 			x := Ext(m)
 			length := number(x, "length_m")
 			preferred := !isManagementPlane(first.plane) && preferredCable(m, in)

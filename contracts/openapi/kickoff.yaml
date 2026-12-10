@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.83.0
+  version: 1.84.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8791,9 +8791,20 @@ components:
         material_type: {type: string, enum: [cable, optic]}
         quantity: {type: integer, minimum: 1, maximum: 100000}
         label: {type: string, maxLength: 200}
+        bom_source_id: {type: string, format: uuid, description: Source document of the confirmed material BOM.}
+        source_uses:
+          type: array
+          items: {type: string}
+        applications:
+          description: Applicable planning link uses. Omit for stock shared across compatible uses.
+          type: array
+          items: {$ref: '#/components/schemas/KickoffMaterialApplication'}
+    KickoffMaterialApplication:
+      type: string
+      enum: [compute_access, compute_uplink, management_access, management_uplink, storage_access, storage_uplink, oob_access, oob_uplink]
     KickoffPlanningBOMCategory:
       type: string
-      enum: [gpu, cpu, storage, network]
+      enum: [equipment, materials, gpu, cpu, storage, network]
     KickoffPlanningBOM:
       type: object
       additionalProperties: false
@@ -8832,6 +8843,11 @@ components:
         quantity: {type: integer}
         device: {$ref: '#/components/schemas/KickoffInteractiveDeviceGroup'}
         material: {$ref: '#/components/schemas/KickoffPlanningMaterialDemand'}
+        applications:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffMaterialApplication'}
+        source_use: {type: string}
+        standard_length_m: {type: number, format: float, exclusiveMinimum: 0}
         material_type: {type: string, enum: [cable, optic]}
         unresolved_quantity:
           description: Resolved evidence kept for review when the requested quantity is unclear.
@@ -8911,11 +8927,11 @@ components:
           type: array
           items: {type: string}
         optic_choices:
-          description: Optional exact optic revision per device-group port profile key returned by device demand review. Omit a key for automatic selection.
+          description: Optional exact optic revision per reviewed port profile or business/{application}/{host|switch|spine} endpoint. Omit a key for automatic selection.
           type: object
           additionalProperties: {type: string, format: uuid}
         cable_choices:
-          description: Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.
+          description: Exact SKU for a grouped connection specification, or a cable family anchored by a catalog revision for business/{application}. The solver sizes the latter by route length.
           type: array
           items:
             type: object

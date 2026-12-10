@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-10.5"
+const Version = "planning-2026-12-10.6"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1093,6 +1093,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	} else {
 		index = makeCableIndex(catalog, kinds)
 	}
+	materialRules := newMaterialPolicy(in, index)
 	labelFor := func(id uuid.UUID) string {
 		return cableRevisionLabel(index.models[id])
 	}
@@ -1134,6 +1135,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	portRecords := map[string]bool{}
 	for _, e := range pairs {
 		a, b := byDevice[e.a], byDevice[e.b]
+		application := linkApplication(e, a, b)
 		ar, br := byRack[a.rack], byRack[b.rack]
 		key := plannedConnectionKey(e)
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
@@ -1327,7 +1329,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 					record.LengthMinM, record.LengthMaxM, record.LengthBasis = nil, nil, nil
 				}
 			}
-			if basis == "unknown" || maxL > length ||
+			scope := span.application
+			validMaterial := materialRules.allows("cable", scope, span.model)
+			for _, end := range span.optics {
+				if end.optic.ModelRevisionId != uuid.Nil && !materialRules.opticAllowed(scope, byDevice[end.device], end.optic) {
+					validMaterial = false
+				}
+			}
+			if !validMaterial || basis == "unknown" || maxL > length ||
 				!opticalMethodFits(e, span.model, in) {
 				missing++
 				if basis == "unknown" {
@@ -1380,7 +1389,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		if (management || (method != "dac" && method != "aoc")) &&
 			!index.ambiguousShell(a, e.ap, e) && !index.ambiguousShell(b, e.bp, e) {
 			for _, option := range index.optical(e, a, b) {
-				if !opticalMethodFits(e, option.fiber, in) || !pins.allows(option.a.ModelRevisionId, option.b.ModelRevisionId) {
+				if !materialRules.opticAllowed(application, a, option.a) || !materialRules.opticAllowed(application, b, option.b) || !opticalMethodFits(e, option.fiber, in) || !pins.allows(option.a.ModelRevisionId, option.b.ModelRevisionId) {
 					continue
 				}
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
@@ -1403,7 +1412,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		mediumRoutes := map[string]routeRange{}
 		lengthUnavailable := false
 		for _, m := range pool {
-			if seenCandidates[m.ModelRevisionId] {
+			if !materialRules.allows("cable", application, m) || seenCandidates[m.ModelRevisionId] {
 				continue
 			}
 			seenCandidates[m.ModelRevisionId] = true
@@ -1511,8 +1520,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			for i, candidate := range candidates {
 				_, hasRoute := mediumRoutes[cableMedium(str(Ext(candidate), "cable_construction"))]
 				if basis != "unknown" || hasRoute {
-					chosen = i
-					break
+					if chosen < 0 {
+						chosen = i
+					}
+					stock, limited := materialRules.stock["cable"][candidate.ModelRevisionId]
+					if !limited || counts[candidate.ModelRevisionId] < stock.Quantity {
+						chosen = i
+						break
+					}
 				}
 			}
 		}

@@ -1,3 +1,4 @@
+import { BusinessCabling } from "./BusinessCabling";
 import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -662,38 +663,7 @@ export function NetworkPlanningInputs({
       )}
     </>
   );
-  const cablingOptions: [NonNullable<InputModel["cabling_method"]>, string][] =
-    [
-      ["recommend", w("按端口和距离匹配", "Match ports and distance")],
-      ["aoc", w("AOC 一体式有源光缆", "AOC active optical cable")],
-      ["apc", w("光模块＋APC 光纤", "Transceivers + APC fiber")],
-    ];
-  cablingOptions.push(["dac", "DAC"]);
-  cablingOptions.push([
-    "optical_transceiver",
-    w("光模块＋光纤", "Transceivers + fiber"),
-  ]);
-  const media = value.site_constraints?.allowed_cable_media ?? [];
-  const preference = value.site_constraints?.preferred_cabling ?? (media.length === 1 && media[0] === "copper" ? "shortest_compatible" : "optical_transceiver");
-  const mediaLabel =
-    media.length === 1
-      ? media[0] === "fiber"
-        ? w("仅光纤", "Fiber only")
-        : w("仅铜缆", "Copper only")
-      : undefined;
-  const selectedMethod = value.cabling_method ?? "recommend";
-  const cableLabel = [
-    mediaLabel,
-    selectedMethod === "recommend" && preference === "shortest_compatible" ? w("按适配距离选型", "Shortest compatible") : cablingOptions.find(
-      ([key]) =>
-        key ===
-        (selectedMethod !== "recommend"
-          ? selectedMethod
-          : (preference ?? "recommend")),
-    )?.[1],
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const cableLabel = value.material_demands?.length ? w("按客户物料清单选型", "Match project BOM") : w("按架构方案推荐", "Design recommendation");
   const explicitStorage = value.site_constraints?.storage_groups?.find(
     (row) => row.network_group === activeGroup,
   );
@@ -1072,99 +1042,20 @@ export function NetworkPlanningInputs({
       anchor: "interactive-cabling",
       summary: cableLabel,
       description: w(
-        "用于计算网与独立存储网。规划生成按端口和路径匹配型号库规格。",
-        "For compute and dedicated storage. Planning matches catalog options to ports and routes.",
+        "按业务选择线缆，按安装位置选择光模块。",
+        "Choose cables by service and optics by installation point.",
       ),
       content: (
         <>
-          <PlanningChoices
-            label={w("允许介质", "Allowed media")}
-            value={media.length === 1 ? media[0] : ""}
-            options={[
-              ["", w("光纤或铜缆", "Fiber or copper")],
-              ["fiber", w("仅光纤", "Fiber only")],
-              ["copper", w("仅铜缆", "Copper only")],
-            ]}
-            onChange={(medium) =>
-              change({
-                ...value,
-                cable_choices: undefined,
-                optic_choices:
-                  medium === "copper" ? undefined : value.optic_choices,
-                site_constraints: {
-                  ...value.site_constraints,
-                  allowed_cable_media: medium ? [medium] : undefined,
-                  preferred_cabling:
-                    (medium === "copper" && preference !== "dac") ||
-                    (medium === "fiber" && preference === "dac")
-                      ? undefined
-                      : preference,
-                },
-                cabling_method:
-                  medium &&
-                  selectedMethod !== "recommend" &&
-                  (medium === "copper") !== (selectedMethod === "dac")
-                    ? "recommend"
-                    : value.cabling_method,
-              })
-            }
-          />
-          <PlanningChoices
-            label={w("方案要求", "Cabling requirement")}
-            value={selectedMethod}
-            options={cablingOptions.filter(
-              ([method]) =>
-                method === "recommend" ||
-                !mediaLabel ||
-                (media[0] === "copper") === (method === "dac"),
-            )}
-            onChange={(cabling_method) =>
-              change({
-                ...value,
-                cabling_method,
-                cable_choices: undefined,
-                optic_choices: undefined,
-              })
-            }
-          />
-          {selectedMethod === "recommend" && (
-            <PlanningChoices
-              label={w("方案偏好", "Cabling preference")}
-              value={preference ?? ""}
-              options={[
-                ["shortest_compatible", w("按端口和距离匹配", "Match ports and distance")],
-                ...(mediaLabel && media[0] === "copper"
-                  ? []
-                  : ([
-                      ["aoc", "AOC"],
-                      [
-                        "optical_transceiver",
-                        w("光模块＋光纤", "Transceivers + fiber"),
-                      ],
-                    ] as const)),
-                ...(mediaLabel && media[0] === "fiber"
-                  ? []
-                  : ([["dac", "DAC"]] as const)),
-              ]}
-              onChange={(v) =>
-                change({
-                  ...value,
-                  site_constraints: {
-                    ...value.site_constraints,
-                    preferred_cabling: v || undefined,
-                  },
-                })
-              }
-            />
-          )}
-          {!!opticProfiles?.length && (
+          <BusinessCabling value={value} change={change} disabled={disabled} w={w}/>
+          {opticProfiles?.some(p=>value.optic_choices?.[p.key]) && (
             <div className="space-y-2 border-t pt-3">
               <Button type="button" variant="outline" size="sm"
                 aria-expanded={showOptics}
                 onClick={() => setShowOptics(!showOptics)}>
-                {showOptics ? w("收起光模块选型", "Hide optic choices") : w("指定光模块", "Choose optics")}
+                {showOptics ? w("收起光模块选型", "Hide optic choices") : w("已指定的端口模块", "Existing port overrides")}
               </Button>
-              {showOptics && opticProfiles.map((profile) => {
+              {showOptics && opticProfiles.filter(p=>value.optic_choices?.[p.key]).map((profile) => {
                 const selected = value.optic_choices?.[profile.key] ?? "";
                 return (
                   <label key={profile.key} className="grid gap-1 text-sm">

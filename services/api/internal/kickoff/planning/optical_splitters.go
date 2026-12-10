@@ -182,19 +182,28 @@ func selectOpticalSplitters(pairs []pair, records []c.KickoffPlanningRecord, ind
 	}
 	bom := map[uuid.UUID]*c.KickoffPlanningRecord{}
 	selected, meters, slack := 0, float32(0), float32(0)
+	rules := newMaterialPolicy(in, index)
 	for _, key := range slices.Sorted(maps.Keys(groups)) {
 		links := groups[key]
 		_, _, parent, _ := splitterPorts(links[0].pair)
 		if len(links) != use[key] || len(value(parent.BreakoutModes)) != 1 {
 			continue
 		}
-		for _, option := range options {
+		use := linkApplication(links[0].pair, devices[links[0].a], devices[links[0].b])
+		source, branch, _, _ := splitterPorts(links[0].pair)
+		allowed := options
+		if len(rules.stock)+len(rules.families) > 0 {
+			allowed = slices.DeleteFunc(slices.Clone(options), func(o opticalSplitter) bool {
+				return !rules.allows("cable", use, o.fiber) || !rules.opticAllowed(use, devices[source], o.source) || !rules.opticAllowed(use, devices[branch], o.branch)
+			})
+		}
+		for _, option := range allowed {
 			picked, ok := option.plan(links, index, devices, seen, in, route)
 			if !ok {
 				continue
 			}
 			for exit, branches := range picked.branches {
-				fiber := option.shortestForExit(options, picked.longest[exit])
+				fiber := option.shortestForExit(allowed, picked.longest[exit])
 				id, length := fiber.ModelRevisionId, number(Ext(fiber), "length_m")
 				if bom[id] == nil {
 					bom[id] = &c.KickoffPlanningRecord{RecordKey: "52-optical-splitter:" + id.String(), Kind: "bom", Label: cableRevisionLabel(fiber), ModelRevisionId: &id, Quantity: ptr(0), LengthM: &length, Status: "conditional_sku", QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisCatalogSku), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("cable")), Message: ptr(qualificationConditions(fiber))}

@@ -12,6 +12,7 @@ import (
 )
 
 type passiveSpan struct {
+	application string
 	assemblyKey string
 	model       cm.CmdbModelRevision
 	optics      [2]opticalEnd
@@ -219,7 +220,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			segment.b, segment.bp, segment.pb = b.device, b.port, b.port.Name
 			segment.linkRateBPS = rate
 			segment.passive = &passiveSpan{
-				assemblyKey: assembly, model: model, optics: span, connectors: [2]string{a.connector, b.connector},
+				application: linkApplication(link, devices[link.a], devices[link.b]), assemblyKey: assembly, model: model, optics: span, connectors: [2]string{a.connector, b.connector},
 				path: cm.CmdbPlannedOpticalPathSegment{
 					PathKey: plannedConnectionKey(link), Ordinal: ordinal + 1, SegmentCount: len(spans),
 				}}

@@ -3,6 +3,8 @@ package kickoff
 import (
 	"context"
 	"errors"
+	"github.com/xuri/excelize/v2"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -43,7 +45,7 @@ func usefulBOMModel(raw string) bool {
 	return true
 }
 
-func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func(planningBOMBlock) error) error {
+func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func(planningBOMBlock) error, category ...string) error {
 	var block planningBOMBlock
 	var header skill.BOMRow
 	var recent []skill.BOMRow
@@ -58,7 +60,26 @@ func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func
 		count, chars = 0, 0
 		return err
 	}
+	// An engineering workbook may also contain thousands of individual links.
+	// Prefer explicitly labelled material sheets to counting those links as stock.
+	selectedSheets := map[string]bool{}
+	if len(category) > 0 && category[0] == "materials" && strings.EqualFold(filepath.Ext(filename), ".xlsx") {
+		f, err := excelize.OpenFile(path)
+		if err != nil {
+			return err
+		}
+		for _, sheet := range f.GetSheetList() {
+			name := strings.ToLower(sheet)
+			if strings.Contains(name, "物料") || strings.Contains(name, "material") || strings.Contains(name, "bom") {
+				selectedSheets[sheet] = true
+			}
+		}
+		f.Close()
+	}
 	err := ingestion.Parse(ctx, path, filename, func(row ingestion.Row) error {
+		if len(selectedSheets) > 0 && !selectedSheets[row.Section] {
+			return nil
+		}
 		if block.Sheet != row.Section {
 			if err := flush(); err != nil {
 				return err
@@ -137,7 +158,8 @@ func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func
 			model = sku
 		}
 		if usefulBOMModel(model) {
-			block.Local = append(block.Local, planningBOMRow{Sheet: row.Section, Model: model, SKU: sku, Configuration: value("configuration"), Kind: value("type"), Role: value("role"), Row: row.Number, Quantity: bomQuantity(value("quantity"))})
+			length, _ := strconv.ParseFloat(value("length_m"), 32)
+			block.Local = append(block.Local, planningBOMRow{StandardLengthM: float32(length), Sheet: row.Section, Model: model, SKU: sku, Configuration: value("configuration"), Kind: value("type"), Role: value("role"), Row: row.Number, Quantity: bomQuantity(value("quantity"))})
 		}
 		return nil
 	})
@@ -232,7 +254,17 @@ func extractBOMBlock(block planningBOMBlock, lines []skill.BOMLine) []planningBO
 		if bomKind(local.Kind) == "" && cited(line.TypeEvidence, line.Row) {
 			local.Kind = line.Type
 		}
-		if _, normalized := bomDeviceRole("", bomKind(local.Kind), local.Role, ""); normalized == "" && skill.BOMConvergedService(local.Role) == "" && cited(line.RoleEvidence, line.Row) {
+		if bomKind(local.Kind) == "optic" || bomKind(local.Kind) == "cable" {
+			if local.StandardLengthM == 0 && line.StandardLengthColumn > 0 && line.StandardLengthColumn != line.QuantityColumn {
+				n, _ := strconv.ParseFloat(cells[line.StandardLengthColumn], 32)
+				if n > 0 {
+					local.StandardLengthM = float32(n)
+				}
+			}
+			if local.Role == "" && cited(line.RoleEvidence, line.Row) {
+				local.Role = source[line.RoleEvidence.Row][line.RoleEvidence.Column]
+			}
+		} else if _, normalized := bomDeviceRole("", bomKind(local.Kind), local.Role, ""); normalized == "" && skill.BOMConvergedService(local.Role) == "" && cited(line.RoleEvidence, line.Row) {
 			local.Role = line.Role
 			if label := source[line.RoleEvidence.Row][line.RoleEvidence.Column]; skill.BOMConvergedService(label) != "" {
 				local.Role = label
