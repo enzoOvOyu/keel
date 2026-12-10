@@ -231,19 +231,21 @@
         "key": "vera-rubin-nvl72-ncp-octal-compute-tray",
         "model_id": "48eb8ba2-82cb-4beb-8082-3d685ca924db",
         "variant_id": "6a1bc41b-055f-4848-8841-43ed105a34e0",
-        "model_revision_id": "f8a9db92-235a-455f-8e77-a015c12e2509",
+        "model_revision_id": "222df2fd-a11b-46f2-99be-52fc1ffcd8a7",
         "state": "published",
         "port_template_count": 8,
         "assembly_template_count": 0,
         "oob_based_on_revision_id": "5ee9a1c1-d4c4-4802-8443-e33d34346959",
         "approved_evidence_count": 21,
-        "content_verified": true
+        "content_verified": true,
+        "elevation_based_on_revision_id": "f8a9db92-235a-455f-8e77-a015c12e2509",
+        "rack_elevation_source": "1151654 / 2026-08-12 / p. 38"
       },
       {
         "key": "vera-rubin-nvl72-ncp-octal-rack",
         "model_id": "8992dfd6-bcfa-436b-92df-4a45335ace43",
         "variant_id": "df7a979b-7e01-47df-929e-6d262c7c8ebe",
-        "model_revision_id": "240d2858-ee24-4026-8691-6399c3f7a44d",
+        "model_revision_id": "5fc7485b-96cd-4be0-9f3f-e3eb97f290c5",
         "state": "published",
         "port_template_count": 4,
         "assembly_template_count": 5,
@@ -255,13 +257,17 @@
         "content_verified": true,
         "row_bmc_based_on_revision_id": "9c6ef929-c062-4de2-8cdf-f1813d68ca9b",
         "rack_wiring_based_on_revision_id": "438c1e31-a2ab-47c0-b8ab-be4138b6c190",
-        "profile_based_on_revision_id": "3d1768dc-e018-4000-b87d-d64f838fd154"
+        "profile_based_on_revision_id": "3d1768dc-e018-4000-b87d-d64f838fd154",
+        "elevation_based_on_revision_id": "240d2858-ee24-4026-8691-6399c3f7a44d",
+        "rack_elevation_source": "1151654 / 2026-08-12 / p. 38"
       },
       {
         "key": "vera-rubin-nvl72-ncp-nvlink-switch-tray",
         "model_id": "1f26305b-3eba-4ea4-a8ad-e9a0d46be181",
         "variant_id": "aa4e99c3-2a09-4878-aba5-22a2f9eff007",
-        "model_revision_id": "107b0e08-e5bc-4037-bde2-2ae0aca0c52c"
+        "model_revision_id": "90d2d286-e28e-4e59-b5ac-c5068ba3c245",
+        "elevation_based_on_revision_id": "107b0e08-e5bc-4037-bde2-2ae0aca0c52c",
+        "rack_elevation_source": "1151654 / 2026-08-12 / p. 38"
       }
     ]
   }

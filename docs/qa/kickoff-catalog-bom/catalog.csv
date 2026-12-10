@@ -148,7 +148,7 @@ rack_scale_system,NVIDIA DGX GB300 NVL72,global,d37b6f83-8317-4e1b-b8ff-abeff468
 rack_scale_system,NVIDIA DGX GB300 NVL72,global,d37b6f83-8317-4e1b-b8ff-abeff468f980,NVIDIA DGX GB300 NVL72 reference rack,9e144b34-4f1b-4973-93f5-7a325241d1f4,原厂参考 · GB300 135 kW 供电预算,,,,135000,19,4,,,,,已发布配置
 rack_scale_system,NVIDIA GB300 NVL72 Enterprise RA,global,4d408860-156d-4a34-93d3-9d8b7c8e4b68,Official exact planning specification,a8879df9-355d-4812-bf00-2f758992081c,official-2026-11-14-planning-v1,,142000,,,0,0,,,,,无可展开端口或装配模板；无整柜装配模板
 rack_scale_system,NVIDIA Vera Rubin NVL72,global,8992dfd6-bcfa-436b-92df-4a45335ace43,Enterprise Spectrum-X reference,2f33a555-9041-4951-b71f-857e4e093028,NVIDIA Enterprise RA 2026-12,,,,,0,4,,,,,无已登记的规划功耗依据
-rack_scale_system,NVIDIA Vera Rubin NVL72,global,8992dfd6-bcfa-436b-92df-4a45335ace43,NCP Spectrum-X 8-plane reference,240d2858-ee24-4026-8691-6399c3f7a44d,NCP 1151654 · NVLink 与双带外 ToR 装配,,,,227000,4,5,,,,,已发布配置
+rack_scale_system,NVIDIA Vera Rubin NVL72,global,8992dfd6-bcfa-436b-92df-4a45335ace43,NCP Spectrum-X 8-plane reference,5fc7485b-96cd-4be0-9f3f-e3eb97f290c5,NCP 1151654 · 48U 参考整柜,48,,,227000,4,5,,,,,已发布配置
 rack_scale_system,Supermicro SRS-GB200-NVL72-M1,global,ce4850ce-c3dc-4b0b-9d99-c369e4b70c9a,M1 official rack base hardware,be44341c-ab64-45bd-b726-ab6462a180b1,SRS GB200 NVL72 M1 · 48U · 600 × 1068 mm,48,135000,,,4,3,,,,,已发布配置
 rack_scale_system,Supermicro SRS-GB300-NVL72-M1,global,4ca427f1-6703-46ee-bac3-6b28724c037a,M1 official rack base hardware,dff9f513-4169-4caf-9192-546432396174,SRS GB300 NVL72 M1 · 48U · 托盘 OSFP 平顶,48,140000,,,4,3,,,,,已发布配置
 server,21,global,28862ab9-17f4-4a45-b823-c0d741c2c989,,,,,,,,,,,,,,无当前账号可选的已发布配置
@@ -166,6 +166,7 @@ server,NVIDIA DGX H100 System,global,eb439d87-7169-4498-ae58-5515862b98db,640GB 
 server,NVIDIA DGX H200 System,global,2aa16539-7bf5-57ab-b5bc-947fb2c1fb08,DGX H200 reference system,dc221705-5225-4e59-b54b-95788a20de80,计算端口 · 平顶光模块,8,10200,,,5,0,,,,,已发布配置
 server,NVIDIA DGX H200 System,global,2aa16539-7bf5-57ab-b5bc-947fb2c1fb08,AC PSU reference configuration,cef7a26a-48d9-499e-8baa-c38b8b4a77bc,H200 · ConnectX-7 存储与带内 QSFP112,8,10200,,,10,0,,,,,已发布配置
 server,NVIDIA HGX B200 NVL8,global,7ba40b05-2c52-40a2-a249-f6cc41bcf069,8 × B3140H + B3220,06d1354e-962c-41df-abfd-0b6d7b80a00d,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX B200 NVL8,global,7ba40b05-2c52-40a2-a249-f6cc41bcf069,Supermicro SYS-A22GA-NBRT-G1 · 8 × B3140H + B3220,743936bd-fc5f-4b07-b9cb-a7b50dfb87b3,Supermicro Gold Series · 10U · 最大 13.4 kW · Spectrum-X,10,13400,,,12,0,,,,,具体整机 10U 和满载 13.4 kW，网络按精选的 B3140H / B3220 适配器配置
 server,NVIDIA HGX B300 NVL8,global,314de043-1fc8-4e8d-b375-2da513cc7d8c,NCP Spectrum-X · 8 CX-8 / BF3240,d8c87677-f379-48c9-8999-7cdff50d935a,NCP v2 · CX-8、BF3240 与独立 BMC,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
 server,NVIDIA HGX H100 NVL8,global,d37e237f-99de-4f5a-ab81-82d2ff650210,8 × B3140H + B3220,598f4266-a449-425b-af1a-41d2f278ca0b,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
 server,NVIDIA HGX H200 NVL8,global,443cc03b-e987-496d-affd-41bc08d32e66,8 × B3140H + B3220,91797489-3628-4274-86c6-be637be726e5,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
@@ -197,7 +198,7 @@ switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,MSN2201-CB2FC /
 switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,920-9N110-00R1-NC0 (SN2201_M DC),c7e8dfb6-c614-4355-87d0-43d75c6a4dbf,Spectrum 平台与参考端口 · 2026.12,1,,100,,53,0,,,,,已发布配置
 switch,NVIDIA SN4700,global,6365b7e7-22aa-4646-9ed0-923f5b5a5470,920-9N301-00FB-0C0,0419b516-c526-4f39-811a-38a1934cde49,Spectrum 平台与参考端口 · 2026.12,1,,630,,32,0,,,,,已发布配置
 switch,NVIDIA SN5400,global,a540e1c6-03c1-43d2-81aa-2138206b05f6,920-9N42C-00FB-7C0 P2C AC,1eec0d1c-5056-4566-be66-11c2871924f2,official-2026-11-12-implementation-v1,2,,670,,66,0,,,,,已发布配置
-switch,NVIDIA SN5600,global,a0763012-020e-4787-b5e4-9807868f30f2,920-9N42F-00RI-7C0 C2P AC legacy,2d066cdd-4805-4cb8-ada6-f12f1aa49950,Spectrum-X · 64×800G / 128×400G · RJ45 管理口,2,,940,,66,0,,,,,已发布配置
+switch,NVIDIA SN5600,global,a0763012-020e-4787-b5e4-9807868f30f2,920-9N42F-00RI-7C0 C2P AC legacy,bbf2398b-05ee-4866-900c-f23da842f2d9,Spectrum-X · 2×400G / 4×200G / 8×100G · RJ45 管理口,2,,940,,66,0,,,,,已发布配置
 switch,NVIDIA SN5610,global,539c94cc-356b-5a09-958c-0b7ad1ca719f,64 OSFP + 2 SFP28 reference,571fecd6-7964-48b9-b382-be0fc8ad6c14,Spectrum 平台与参考端口 · 2026.12,2,,900,,67,0,,,,,已发布配置
 switch,NVIDIA SN6200-LD,global,9c63c694-de1d-41a9-b21c-ea829ff1d610,ETL256 · 平台参考,cbfbec45-7fe0-43a4-aa42-46baa62c7b8d,Spectrum-6 ASIC 与端口规格 · 2026.12,1,,,,32,0,,,,,无已登记的规划功耗依据
 switch,NVIDIA SN6600,global,611c085d-a718-4b3e-bb88-7d6477630d33,920-9N63F-00RI-3C0,a2478032-a6e2-4b41-987d-9291520cb4a3,Spectrum-6 ASIC 与端口规格 · 2026.12,3,4000,3940,,64,0,,,,,已发布配置
@@ -205,7 +206,7 @@ switch,NVIDIA SN6600-LD,global,6d4ff8d8-09f0-4fc3-a800-4fbb2980049d,920-9N62F-00
 switch,NVIDIA SN6800-LD,global,98fc58a3-92e3-4a1a-bed3-7ce50d9b5593,920-9N67K-00LA-GC0,9859abd1-89db-4f4a-a9b2-9f7404d7bf17,Spectrum-6 ASIC 与端口规格 · 2026.12,5,10500,8300,,514,0,,,,,已发布配置
 switch,NVIDIA SN6810-LD,global,973af05b-0c49-4863-b803-8e762f78e592,920-9N64K-00LI-GC0,588438b9-9021-4f19-a656-37eb37c550e7,Spectrum-6 ASIC 与端口规格 · 2026.12,2,2200,1960,,130,0,,,,,已发布配置
 switch,QA 型号目录 20261115 交换机草稿,tenant,3b818595-3ba5-40cb-a5c4-1b54362d4670,,,,,,,,,,,,,,无当前账号可选的已发布配置
-tray_module,NVIDIA Vera Rubin NVL72 Compute Tray,global,48eb8ba2-82cb-4beb-8082-3d685ca924db,NCP Spectrum-X 8-plane reference,f8a9db92-235a-455f-8e77-a015c12e2509,NCP 1151654 · 200G lanes and separate BMC,,,,,8,0,,,,,部件型号
+tray_module,NVIDIA Vera Rubin NVL72 Compute Tray,global,48eb8ba2-82cb-4beb-8082-3d685ca924db,NCP Spectrum-X 8-plane reference,222df2fd-a11b-46f2-99be-52fc1ffcd8a7,NCP 1151654 · 1U 计算托盘,1,,,,8,0,,,,,部件型号
 tray_module,NVIDIA Vera Rubin NVL72 Compute Tray,global,48eb8ba2-82cb-4beb-8082-3d685ca924db,Enterprise Spectrum-X reference,10fb015f-c2a6-4f23-9bf1-9a26d967bfec,NVIDIA Enterprise RA 2026-12,,,,,6,0,,,,,部件型号
-tray_module,NVIDIA Vera Rubin NVL72 NVLink Switch Tray,global,1f26305b-3eba-4ea4-a8ad-e9a0d46be181,NCP 1151654 reference design,107b0e08-e5bc-4037-bde2-2ae0aca0c52c,NCP 1151654 · NVLink 6 switch tray,,,,,3,0,,,,,部件型号
+tray_module,NVIDIA Vera Rubin NVL72 NVLink Switch Tray,global,1f26305b-3eba-4ea4-a8ad-e9a0d46be181,NCP 1151654 reference design,90d2d286-e28e-4e59-b5ac-c5068ba3c245,NCP 1151654 · 1U NVLink 交换托盘,1,,,,3,0,,,,,部件型号
 ups,Eaton 9PX3000IRT2U,global,2266d9cd-3f91-47e5-9944-6dedcd87007d,Official exact planning specification,7ae5facd-a188-4eae-89d5-f2963fd631a8,official-2026-11-14-planning-v1,2,,,,0,0,,,,,已发布配置

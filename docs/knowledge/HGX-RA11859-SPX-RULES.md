@@ -25,3 +25,6 @@ high-performance. Provider object storage and partner HPS serve separate storage
 
 ## Keel architecture program 06d1354e-962c-41df-abfd-0b6d7b80a00d
 {"node_fabric":{"revision":"RA-11859-001 V3","rules":[{"page":10,"table":1,"nodes_per_su":32,"tiers":3,"planes":1,"rails_per_leaf":2,"lane_gbps":400,"maximum_nodes":4096,"published_nodes":[128,256,512,4096]}]}}
+
+## Keel architecture program 743936bd-fc5f-4b07-b9cb-a7b50dfb87b3
+{"node_fabric":{"revision":"RA-11859-001 V3","rules":[{"page":10,"table":1,"nodes_per_su":32,"tiers":3,"planes":1,"rails_per_leaf":2,"lane_gbps":400,"maximum_nodes":4096,"published_nodes":[128,256,512,4096]}]}}

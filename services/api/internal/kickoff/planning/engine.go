@@ -628,7 +628,6 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 		}
 		geometryHeight := maxU
 		if maxU == 0 {
-			issues = append(issues, issue("model", "RACK_GEOMETRY_UNKNOWN", r.ResourceKey, "缺少机柜型号容量；只使用明确可用区间 / Using explicit available intervals", 1))
 			for _, v := range r.AvailableU {
 				maxU = max(maxU, v.Start+v.Height-1)
 			}
@@ -2785,9 +2784,11 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 		if i.Code == "POWER_UNKNOWN" || i.Code == "PLACEMENT_POWER_LIMIT" || i.Code == "SITE_FACILITY_CAPACITY_UNKNOWN" {
 			key += ":" + i.Subject + ":" + i.Message
 		}
+		mergeRacks := i.Detail != nil && (i.Code == "RACK_GEOMETRY_UNKNOWN" || i.Code == "ASSEMBLY_RACK_GEOMETRY_UNKNOWN" ||
+			i.Code == "ENDPOINT_SPEED_UNKNOWN" && value(i.Detail.Plane) == "oob")
 		if i.Detail != nil {
 			detail := *i.Detail
-			if i.Code == "ENDPOINT_SPEED_UNKNOWN" && value(detail.Plane) == "oob" {
+			if mergeRacks {
 				detail.RackKeys = nil
 			}
 			ref, _ := json.Marshal(detail)
@@ -2795,14 +2796,15 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 		}
 		if n, ok := index[key]; ok {
 			out[n].Count += i.Count
-			if i.Code == "ENDPOINT_SPEED_UNKNOWN" && i.Detail != nil && value(i.Detail.Plane) == "oob" {
+			if mergeRacks {
 				for _, rack := range value(i.Detail.RackKeys) {
 					all := value(out[n].Detail.RackKeys)
 					if !slices.Contains(all, rack) {
 						out[n].Detail.RackKeys = ptr(append(slices.Clone(all), rack))
 					}
 				}
-			} else if !strings.Contains(out[n].Subject, i.Subject) {
+			}
+			if !mergeRacks && !strings.Contains(out[n].Subject, i.Subject) {
 				out[n].Subject += " / " + i.Subject
 			}
 		} else {

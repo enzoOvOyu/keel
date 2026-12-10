@@ -138,9 +138,18 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		if r.heightU <= 0 {
 			rec.RackCapacityU = nil
 		}
-		if r.assemblyReserved && (r.heightU <= 0 || r.widthM <= 0 || r.depthM <= 0) {
-			solution.Issues = append(solution.Issues, issue("model", "ASSEMBLY_RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey,
-				"整柜型号尚缺柜高或外形尺寸；按已登记数据展示 / Rack-scale geometry is incomplete for this revision", 1))
+		if !r.assemblyReserved && r.heightU <= 0 {
+			finding := issue("model", "RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey,
+				"缺少机柜型号容量；只使用明确可用区间 / Using explicit available intervals", 1)
+			finding.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey}), ModelRevisionId: r.input.ModelRevisionId}
+			solution.Issues = append(solution.Issues, finding)
+		}
+		width, depth := r.routeFootprint()
+		if r.assemblyReserved && (r.heightU <= 0 || width <= 0 || depth <= 0) {
+			finding := issue("model", "ASSEMBLY_RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey,
+				"整柜缺高度或柜位尺寸；按已登记数据展示 / Rack-scale height or position dimensions are incomplete", 1)
+			finding.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey}), ModelRevisionId: r.assemblyModelID}
+			solution.Issues = append(solution.Issues, finding)
 		}
 		if r.room != nil {
 			rec.RackLayout = ptr(r.room.drawing)
