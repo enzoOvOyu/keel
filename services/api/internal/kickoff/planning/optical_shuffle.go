@@ -24,6 +24,7 @@ type opticalEnd struct {
 	port      cm.CmdbPortTemplate
 	cage      string
 	connector string
+	fiberMode string
 	lane      int
 	optic     cm.CmdbModelRevision
 }
@@ -179,6 +180,8 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			}
 			ingress := panelEnd(d.key, spec.ports[inputChannel.PortTemplatePath], inputChannel, rate)
 			egress := panelEnd(d.key, spec.ports[peer.PortTemplatePath], peer, rate)
+			ingress.fiberMode = str(Ext(d.model), "fiber_mode")
+			egress.fiberMode = ingress.fiberMode
 			spans = append(spans, [2]opticalEnd{start, ingress})
 			start = egress
 		}
@@ -188,7 +191,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			id := route.CableModelRevisionIds[ordinal]
 			model, ok := index.models[id]
 			if !ok || !shuffleCableFits(a, b, model, link.technology, rate) {
-				return nil, fmt.Errorf("%soptical span %s to %s: cable %s does not match both connectors, line rate and channel positions", location, a.cage, b.cage, id)
+				return nil, fmt.Errorf("%soptical span %s to %s: cable %s does not match the connectors, fiber mode, line rate or channel positions", location, a.cage, b.cage, id)
 			}
 			if a.cage == b.cage || peerCages[a.cage] != "" && peerCages[a.cage] != b.cage || peerCages[b.cage] != "" && peerCages[b.cage] != a.cage {
 				return nil, fmt.Errorf("point-to-point optical connector %s or %s has more than one physical peer", a.cage, b.cage)
@@ -241,9 +244,11 @@ func shuffleCableFits(a, b opticalEnd, cable cm.CmdbModelRevision, technology st
 	}
 	channels := int(fibers) / 2
 	limit := int64Number(x, "aggregate_speed_bps")
+	mode := str(x, "fiber_mode")
 	return left != "" && right != "" && a.lane == b.lane && a.lane > 0 && a.lane <= channels &&
 		(limit == 0 || limit >= int64(rate)*int64(a.lane)) && str(x, "cable_topology") == "point_to_point" &&
-		str(x, "fiber_mode") == "single_mode" && str(x, "polarity") != "" &&
+		(mode == "single_mode" || mode == "multimode") &&
+		(a.fiberMode == "" || a.fiberMode == mode) && (b.fiberMode == "" || b.fiberMode == mode) && str(x, "polarity") != "" &&
 		connectorKey(left, right) == connectorKey(a.connector, b.connector) &&
 		number(x, "length_m") > 0 && cableMedium(str(x, "cable_construction")) == "fiber" &&
 		(len(anyStrings(x["protocols"])) == 0 || supportsProtocol(cable, technology))
@@ -257,15 +262,17 @@ func attachShuffleOptic(end *opticalEnd, device device, attachment c.KickoffOpti
 		opticalRate = int64Number(x, "aggregate_speed_bps")
 	}
 	shell := index.endpointShell(device, end.port)
+	mode := str(x, "fiber_mode")
 	if optic.ModelRevisionId == uuid.Nil || attachment.ConnectorOrdinal < 1 || int64(attachment.ConnectorOrdinal) > count ||
 		attachment.OpticalChannel < 1 || attachment.OpticalChannel > 64 ||
 		opticalRate < int64(attachment.OpticalChannel)*int64(rate) ||
-		str(x, "fiber_mode") != "single_mode" || number(x, "reach_m") <= 0 || number(x, "wavelength_nm") <= 0 ||
+		(mode != "single_mode" && mode != "multimode") || number(x, "reach_m") <= 0 || number(x, "wavelength_nm") <= 0 ||
 		connector == "" || !strings.EqualFold(str(x, "electrical_connector"), end.connector) ||
 		(shell != "" && str(x, "cooling_shell") != shell) || !supportsProtocol(optic, technology) {
 		return fmt.Errorf("module %s is incompatible with the selected optical attachment at %s/%s", attachment.ModelRevisionId, end.device, end.port.Name)
 	}
 	end.cage += "/optic-" + strconv.Itoa(attachment.ConnectorOrdinal)
 	end.lane, end.optic, end.connector = attachment.OpticalChannel, optic, connector
+	end.fiberMode = mode
 	return nil
 }

@@ -76,6 +76,19 @@ func TestOpticalShuffleKeepsPhysicalSpansAndCountsMultiFiberCablesOnce(t *testin
 		}
 	}
 
+	panel.Specification.Extensions = ptr(map[string]any{"fiber_mode": "multimode"})
+	ds[2].model = panel
+	if _, err := routeOpticalShuffle(in, ds, links, makeCableIndex(models, kinds)); err == nil ||
+		!strings.Contains(err.Error(), "fiber mode") {
+		t.Fatalf("an OS2 span must not cross a multimode panel: %v", err)
+	}
+	fiberSpec := *models[0].Specification.Extensions
+	fiberSpec["fiber_mode"] = "multimode"
+	fiberSpec["fiber_grade"] = "OM4"
+	if spans, err := routeOpticalShuffle(in, ds, links, makeCableIndex(models, kinds)); err != nil || len(spans) != 4 {
+		t.Fatalf("an OM4 path must produce four physical segments: %d, %v", len(spans), err)
+	}
+
 	routes[0].SourceRef = ptr("Links!12")
 	routes[0].Panels[0].Egress = &c.CmdbOpticalShuffleChannel{PortTemplatePath: "out", Channel: 4}
 	if _, err := routeOpticalShuffle(in, ds, links, makeCableIndex(models, kinds)); err == nil ||

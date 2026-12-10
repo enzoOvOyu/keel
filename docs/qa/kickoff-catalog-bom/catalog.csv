@@ -124,6 +124,10 @@ optic,Typed auxiliary fixture,global,efd136df-9c66-4478-b3d4-8cb58409bd79,Optic,
 optic,Typed auxiliary fixture,global,76cb0bb6-a09b-4baa-adc7-6b863daa2be8,Optic,2bc1ead7-ec22-4304-89e4-e5066d960082,aux-v1,,,,,0,0,,,,,测试配置；采购 SKU
 pdu,Eaton Tripp Lite PDUMH32HV,global,85f64605-6548-444e-8662-ef5f628291f5,Official exact planning specification,4fd27f4a-e37d-451e-9f36-abd70c3a071a,official-2026-11-14-planning-v1,2,,,,0,0,,,,,已发布配置
 pdu,Eaton Tripp Lite PDUMV32HV,global,9ec8e8ba-10fe-44cf-ad19-c30da1511dc0,Official exact planning specification,f2492a68-df38-4204-914b-3bf58260c79c,official-2026-11-14-planning-v1,0,,,,0,0,,,,,已发布配置
+patch_panel,FEN-1UM4MPO32x8M2,global,2ce88de8-1a44-43b3-9b3d-b73c9e3c64c4,1U · OM4 · 2×2 Shuffle · 32 MPO,35dd8db4-f4f9-4a30-84ef-8d580fdcadd9,1U · OM4 · 2×2 Shuffle · 32 MPO,1,,,,32,0,,,MPO-12/APC,multimode,无源配线，32 条 200G 通道映射
+patch_panel,FEN-1UM4MPO48x8M4,global,6faa774e-f21a-4a07-b91f-87e16cf61ef3,1U · OM4 · 4×4 Shuffle · 48 MPO,c655fc30-6fa7-491b-b7fd-9635eea7a726,1U · OM4 · 4×4 Shuffle · 48 MPO,1,,,,48,0,,,MPO-12/APC,multimode,无源配线，96 条 200G 通道映射
+patch_panel,FEN-1US2MPO32x8M2,global,9a6d4a40-5e10-4471-8595-8e2e232b7d04,1U · OS2 · 2×2 Shuffle · 32 MPO,f10c8f77-d3cf-4fa7-89a7-3f7780f33210,1U · OS2 · 2×2 Shuffle · 32 MPO,1,,,,32,0,,,MPO-12/APC,single_mode,无源配线，32 条 200G 通道映射
+patch_panel,FEN-1US2MPO48x8M4,global,c4753a60-117b-414e-a118-047ae92bd5ae,1U · OS2 · 4×4 Shuffle · 48 MPO,4b4ce034-4d1f-4c3a-b858-ebe2292e6427,1U · OS2 · 4×4 Shuffle · 48 MPO,1,,,,48,0,,,MPO-12/APC,single_mode,无源配线，96 条 200G 通道映射
 power_shelf,PSS503319N2,global,8a3de102-2612-417a-b67e-348e21e8de3e,33 kW · 1U · PMC 千兆带外,14ceb1dc-bd07-441a-af27-e1733c11c0d4,33 kW · 专用 1GbE PMC,1,,,,1,0,,,,,部件型号
 power_shelf,PSS503319N3,global,37f6d8f5-ba90-4ea1-94c2-f8d5a2ff6417,33 kW · 1U · PMC 千兆带外,56f8c572-93c4-46eb-9df4-715ac9cd06e6,33 kW · 专用 1GbE PMC,1,,,,1,0,,,,,部件型号
 rack,Eaton Tripp Lite SR48UBDP,global,b1646497-a7f9-4af2-8c64-4fee65a3c6c5,Official exact planning specification,aec87fb3-7998-44a0-99e9-df3730c98ccd,official-2026-11-14-planning-v1,,,,,0,0,,,,,已发布配置
