@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -18,7 +19,7 @@ import (
 //go:embed network_architecture/SKILL.md
 var networkArchitecturePrompt string
 
-const NetworkArchitectureVersion = "network-architecture-v7"
+const NetworkArchitectureVersion = "network-architecture-v8"
 
 type NetworkArchitecture struct {
 	References []string
@@ -27,6 +28,21 @@ type NetworkArchitecture struct {
 	Fabric     *FabricInterpretation
 	Bindings   []PartitionBinding
 	Designs    []NetworkDesignChoice
+}
+
+// 同一文档的产品介绍页不能代替当前方案的定容和配线条款。
+func matchesDesignPage(candidate c.KickoffComputeArchitectureChoice, locator any) bool {
+	page := fmt.Sprint(locator)
+	if p, ok := locator.(*int); ok && p != nil {
+		page = fmt.Sprint(*p)
+	}
+	if s := candidate.HgxNcpSizing; s != nil {
+		return page == fmt.Sprint(s.Page)
+	}
+	if s := candidate.ReferenceSizing; s != nil && len(s.SourcePages) > 0 {
+		return slices.ContainsFunc(s.SourcePages, func(p int) bool { return page == fmt.Sprint(p) })
+	}
+	return true
 }
 
 func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, in Input, targets []c.KickoffEffectiveComputeNetwork, solve func([]string, *FabricInterpretation) ([]c.KickoffComputeArchitectureChoice, *c.KickoffProjectFabric)) NetworkArchitecture {
@@ -193,7 +209,12 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 		}
 		ref := candidates[idx].Reference.ReferenceId
 		if !slices.ContainsFunc(choices, func(r referenceEvidence) bool {
-			return r.ID == ref && slices.ContainsFunc(r.Excerpt, func(c citation) bool { return c.ID == d.EvidenceID })
+			return r.ID == ref && slices.ContainsFunc(r.Excerpt, func(c citation) bool {
+				if c.ID != d.EvidenceID {
+					return false
+				}
+				return matchesDesignPage(candidates[idx], c.Page)
+			})
 		}) {
 			continue
 		}
@@ -201,7 +222,7 @@ func (r EngineeringSkillRunner) SelectNetworkArchitecture(ctx context.Context, i
 		result.Designs = append(result.Designs, d)
 	}
 	slog.InfoContext(ctx, "network architecture interpretation", "candidates", len(candidates), "proposed_designs", len(decision.Designs), "accepted_designs", len(result.Designs), "bound_ports", len(result.Bindings))
-	result.Reviewed = len(result.Designs) > 0 || len(decision.Designs) == 0
+	result.Reviewed = len(result.Designs) > 0 || len(candidates) == 0 && len(decision.Designs) == 0
 	slices.SortStableFunc(result.Evidence, func(a, b Evidence) int {
 		rank := func(e Evidence) int {
 			if n := slices.Index(decision.Access, e.ID.String()); n >= 0 {

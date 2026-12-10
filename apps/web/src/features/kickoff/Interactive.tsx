@@ -20,7 +20,6 @@ import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   ArrowRight,
-  Check,
   ChevronRight,
   Loader2,
   Sparkles,
@@ -199,7 +198,7 @@ function InteractiveProject() {
     });
   const step =
     params.get("step") ||
-    (run.data?.state === "succeeded"
+    ((run.data?.state === "succeeded" && run.data.input_version === selected?.input_version)
       ? "review"
       : generation
         ? "generate"
@@ -293,7 +292,7 @@ function InteractiveProject() {
         (g.fixed_u_positions.every((u) => u >= 1 && Number.isInteger(u * 2)) &&
           new Set(g.fixed_u_positions).size === g.quantity),
     );
-  const openGeneration = (planId: string, version: number, proposalRevision: number, hasProposal: boolean) => {
+  const openGeneration = (planId: string) => {
     action({
       plan: planId,
       generation: undefined,
@@ -302,7 +301,6 @@ function InteractiveProject() {
       input_focus: undefined,
       input_subject: undefined,
     });
-    generate.mutate({ planId, version, proposalRevision, mode: hasProposal ? "existing" : "ai" });
   };
   const save = useMutation({
     mutationFn: async (selection?: { input: PlanningInput }) => {
@@ -330,7 +328,7 @@ function InteractiveProject() {
     onSuccess: (data, selection) => {
       savedPlanToOpen.current = data.plan_id;
       if (selection) action({ plan: data.plan_id, step: "input" });
-      else openGeneration(data.plan_id, data.input_version ?? 1, data.proposal_revision ?? 0, !!data.proposal);
+      else openGeneration(data.plan_id);
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
@@ -367,7 +365,7 @@ function InteractiveProject() {
       !draft &&
       savedInput === selected.input
     ) {
-      openGeneration(id, selected.input_version ?? 1, selected.proposal_revision ?? 0, !!selected.proposal);
+      openGeneration(id);
       return;
     }
     save.mutate();
@@ -762,7 +760,7 @@ function InteractiveProject() {
               <h2 className="text-lg font-semibold">
                 {busy(run.data)
                   ? tr("running")
-                  : run.data?.state === "succeeded" ? tr("generated")
+                  : (run.data?.state === "succeeded" && run.data.input_version === selected?.input_version) ? tr("generated")
                   : run.data?.state === "failed" && run.data.input_version === selected?.input_version
                     ? tr("failed")
                     : tr("ready")}
@@ -783,50 +781,8 @@ function InteractiveProject() {
                   )}
                 </p>
               )}
-              <div className="mt-6 space-y-4">
-                {[
-                  "matching",
-                  "proposal",
-                  "network",
-                  "placement",
-                  "cables",
-                  "review",
-                ].map((s, n) => {
-                  const index = [
-                    "matching",
-                    "proposal",
-                    "network",
-                    "placement",
-                    "cables",
-                    "review",
-                  ].indexOf((run.data?.stage || "").split("/")[0]);
-                  return (
-                    <div
-                      key={s}
-                      className={`flex items-center gap-3 text-sm ${n > index ? "text-muted-foreground" : ""}`}
-                    >
-                      <span
-                        className={`flex size-7 items-center justify-center rounded-full border ${(n < index || run.data?.state === "succeeded") ? "border-primary/20 bg-primary/10 text-primary" : ""}`}
-                      >
-                        {(n < index || run.data?.state === "succeeded") ? (
-                          <Check className="size-3.5" />
-                        ) : n === index && busy(run.data) ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          n + 1
-                        )}
-                      </span>
-                      {tr(s === "review" ? "reviewStage" : s)}
-                      {n === index && run.data?.stage.includes("/") && !run.data.stage.endsWith("/balanced") && (
-                        <span className="text-xs text-muted-foreground">
-                          {tr(run.data.stage.split("/")[1])}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {run.data?.state === "succeeded" && (
+              {busy(run.data) && <p role="status" className="mt-3 text-sm">{tr((run.data?.stage ?? "matching").split("/")[0])}</p>}
+              {(run.data?.state === "succeeded" && run.data.input_version === selected?.input_version) && (
                 <Button
                   className="mt-6"
                   onClick={() => action({ step: "review" })}
@@ -855,7 +811,7 @@ function InteractiveProject() {
                 ) : (
                   <Sparkles className="size-4" />
                 )}
-                {tr(selected?.proposal ? "rerun" : "run")}
+                {i18n.language.startsWith("zh") ? "按已确认方案生成" : "Generate confirmed plan"}
               </Button>
             </div>
         </section>

@@ -11,6 +11,17 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+// 设备继承已确认的网络意图。整项目的试算回执只属于方案，否则摘要会包含自身。
+func planningRequirementJSON(requirement c.KickoffSiteNetworkRequirement) string {
+	if requirement.ConfirmedDesign != nil {
+		design := *requirement.ConfirmedDesign
+		design.Delivery = nil
+		requirement.ConfirmedDesign = &design
+	}
+	b, _ := json.Marshal(requirement)
+	return string(b)
+}
+
 // Spare switches remain in the approved device inventory without consuming
 // rack space, power, ports or implementation connections in this generation.
 func PlannedSpareRecords(in c.KickoffInteractiveInput, findings []c.KickoffPlanningIssue) []c.KickoffPlanningRecord {
@@ -270,8 +281,7 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 		if d.kind == "switch" {
 			if requirement, ok := requirements[networkRequirementKey{value(d.groupInput.NetworkGroup), rolePlane(d.role)}]; ok {
-				raw, _ := json.Marshal(requirement)
-				engineering["network.planning_requirements"] = string(raw)
+				engineering["network.planning_requirements"] = planningRequirementJSON(requirement)
 			}
 		}
 		if storage, ok := storageGroups[value(d.groupInput.NetworkGroup)]; ok && d.kind == "switch" &&
@@ -410,8 +420,7 @@ func recordComputeMembership(records []c.KickoffPlanningRecord, units map[string
 		engineering["network.compute_reference_nodes"] = fmt.Sprint(unit.reference.ScalableUnitSize)
 		requirement, constrained := requirements[networkRequirementKey{unit.group, "compute"}]
 		if constrained {
-			raw, _ := json.Marshal(requirement)
-			engineering["network.planning_requirements"] = string(raw)
+			engineering["network.planning_requirements"] = planningRequirementJSON(requirement)
 		}
 		if cluster := strings.TrimSpace(value(requirement.ComputeCluster)); cluster != "" {
 			engineering["network.compute_cluster"] = cluster

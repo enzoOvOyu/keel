@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.85.0
+  version: 1.86.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -8597,6 +8597,23 @@ components:
           description: Distinct positive rates supported by both endpoint pools in bits per second. These values are not planned port pairings or applied speeds.
           type: array
           items: {type: integer, format: int64, minimum: 1}
+    KickoffDeliveryAssessment:
+      type: object
+      additionalProperties: false
+      description: Engineering solver output for the evaluated project input. Physical segments, unresolved design lanes and purchased assemblies use distinct units.
+      required: [algorithm_version, physical_segments, reference_lanes, unmatched_cables, missing_endpoints, unplaced_devices, cable_units, findings, output_digest, input_digest]
+      properties:
+        algorithm_version: {type: string}
+        input_digest: {type: string}
+        output_digest: {type: string}
+        physical_segments: {type: integer}
+        reference_lanes: {type: integer}
+        unmatched_cables: {type: integer}
+        missing_endpoints: {type: integer}
+        unplaced_devices: {type: integer}
+        cable_units: {type: integer}
+        expected_host_lanes: {type: integer, description: Host access lanes required by the selected document sizing for the network group.}
+        findings: {type: array, items: {$ref: '#/components/schemas/KickoffPlanningIssue'}}
     KickoffConfirmedNetworkDesign:
       type: object
       additionalProperties: false
@@ -8608,6 +8625,7 @@ components:
         source_revision_ids: {type: array, items: {type: string, format: uuid}}
         original_revision_ids: {type: array, items: {type: string, format: uuid}}
         evidence: {type: array, items: {$ref: '#/components/schemas/KickoffArchitectureEvidence'}}
+        delivery: {$ref: '#/components/schemas/KickoffDeliveryAssessment'}
         design_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
         project_fabric: {$ref: '#/components/schemas/KickoffProjectFabric'}
     KickoffArchitectureRecommendation:
@@ -10268,6 +10286,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        delivery_comparison:
+          type: string
+          enum: [verified, reevaluated]
+          description: Verified compares the same solver version and engineering inputs against the confirmed field-level digest. Reevaluated indicates that materials, spatial inputs, another network group or solver version have since changed.
         physical_wiring_pending:
           type: boolean
           description: The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command.

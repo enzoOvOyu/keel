@@ -9142,6 +9142,24 @@ func (e KickoffPlanningRunState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningSolutionDeliveryComparison.
+const (
+	KickoffPlanningSolutionDeliveryComparisonReevaluated KickoffPlanningSolutionDeliveryComparison = "reevaluated"
+	KickoffPlanningSolutionDeliveryComparisonVerified    KickoffPlanningSolutionDeliveryComparison = "verified"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningSolutionDeliveryComparison enum.
+func (e KickoffPlanningSolutionDeliveryComparison) Valid() bool {
+	switch e {
+	case KickoffPlanningSolutionDeliveryComparisonReevaluated:
+		return true
+	case KickoffPlanningSolutionDeliveryComparisonVerified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPreparationTaskState.
 const (
 	KickoffPreparationTaskStateCancelled KickoffPreparationTaskState = "cancelled"
@@ -23889,7 +23907,10 @@ type KickoffComputeUnitPlane struct {
 
 // KickoffConfirmedNetworkDesign Document and network budget confirmed for one group. Spatial constraints are evaluated with the current planning input.
 type KickoffConfirmedNetworkDesign struct {
-	ArchitectureId          string                         `json:"architecture_id"`
+	ArchitectureId string `json:"architecture_id"`
+
+	// Delivery Engineering solver output for the evaluated project input. Physical segments, unresolved design lanes and purchased assemblies use distinct units.
+	Delivery                *KickoffDeliveryAssessment     `json:"delivery,omitempty"`
 	DesignDigest            string                         `json:"design_digest"`
 	Evidence                *[]KickoffArchitectureEvidence `json:"evidence,omitempty"`
 	KnowledgePackRevisionId openapi_types.UUID             `json:"knowledge_pack_revision_id"`
@@ -23924,6 +23945,23 @@ type KickoffCounts struct {
 	Total       *int `json:"total"`
 	Unresolved  int  `json:"unresolved"`
 	Updated     int  `json:"updated"`
+}
+
+// KickoffDeliveryAssessment Engineering solver output for the evaluated project input. Physical segments, unresolved design lanes and purchased assemblies use distinct units.
+type KickoffDeliveryAssessment struct {
+	AlgorithmVersion string `json:"algorithm_version"`
+	CableUnits       int    `json:"cable_units"`
+
+	// ExpectedHostLanes Host access lanes required by the selected document sizing for the network group.
+	ExpectedHostLanes *int                   `json:"expected_host_lanes,omitempty"`
+	Findings          []KickoffPlanningIssue `json:"findings"`
+	InputDigest       string                 `json:"input_digest"`
+	MissingEndpoints  int                    `json:"missing_endpoints"`
+	OutputDigest      string                 `json:"output_digest"`
+	PhysicalSegments  int                    `json:"physical_segments"`
+	ReferenceLanes    int                    `json:"reference_lanes"`
+	UnmatchedCables   int                    `json:"unmatched_cables"`
+	UnplacedDevices   int                    `json:"unplaced_devices"`
 }
 
 // KickoffDeviceDemandAction defines model for KickoffDeviceDemandAction.
@@ -25830,7 +25868,10 @@ type KickoffPlanningSolution struct {
 	ComputeUnits            *[]KickoffComputeUnitPlan          `json:"compute_units,omitempty"`
 	ConnectionCount         int                                `json:"connection_count"`
 	CrossRowCount           int                                `json:"cross_row_count"`
-	DeviceCount             int                                `json:"device_count"`
+
+	// DeliveryComparison Verified compares the same solver version and engineering inputs against the confirmed field-level digest. Reevaluated indicates that materials, spatial inputs, another network group or solver version have since changed.
+	DeliveryComparison *KickoffPlanningSolutionDeliveryComparison `json:"delivery_comparison,omitempty"`
+	DeviceCount        int                                        `json:"device_count"`
 
 	// EffectiveDeviceGroups Model revisions, quantities, roles and port modes after sizing this particular reference design. Historical plans can use generation.matched_groups.
 	EffectiveDeviceGroups        *[]KickoffInteractiveDeviceGroup `json:"effective_device_groups,omitempty"`
@@ -25862,6 +25903,9 @@ type KickoffPlanningSolution struct {
 	UnroutedConnections      *int     `json:"unrouted_connections,omitempty"`
 	UnselectedCables         *int     `json:"unselected_cables,omitempty"`
 }
+
+// KickoffPlanningSolutionDeliveryComparison Verified compares the same solver version and engineering inputs against the confirmed field-level digest. Reevaluated indicates that materials, spatial inputs, another network group or solver version have since changed.
+type KickoffPlanningSolutionDeliveryComparison string
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.
 type KickoffPlanningUpload struct {

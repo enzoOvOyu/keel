@@ -672,7 +672,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 		if choice.HgxNcpSizing != nil {
 			nodePlans[req.NetworkGroup] = *choice.HgxNcpSizing
-			referenceChoices = append(referenceChoices, c.KickoffPlanningReferenceChoices{NetworkGroup: req.NetworkGroup, Choices: []c.KickoffComputeArchitectureChoice{choice}})
+			if !slices.ContainsFunc(referenceChoices, func(g c.KickoffPlanningReferenceChoices) bool { return g.NetworkGroup == req.NetworkGroup }) {
+				referenceChoices = append(referenceChoices, c.KickoffPlanningReferenceChoices{NetworkGroup: req.NetworkGroup, Choices: []c.KickoffComputeArchitectureChoice{choice}})
+			}
 		}
 		pinned[req.NetworkGroup] = true
 		for i := range referenceChoices {
@@ -721,8 +723,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	if req.Mode == "existing" {
 		if confirmed, ok := planning.ConfirmedProposal(input, pinned); ok {
-			proposal.ReferenceId, proposal.ReferenceIds, proposal.PatternIds, proposal.KnowledgeEvidenceRefs = confirmed.ReferenceId, confirmed.ReferenceIds, confirmed.PatternIds, confirmed.KnowledgeEvidenceRefs
-			proposal = planning.ApplyNetworkIntent(input, proposal)
+			proposal = planning.ApplyNetworkIntent(planning.WithoutDraftAccessGrouping(input), confirmed)
 		}
 	}
 	proposalTime := time.Since(proposalStarted)
@@ -777,56 +778,9 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	demand := input
 	designs := planning.RubinDesigns(planning.ReferencePlans(input, proposal, models), referenceChoices)
-	type preparedDesign struct {
-		input    c.KickoffInteractiveInput
-		proposal c.KickoffEngineeringProposal
-		networks []c.KickoffEffectiveComputeNetwork
-		issues   []c.KickoffPlanningIssue
-		spares   []c.KickoffPlanningRecord
-	}
 	prepared := make(map[string]preparedDesign, len(designs))
 	for _, d := range designs {
-		design, networks := planning.ApplyReferenceRequirements(d.Input, d.Proposal, models)
-		design, modes := planning.ApplyProposalModes(design, d.Proposal, models)
-		design = planning.ApplyWiringLayout(design, d.Proposal, models)
-		sized, issues := planning.SizeSwitches(design, d.Proposal, models)
-		sized, stockIssues := planning.SizeConfirmedFabrics(sized, fabrics)
-		issues = append(issues, stockIssues...)
-		for _, group := range referenceChoices {
-			for _, choice := range group.Choices {
-				if choice.HgxNcpSizing != nil && choice.Confirmation != nil {
-					issues = append(issues, planning.NodeFabricSpares(design, group.NetworkGroup, choice)...)
-					sized = planning.ApplyNodeFabricGroups(sized, group.NetworkGroup, choice)
-				}
-			}
-		}
-		sized = planning.ApplyRubinDesignModes(sized, models, d)
-		for _, group := range referenceChoices {
-			var chosen *c.KickoffComputeArchitectureChoice
-			for _, req := range deref(deref(design.SiteConstraints).NetworkRequirements) {
-				if req.NetworkGroup != group.NetworkGroup || req.Plane != "compute" {
-					continue
-				}
-				for j := range group.Choices {
-					if deref(req.ComputeArchitectureId) == deref(group.Choices[j].ArchitectureId) {
-						chosen = &group.Choices[j]
-						break
-					}
-				}
-			}
-			if chosen == nil {
-				continue
-			}
-			issues = append(issues, deref(chosen.Findings)...)
-			if _, exists := d.Rubin[group.NetworkGroup]; exists {
-				version, requiresSpine := 2, true
-				networks = append(networks, c.KickoffEffectiveComputeNetwork{NetworkGroup: group.NetworkGroup,
-					ReferenceId: chosen.Reference.ReferenceId, PatternId: "roce-rail-leaf-spine",
-					Technology: "roce", RoceVersion: &version, SpineRequired: &requiresSpine})
-			}
-		}
-		issues = append(issues, d.Spares...)
-		prepared[d.Key] = preparedDesign{sized, d.Proposal, networks, append(append(modes, issues...), constraintIssues...), planning.PlannedSpareRecords(demand, issues)}
+		prepared[d.Key] = prepareDesign(d, demand, models, fabrics, referenceChoices, constraintIssues)
 	}
 	input = prepared[designs[0].Key].input
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
@@ -958,6 +912,28 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	for i := range result.Solutions {
 		key := result.Solutions[i].SolutionKey
 		design := prepared[key]
+		var assessment *c.KickoffDeliveryAssessment
+		for _, req := range deref(deref(design.input.SiteConstraints).NetworkRequirements) {
+			if req.ConfirmedDesign == nil || req.ConfirmedDesign.Delivery == nil {
+				continue
+			}
+			if assessment == nil {
+				actual := deliveryAssessment(design.input, result.Solutions[i], result.Records[key], cables)
+				assessment = &actual
+			}
+			expected := req.ConfirmedDesign.Delivery
+			state := c.KickoffPlanningSolutionDeliveryComparison("reevaluated")
+			if expected.AlgorithmVersion == assessment.AlgorithmVersion && expected.InputDigest == assessment.InputDigest {
+				if expected.OutputDigest != assessment.OutputDigest {
+					return planningError("PLANNING_DELIVERY_MISMATCH", "同一工程输入生成的设备、落位、端接或物料与推荐结果不一致。本次结果未发布。")
+				}
+				state = "verified"
+			}
+			if result.Solutions[i].DeliveryComparison == nil || state == "reevaluated" {
+				result.Solutions[i].DeliveryComparison = &state
+			}
+		}
+
 		if len(referenceChoices) > 0 {
 			result.Solutions[i].ComputeReferenceChoices = &referenceChoices
 		}

@@ -13,3 +13,5 @@ The computed_designs list contains only candidates whose architecture program an
 Use the service field to distinguish CMX and data-lake front ends when the input group explicitly requests that service. A generic storage appliance alone provides neither service. Bind data-lake traffic to the control/data-lake partition and CMX traffic to compute in-band/CMX.
 
 Keep each reason to one short sentence per language. Put port and inventory totals in the supplied port budget; give the specific optical or failure-domain tradeoff in the recommendation. Copy evidence UUIDs without changing them.
+
+For a computed node fabric with a sizing page and table, cite the evidence_id on that exact source page. Compare its lane rate, rail grouping and scope against the alternatives. Preserve unresolved installation and supporting-network findings in the comparison. Never infer an orderable fiber or a verified physical segment from a logical lane.

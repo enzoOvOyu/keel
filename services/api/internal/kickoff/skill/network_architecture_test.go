@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"keel/services/api/internal/kickoff/knowledge"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 func TestNetworkArchitectureKeepsOnlySupportedReferences(t *testing.T) {
@@ -39,5 +40,16 @@ func TestRubinFacilityOverviewCannotAuthorizeCompute(t *testing.T) {
 	item := Evidence{Approved: true, Locator: map[string]any{"canonical_url": "https://docs.nvidia.com/dsx/facilities-infra/reference-design-overview/"}}
 	if EvidenceMatchesReference(ref, item) {
 		t.Fatal("a reference directory cannot qualify the NCP cabling plan")
+	}
+}
+
+func TestDesignCitationMustDescribeChosenSizing(t *testing.T) {
+	page := 30
+	b300 := c.KickoffComputeArchitectureChoice{HgxNcpSizing: &c.KickoffHgxNcpSizing{Page: 30}}
+	rubin := c.KickoffComputeArchitectureChoice{ReferenceSizing: &c.KickoffComputeReferenceSizing{SourcePages: []int{30, 31}}}
+	for _, candidate := range []c.KickoffComputeArchitectureChoice{b300, rubin} {
+		if !matchesDesignPage(candidate, &page) || !matchesDesignPage(candidate, "30") || matchesDesignPage(candidate, 19) || matchesDesignPage(candidate, nil) {
+			t.Fatal("accepted an unrelated chapter or rejected the published sizing page")
+		}
 	}
 }

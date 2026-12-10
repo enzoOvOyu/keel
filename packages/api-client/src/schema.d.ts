@@ -11494,6 +11494,21 @@ export interface components {
             page?: string;
             section?: string;
         };
+        /** @description Engineering solver output for the evaluated project input. Physical segments, unresolved design lanes and purchased assemblies use distinct units. */
+        KickoffDeliveryAssessment: {
+            algorithm_version: string;
+            input_digest: string;
+            output_digest: string;
+            physical_segments: number;
+            reference_lanes: number;
+            unmatched_cables: number;
+            missing_endpoints: number;
+            unplaced_devices: number;
+            cable_units: number;
+            /** @description Host access lanes required by the selected document sizing for the network group. */
+            expected_host_lanes?: number;
+            findings: components["schemas"]["KickoffPlanningIssue"][];
+        };
         KickoffFabricPeer: {
             group_key: string;
             device_ordinal: number;
@@ -11571,6 +11586,7 @@ export interface components {
             source_revision_ids: string[];
             original_revision_ids?: string[];
             evidence?: components["schemas"]["KickoffArchitectureEvidence"][];
+            delivery?: components["schemas"]["KickoffDeliveryAssessment"];
             design_digest: string;
             project_fabric?: components["schemas"]["KickoffProjectFabric"];
         };
@@ -12011,6 +12027,11 @@ export interface components {
             };
         };
         KickoffPlanningSolution: {
+            /**
+             * @description Verified compares the same solver version and engineering inputs against the confirmed field-level digest. Reevaluated indicates that materials, spatial inputs, another network group or solver version have since changed.
+             * @enum {string}
+             */
+            delivery_comparison?: "verified" | "reevaluated";
             /** @description The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command. */
             physical_wiring_pending?: boolean;
             /** @description Documented management paths and included shelf interconnects expanded for the selected rack BOM. Quantities are design demand; actual allocated endpoints are in the connection records. */

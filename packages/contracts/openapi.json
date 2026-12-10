@@ -58596,6 +58596,62 @@
           }
         }
       },
+      "KickoffDeliveryAssessment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Engineering solver output for the evaluated project input. Physical segments, unresolved design lanes and purchased assemblies use distinct units.",
+        "required": [
+          "algorithm_version",
+          "physical_segments",
+          "reference_lanes",
+          "unmatched_cables",
+          "missing_endpoints",
+          "unplaced_devices",
+          "cable_units",
+          "findings",
+          "output_digest",
+          "input_digest"
+        ],
+        "properties": {
+          "algorithm_version": {
+            "type": "string"
+          },
+          "input_digest": {
+            "type": "string"
+          },
+          "output_digest": {
+            "type": "string"
+          },
+          "physical_segments": {
+            "type": "integer"
+          },
+          "reference_lanes": {
+            "type": "integer"
+          },
+          "unmatched_cables": {
+            "type": "integer"
+          },
+          "missing_endpoints": {
+            "type": "integer"
+          },
+          "unplaced_devices": {
+            "type": "integer"
+          },
+          "cable_units": {
+            "type": "integer"
+          },
+          "expected_host_lanes": {
+            "type": "integer",
+            "description": "Host access lanes required by the selected document sizing for the network group."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          }
+        }
+      },
       "KickoffFabricPeer": {
         "type": "object",
         "required": [
@@ -58856,6 +58912,9 @@
             "items": {
               "$ref": "#/components/schemas/KickoffArchitectureEvidence"
             }
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/KickoffDeliveryAssessment"
           },
           "design_digest": {
             "type": "string",
@@ -60476,6 +60535,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "delivery_comparison": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "reevaluated"
+            ],
+            "description": "Verified compares the same solver version and engineering inputs against the confirmed field-level digest. Reevaluated indicates that materials, spatial inputs, another network group or solver version have since changed."
+          },
           "physical_wiring_pending": {
             "type": "boolean",
             "description": "The selected design requires physical wiring qualification before staging. Evaluated by the same rule used by the staging command."

@@ -108,19 +108,11 @@ func applyProjectDesigns(head *c.KickoffNetworkLinkPreview, result skill.Network
 			display[0] = preferred
 		}
 	}
-	head.RecommendedArchitectureId = nil
-	head.EffectiveCompute = nil
-	head.EffectiveComputeRequirement = nil
 	if len(display) > 0 {
 		head.ArchitectureMissing = nil
-		head.RecommendedArchitectureId = display[0].ArchitectureId
-		for _, l := range deref(display[0].Preview) {
-			if l.Link == "compute_access" {
-				head.EffectiveCompute = l.EffectiveCompute
-				head.EffectiveComputeRequirement = l.EffectiveComputeRequirement
-				break
-			}
-		}
+		setRecommendedNetwork(head, &display[0])
+	} else {
+		setRecommendedNetwork(head, nil)
 	}
 	if selected != "" {
 		for _, d := range all {
@@ -168,4 +160,41 @@ func architectureTradeoff(choice c.KickoffComputeArchitectureChoice) string {
 		return fmt.Sprintf("%s/%d/%d/%d/%d/%d/%d/%d/%d/%s/%t/%t", prefix, s.Planes, s.Rails, deref(s.PlanesPerSwitch), s.AccessLaneGbps, s.LeafCount, s.SpineCount, s.UplinksPerLeaf, s.RacksPerSu, deref(s.OpticalTechnology), s.AccessShuffle, s.UplinkShuffle)
 	}
 	return prefix
+}
+
+func setRecommendedNetwork(head *c.KickoffNetworkLinkPreview, choice *c.KickoffComputeArchitectureChoice) {
+	head.RecommendedArchitectureId, head.EffectiveCompute, head.EffectiveComputeRequirement = nil, nil, nil
+	if choice == nil {
+		return
+	}
+	head.RecommendedArchitectureId = choice.ArchitectureId
+	for _, link := range deref(choice.Preview) {
+		if link.Link == "compute_access" {
+			head.EffectiveCompute, head.EffectiveComputeRequirement = link.EffectiveCompute, link.EffectiveComputeRequirement
+			return
+		}
+	}
+}
+
+// 保留文档顺序；首选能够完整展开的接法，再展示受项目物料或空间限制的可选接法。
+func selectDeliveryRecommendation(head *c.KickoffNetworkLinkPreview) {
+	if len(deref(head.ComputeArchitectures)) == 0 {
+		return
+	}
+	var conditional *c.KickoffComputeArchitectureChoice
+	for i := range deref(head.ComputeArchitectures) {
+		choice := &(*head.ComputeArchitectures)[i]
+		if choice.Confirmation == nil || choice.Confirmation.Delivery == nil {
+			continue
+		}
+		a := choice.Confirmation.Delivery
+		if a.UnmatchedCables == 0 && a.ReferenceLanes == 0 && a.MissingEndpoints == 0 && a.UnplacedDevices == 0 && len(a.Findings) == 0 {
+			setRecommendedNetwork(head, choice)
+			return
+		}
+		if conditional == nil {
+			conditional = choice
+		}
+	}
+	setRecommendedNetwork(head, conditional)
 }

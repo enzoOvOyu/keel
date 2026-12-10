@@ -61,6 +61,7 @@ import {
 } from "./planning-review-data";
 import { ComputeWiringChoice, solutionTitle } from "./ComputeAccessComparison";
 import { PlanningNetworkCanvas } from "./PlanningNetworkCanvas";
+import { PlanningDelivery } from "./PlanningDelivery";
 import { PlanningSummary } from "./PlanningSummary";
 import { PlanningNamingRule } from "./PlanningNamingRule";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
@@ -650,6 +651,7 @@ export function PlanningReview({
           </div>
           <PlanningNamingRule w={w} />
         </div>
+        <PlanningDelivery solution={solution} w={w} />
         {solution && <div className="grid border-t xl:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
           <div className="border-b bg-card xl:border-b-0 xl:border-r">
             <ComputeWiringChoice solutions={choices} selected={selectedSolution} staged={generation.staged_solution}

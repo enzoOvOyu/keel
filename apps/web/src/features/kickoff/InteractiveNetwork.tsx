@@ -1,3 +1,4 @@
+import { PlanningDelivery } from "./PlanningDelivery";
 import { issueReason } from "./planning-review-findings";
 import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
@@ -237,7 +238,7 @@ export function NetworkPlanningInputs({
   const scope = useEngineering().data;
   const [params] = useSearchParams();
   const planId = params.get("plan") || undefined;
-  const architectureInput = { ...value, cable_choices: undefined, optic_choices: undefined, material_demands: undefined, resource_source_ids: undefined, cabling_method: undefined,
+  const architectureInput = { ...value, cable_choices: undefined, optic_choices: undefined, resource_source_ids: undefined, cabling_method: undefined,
     site_constraints: value.site_constraints && { ...value.site_constraints, preferred_cabling: undefined, allowed_cable_media: undefined },
   };
   const previewInput = {
@@ -415,11 +416,13 @@ export function NetworkPlanningInputs({
   const projectFabric = previewCompute?.project_fabric;
   const completeScope = projectFabric?.status !== "outside_reference" && projectFabric?.status !== "insufficient";
   const isConfirmed = (choice: NonNullable<typeof activeChoice>) =>
+    !!choice.confirmation && !!selectedRequirement.confirmed_design &&
+    choice.confirmation.delivery?.input_digest === selectedRequirement.confirmed_design.delivery?.input_digest &&
     choice.architecture_id === selectedReference &&
     choice.confirmation?.design_digest === selectedRequirement.confirmed_design?.design_digest &&
     choice.confirmation?.knowledge_pack_revision_id === selectedRequirement.confirmed_design?.knowledge_pack_revision_id;
   const canApply = completeScope && !disabled && !rates.isFetching && architectureKey === settledInput &&
-    !!activeChoice && (!activeChoice.hgx_ncp_sizing || !!activeChoice.confirmation) && !isConfirmed(activeChoice);
+    !!activeChoice && !!activeChoice.confirmation && !isConfirmed(activeChoice);
   const confirmArchitecture = () => {
     if (!canApply || !activeChoice) return;
     const chosen = activeChoice;
@@ -468,12 +471,12 @@ export function NetworkPlanningInputs({
               )}
             </p>
           )}
-        {activeChoice?.hgx_ncp_sizing && activeChoice.findings?.map(finding =>
-          <p key={finding.subject} className="text-sm text-warning">
+        {!activeChoice?.confirmation?.delivery && activeChoice?.findings?.map(finding =>
+          <p key={finding.code + finding.subject} className="text-sm text-warning">
             {w(...issueReason(finding.message))}
           </p>
         )}
-        {activeChoice?.hgx_ncp_sizing && activeChoice.feasible && !activeChoice.confirmation && (
+        {activeChoice?.hgx_ncp_sizing && activeChoice.feasible && !activeChoice.confirmation && !activeChoice.findings?.some(f => f.code === "DELIVERY_SOLVER_INCOMPLETE") && (
           <p className="text-xs text-muted-foreground">
             {w("当前知识包缺少此接法对应的原文页，暂不能选用。", "This wiring design has no verified source page in the active knowledge pack.")}
           </p>
@@ -1212,6 +1215,7 @@ export function NetworkPlanningInputs({
                 <ArchitectureSources w={w} recommendation={activeChoice?.recommendation} reference={activeChoice?.reference} sizing={activeChoice?.reference_sizing} layout={activeChoice?.reference_layout ?? previewCompute?.documented_layout}
                   groups={activeChoice?.device_groups} evidence={[...(activeChoice?.evidence ?? []), ...(visibleRates?.flatMap(link => link.architecture_evidence ?? []) ?? [])]} />
               </div>
+              <PlanningDelivery assessment={activeChoice?.confirmation?.delivery} w={w} />
               {rates.data ? (
                 <NetworkIntentCanvas
                   {...canvas}

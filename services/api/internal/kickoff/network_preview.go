@@ -1,12 +1,15 @@
 package kickoff
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -55,6 +58,13 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	}
 	for _, rack := range input.Resources {
 		add(rack.ModelRevisionId)
+		for _, pdu := range deref(rack.Pdus) {
+			add(pdu.ModelRevisionId)
+		}
+	}
+	materialDemand := input.MaterialDemands
+	for _, d := range deref(materialDemand) {
+		add(&d.ModelRevisionId)
 	}
 	input = architecturePreviewInput(input)
 	if input.SiteConstraints != nil {
@@ -95,14 +105,107 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 		iam.JSON(w, http.StatusOK, planning.NetworkLinkPreview(input, group, models))
 		return nil
 	}
+	catalogReader, ok := s.CMDB.(interface {
+		PlanningCatalog(context.Context, iam.Principal) ([]cm.CmdbModelRevision, error)
+	})
+	if !ok {
+		return iam.Unavailable
+	}
+	catalog, err := catalogReader.PlanningCatalog(r.Context(), *actor)
+	if err != nil {
+		return err
+	}
+	for _, d := range deref(materialDemand) {
+		if m, ok := models[d.ModelRevisionId]; ok {
+			catalog = append(catalog, m)
+		}
+	}
+	catalog = uniquePlanningModels(catalog)
+	var catalogIDs []uuid.UUID
+	for id := range models {
+		catalogIDs = append(catalogIDs, id)
+	}
+	for _, m := range catalog {
+		catalogIDs = append(catalogIDs, m.ModelRevisionId)
+	}
+	slices.SortFunc(catalogIDs, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	kinds, err := s.planningModelTypes(r.Context(), *actor, catalogIDs)
+	if err != nil {
+		return err
+	}
+	deliveryModels := maps.Clone(models)
+	var cables []cm.CmdbModelRevision
+	for _, m := range catalog {
+		if kinds[m.ModelRevisionId] == "optic" || kinds[m.ModelRevisionId] == "cable" {
+			cables = append(cables, m)
+		}
+		if _, bound := deliveryModels[m.ModelRevisionId]; !bound && (kinds[m.ModelRevisionId] != "optic" && kinds[m.ModelRevisionId] != "cable" || planning.IsRubinReferenceOptic(m)) {
+			deliveryModels[m.ModelRevisionId] = m
+			if planning.IsRubinReferenceOptic(m) {
+				models[m.ModelRevisionId] = m
+			}
+		}
+	}
 	// 已完成的推荐与确认使用同一份返回值，包含候选、画布、端口预算和证据。
 	var store storage.ObjectStore
+	input = planning.ResolveAccessArchitecture(input, models)
 	var objectKey string
+	send := func(links []c.KickoffNetworkLinkPreview) error {
+		if len(links) == 0 {
+			iam.JSON(w, http.StatusOK, links)
+			return nil
+		}
+		key := ""
+		if store != nil && objectKey != "" {
+			key = fmt.Sprintf("%s/delivery-%x.json", objectKey, sha256.Sum256(marsh([]any{links, materialDemand, catalogIDs})))
+			if b, e := store.Get(r.Context(), key); e == nil {
+				var saved []c.KickoffNetworkLinkPreview
+				e = json.NewDecoder(b).Decode(&saved)
+				b.Close()
+				if e == nil && len(saved) > 0 {
+					selectDeliveryRecommendation(&saved[0])
+					iam.JSON(w, http.StatusOK, saved)
+					return nil
+				}
+			}
+		}
+		deliveryInput := input
+		deliveryInput.MaterialDemands = materialDemand
+		qualified := false
+		complete := true
+		for i := range deref(links[0].ComputeArchitectures) {
+			ch := &(*links[0].ComputeArchitectures)[i]
+			if ch.Confirmation == nil {
+				continue
+			}
+			assessment, e := s.assessCandidate(r.Context(), deliveryInput, group, *ch, deliveryModels, cables, kinds)
+			if e != nil {
+				if r.Context().Err() != nil {
+					return r.Context().Err()
+				}
+				list := append(slices.Clone(deref(ch.Findings)), c.KickoffPlanningIssue{Scope: "network", Severity: "warning", Code: "DELIVERY_SOLVER_INCOMPLETE", Subject: deref(ch.ArchitectureId), Message: e.Error(), Count: 1})
+				ch.Findings = &list
+				ch.Confirmation = nil
+				complete = false
+				continue
+			}
+			ch.Confirmation.Delivery = assessment
+			qualified = true
+		}
+		selectDeliveryRecommendation(&links[0])
+		if complete && qualified && key != "" {
+			if e := putPlanningArtifact(r.Context(), store, key, "application/json", marsh(links)); e != nil {
+				slog.WarnContext(r.Context(), "persist planning delivery assessment", "error", e)
+			}
+		}
+		iam.JSON(w, http.StatusOK, links)
+		return nil
+	}
 	if s.Store != nil && pack != nil && s.SkillEnabled && s.Skill != nil {
 		store, err = s.Store(r.Context())
 		if err == nil {
 			hash := sha256.New()
-			err = json.NewEncoder(hash).Encode([]any{planning.Version, skill.NetworkArchitectureVersion, pack, group, input, models})
+			err = json.NewEncoder(hash).Encode([]any{planning.Version, skill.NetworkArchitectureVersion, pack, group, input, models, materialDemand})
 			if err != nil {
 				return err
 			}
@@ -113,13 +216,11 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 				body.Close()
 				if readErr == nil && len(saved) > 0 {
 					w.Header().Set("X-Keel-Preview-Cache", "hit")
-					iam.JSON(w, http.StatusOK, saved)
-					return nil
+					return send(saved)
 				}
 			}
 		}
 	}
-	input = planning.ResolveAccessArchitecture(input, models)
 	refs := planning.ArchitectureReferenceTargets(input, group, models)
 	var selection skill.NetworkArchitecture
 	var links []c.KickoffNetworkLinkPreview
@@ -131,7 +232,9 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 				return !planning.SelectableArchitecture(c) && c.HgxNcpSizing == nil
 			}), links[0].ProjectFabric
 		}
-		selection, err = s.selectNetworkArchitecture(r, project, pack, input, models, refs, solve)
+		skillInput := input
+		skillInput.MaterialDemands = materialDemand
+		selection, err = s.selectNetworkArchitecture(r, project, pack, skillInput, models, refs, solve)
 		if err != nil {
 			return err
 		}
@@ -180,8 +283,7 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 			w.Header().Set("X-Keel-Preview-Cache", "stored")
 		}
 	}
-	iam.JSON(w, http.StatusOK, links)
-	return nil
+	return send(links)
 }
 
 func (s *Service) networkKnowledgePack(r *http.Request, project uuid.UUID) (*uuid.UUID, error) {
