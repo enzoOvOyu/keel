@@ -13,7 +13,7 @@ import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
 import { FileSpreadsheet, Loader2, Upload } from "lucide-react";
 import { Choice, Field } from "./InteractiveFields";
-import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { DemandConfigurationPicker } from "./DemandConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { TaskRecord, useTaskLabels } from "./TaskRecord";
@@ -382,7 +382,15 @@ function BOMResult({
   w: Words;
   onApplied: () => void;
 }) {
-  const [rows, setRows] = useState<Row[]>(result.items ?? []);
+  const [rows, setRows] = useState<Row[]>(() => {
+    const existing = new Map(value.device_groups.map(group => [group.group_key, group]));
+    return (result.items ?? []).map(row => {
+      const group = row.device && existing.get(row.device.group_key);
+      return group?.model_revision_id && group.purpose
+        ? { ...row, device: group, quantity: group.quantity, issue: undefined }
+        : row;
+    });
+  });
   const [selected, setSelected] = useState<number>();
   const category = result.category;
   const kindLabel = (kind: string) => {
@@ -642,7 +650,7 @@ function BOMResult({
               }}
             />
           )}
-          {active.device && !active.device.purpose && (
+          {active.device && ["server", "switch"].includes(active.device.asset_type) && (
             <Choice
               label={w("设备角色", "Equipment role")}
               value={active.device.role ?? ""}
@@ -674,7 +682,7 @@ function BOMResult({
                             : "compute";
                 editRow({
                   ...active,
-                  device: { ...active.device!, role, purpose },
+                  device: { ...active.device!, role, purpose, platform: purpose === "compute" ? active.device!.platform : undefined },
                   issue: active.device!.model_revision_id
                     ? undefined
                     : w("请选择型号配置", "Select a configuration"),
@@ -683,7 +691,7 @@ function BOMResult({
             />
           )}
           {(active.device || active.material_type) && (
-            <ModelConfigurationPicker
+            <DemandConfigurationPicker
               modelType={active.device?.asset_type ?? active.material_type!}
               initialSearch={active.model}
               value={

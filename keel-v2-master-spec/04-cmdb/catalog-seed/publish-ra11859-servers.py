@@ -7,7 +7,7 @@ vendor = next(x["manufacturer_id"] for x in api.items("/cmdb/manufacturers") if 
 source = "https://partners.nvidia.com/#RA-11859-001"
 bindings = {}
 for gpu in ("H100", "H200", "B200"):
-    name = f"NVIDIA HGX {gpu} NVL8 · RA-11859 reference server"
+    name = f"NVIDIA HGX {gpu} NVL8"
     model = next((m for m in api.items("/cmdb/models", q=name) if m["model_name"] == name), None)
     if not model:
         model, _ = api.call("POST", "/cmdb/models", dict(manufacturer_id=vendor, model_name=name, model_type="server", catalog_scope="global", product_family=f"HGX {gpu}", description="Keel 项目采用的网络参考配置；OEM 机箱、电力与现场装配由实际 SKU 确定。"))

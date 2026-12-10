@@ -70,7 +70,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@keel/ui/components/dropdown-menu";
-import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { DemandConfigurationPicker } from "./DemandConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
 import {
@@ -200,12 +200,13 @@ export function PlanningInputs({
   const [inputParams, setInputParams] = useSearchParams();
   const [materialType, setMaterialType] = useState<"cable" | "optic">();
   const addGroupTrigger = useRef<HTMLButtonElement>(null);
-  const deviceInputMode = inputParams.get("device_input") === "bom" ? "bom" : "manual";
+  const requestedMode = inputParams.get("device_input");
+  const deviceInputMode = requestedMode === "manual" ||
+    (!requestedMode && focus && ["model", "devices", "placement"].includes(focus.focus)) ? "manual" : "bom";
   const setDeviceInputMode = (mode: string) => {
     setInputParams(prev => {
       const next = new URLSearchParams(prev);
-      if (mode === "bom") next.set("device_input", "bom");
-      else next.delete("device_input");
+      next.set("device_input", mode);
       return next;
     }, { replace: true });
   };
@@ -1217,13 +1218,13 @@ export function PlanningInputs({
           <Tabs value={deviceInputMode} onValueChange={setDeviceInputMode}>
             <div className="border-b px-5 py-3">
               <TabsList aria-label={w("设备需求录入方式", "Equipment input method")}>
-                <TabsTrigger value="manual">
-                  <Server className="size-4" />
-                  {w("手动录入", "Manual entry")}
-                </TabsTrigger>
                 <TabsTrigger value="bom">
                   <FileSpreadsheet className="size-4" />
                   {w("客户 BOM 识别", "Customer BOM recognition")}
+                </TabsTrigger>
+                <TabsTrigger value="manual">
+                  <Server className="size-4" />
+                  {w("需求清单与手动录入", "Demand list & manual entry")}
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -1909,7 +1910,7 @@ export function PlanningInputs({
             {edit && (
               <div className="space-y-5 p-5">
                 {edit.kind !== "constraints" && (
-                  <ModelConfigurationPicker
+                  <DemandConfigurationPicker
                     planningCheck
                     onOpenNetworkDesign={
                       edit.kind === "group" &&

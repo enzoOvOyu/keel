@@ -21,21 +21,7 @@ import { publicationLabel, revisionChoiceOrder } from "../cmdb/catalog-version";
 
 // Browse the existing authorized catalog, not just the import-time suggestion
 // snapshot. The backend still validates exact revision state and device type.
-export function ModelConfigurationPicker({
-  modelType,
-  computePlatform,
-  platformModels,
-  outOfBand = false,
-  initialSearch = "",
-  value,
-  onChange,
-  compact = false,
-  onSelect,
-  planningCheck = false,
-  storagePorts,
-  convergedPorts,
-  onOpenNetworkDesign,
-}: {
+export type ConfigurationPickerProps = {
   modelType: string;
   computePlatform?: components["schemas"]["KickoffInteractiveDeviceGroup"]["platform"];
   platformModels?: components["schemas"]["KickoffEngineeringCatalog"]["platform_model_ids"];
@@ -53,7 +39,23 @@ export function ModelConfigurationPicker({
   initialSearch?: string;
   value: string;
   onChange: (revision: string) => void;
-}) {
+};
+
+export function ModelConfigurationPicker({
+  modelType,
+  computePlatform,
+  platformModels,
+  outOfBand = false,
+  initialSearch = "",
+  value,
+  onChange,
+  compact = false,
+  onSelect,
+  planningCheck = false,
+  storagePorts,
+  convergedPorts,
+  onOpenNetworkDesign,
+}: ConfigurationPickerProps) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
@@ -162,64 +164,6 @@ export function ModelConfigurationPicker({
             latestByVariant.get(revision.variant_id),
       )
     : eligibleRevisions;
-  const spec = selectedRevision?.specification;
-  const profile = spec?.infrastructure;
-  const partNumber = spec?.extensions?.manufacturer_part_number;
-  const directRubinSwitch = onOpenNetworkDesign && partNumber === "920-9N67K-00LA-GC0";
-  const powerProfiles = spec?.extensions?.power_profiles;
-  const referencePower =
-    profile &&
-    ["switch", "server", "rack_scale_system", "other"].includes(
-      profile.category,
-    )
-      ? Math.max(
-          profile.typical_power_w ?? 0,
-          ...(Array.isArray(powerProfiles)
-            ? powerProfiles.flatMap((item) =>
-                (item?.basis === "typical" || item?.basis === "approximate") &&
-                typeof item.power_w === "number"
-                  ? [item.power_w]
-                  : [],
-              )
-            : []),
-        )
-      : 0;
-  const maximumPower = profile?.maximum_power_w ?? 0;
-  const shownPower = maximumPower || referencePower;
-  const powerText = new Intl.NumberFormat(i18n.language, {
-    maximumFractionDigits: shownPower >= 1000 ? 3 : 2,
-  }).format(shownPower >= 1000 ? shownPower / 1000 : shownPower);
-  const missing =
-    spec && planningCheck
-      ? [
-          modelType === "rack" &&
-            !spec.infrastructure?.rack_height_u &&
-            w("柜高", "rack height"),
-          modelType === "rack_scale_system" &&
-            !selectedRevision?.assembly_templates?.length &&
-            w("整柜装配清单", "rack assembly templates"),
-          modelType === "rack_scale_system" &&
-            !spec.infrastructure?.rack_height_u &&
-            w("柜高", "rack height"),
-          modelType !== "rack" &&
-            modelType !== "rack_scale_system" &&
-            !spec.u_height &&
-            w("U 高", "U height"),
-          modelType !== "rack" &&
-            !shownPower &&
-            w("规划核算功耗", "power for capacity planning"),
-          ["server", "switch", "rack_scale_system", "storage"].includes(
-            modelType,
-          ) &&
-            !selectedRevision?.port_templates?.length &&
-            w("端口模板", "port templates"),
-        ].filter(Boolean)
-      : [];
-  const bondPorts =
-    storagePorts &&
-    selectedRevision?.port_templates?.filter((p) =>
-      /(?:^|\/)storage(?:-inband)?(?:\/|$)/i.test(p.template_path),
-    );
   return (
     <div className={compact ? "space-y-3" : "space-y-3 rounded-lg border p-4"}>
       {!compact && (
@@ -379,6 +323,113 @@ export function ModelConfigurationPicker({
               ))}
             </SelectContent>
           </Select>
+          <ConfigurationDetails {...{ selectedRevision, modelType, planningCheck, storagePorts, convergedPorts, onOpenNetworkDesign }} />
+          {!revisions.isLoading && !revisions.data?.pages[0].items.length && (
+            <p className="text-xs text-muted-foreground">
+              {w(
+                "此型号尚无已发布配置。先在型号目录完成审核发布，再返回选择。",
+                "This model has no published configuration. Review and publish it in the catalog, then return to select it.",
+              )}
+            </p>
+          )}
+          {variants.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={variants.isFetchingNextPage}
+              onClick={() => void variants.fetchNextPage()}
+            >
+              {w("加载更多配置名称", "Load more configuration names")}
+            </Button>
+          )}
+          {revisions.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={revisions.isFetchingNextPage}
+              onClick={() => void revisions.fetchNextPage()}
+            >
+              {w("加载更多配置", "More configurations")}
+            </Button>
+          )}
+        </>
+      )}
+      <Button variant="link" size="sm" asChild>
+        <Link
+          to={`/cmdb/models?catalog=tenant&create=1&source_model=${encodeURIComponent(search)}&source_type=${encodeURIComponent(modelType)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {w("目录没有？核验并新增此型号", "Missing model? Review and add it")}
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+
+export function ConfigurationDetails({selectedRevision, modelType, planningCheck, storagePorts, convergedPorts, onOpenNetworkDesign}: Pick<ConfigurationPickerProps, "modelType" | "planningCheck" | "storagePorts" | "convergedPorts" | "onOpenNetworkDesign"> & {selectedRevision?: components["schemas"]["CmdbModelRevision"]}) {
+  const { i18n } = useTranslation();
+  const w = (zh: string, en: string) => i18n.language.startsWith("zh") ? zh : en;
+  const spec = selectedRevision?.specification;
+  const profile = spec?.infrastructure;
+  const partNumber = spec?.extensions?.manufacturer_part_number;
+  const directRubinSwitch = onOpenNetworkDesign && partNumber === "920-9N67K-00LA-GC0";
+  const powerProfiles = spec?.extensions?.power_profiles;
+  const referencePower =
+    profile &&
+    ["switch", "server", "rack_scale_system", "other"].includes(
+      profile.category,
+    )
+      ? Math.max(
+          profile.typical_power_w ?? 0,
+          ...(Array.isArray(powerProfiles)
+            ? powerProfiles.flatMap((item) =>
+                (item?.basis === "typical" || item?.basis === "approximate") &&
+                typeof item.power_w === "number"
+                  ? [item.power_w]
+                  : [],
+              )
+            : []),
+        )
+      : 0;
+  const maximumPower = profile?.maximum_power_w ?? 0;
+  const shownPower = maximumPower || referencePower;
+  const powerText = new Intl.NumberFormat(i18n.language, {
+    maximumFractionDigits: shownPower >= 1000 ? 3 : 2,
+  }).format(shownPower >= 1000 ? shownPower / 1000 : shownPower);
+  const missing =
+    spec && planningCheck
+      ? [
+          modelType === "rack" &&
+            !spec.infrastructure?.rack_height_u &&
+            w("柜高", "rack height"),
+          modelType === "rack_scale_system" &&
+            !selectedRevision?.assembly_templates?.length &&
+            w("整柜装配清单", "rack assembly templates"),
+          modelType === "rack_scale_system" &&
+            !spec.infrastructure?.rack_height_u &&
+            w("柜高", "rack height"),
+          modelType !== "rack" &&
+            modelType !== "rack_scale_system" &&
+            !spec.u_height &&
+            w("U 高", "U height"),
+          modelType !== "rack" &&
+            !shownPower &&
+            w("规划核算功耗", "power for capacity planning"),
+          ["server", "switch", "rack_scale_system", "storage"].includes(
+            modelType,
+          ) &&
+            !selectedRevision?.port_templates?.length &&
+            w("端口模板", "port templates"),
+        ].filter(Boolean)
+      : [];
+  const bondPorts =
+    storagePorts &&
+    selectedRevision?.port_templates?.filter((p) =>
+      /(?:^|\/)storage(?:-inband)?(?:\/|$)/i.test(p.template_path),
+    );
+  return (<>
           {directRubinSwitch && (
             <div className="space-y-2 border-t pt-3">
               <p className="text-sm font-medium">
@@ -464,45 +515,5 @@ export function ModelConfigurationPicker({
               </div>
             </section>
           )}
-          {!revisions.isLoading && !revisions.data?.pages[0].items.length && (
-            <p className="text-xs text-muted-foreground">
-              {w(
-                "此型号尚无已发布配置。先在型号目录完成审核发布，再返回选择。",
-                "This model has no published configuration. Review and publish it in the catalog, then return to select it.",
-              )}
-            </p>
-          )}
-          {variants.hasNextPage && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={variants.isFetchingNextPage}
-              onClick={() => void variants.fetchNextPage()}
-            >
-              {w("加载更多配置名称", "Load more configuration names")}
-            </Button>
-          )}
-          {revisions.hasNextPage && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={revisions.isFetchingNextPage}
-              onClick={() => void revisions.fetchNextPage()}
-            >
-              {w("加载更多配置", "More configurations")}
-            </Button>
-          )}
-        </>
-      )}
-      <Button variant="link" size="sm" asChild>
-        <Link
-          to={`/cmdb/models?catalog=tenant&create=1&source_model=${encodeURIComponent(search)}&source_type=${encodeURIComponent(modelType)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {w("目录没有？核验并新增此型号", "Missing model? Review and add it")}
-        </Link>
-      </Button>
-    </div>
-  );
+  </>);
 }

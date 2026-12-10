@@ -100,3 +100,15 @@ func TestPlanningBOMServiceRequiresSourceLabel(t *testing.T) {
 		t.Fatal(rows)
 	}
 }
+
+func TestPlanningBOMRetainsIndependentModelPartAndConfiguration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "variants.csv")
+	if err := os.WriteFile(path, []byte("型号,料号,型号配置,数量\nSN2201,920-9N110-00R1-NC0,DC,2\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var rows []planningBOMRow
+	err := readPlanningBOMBlocks(t.Context(), path, "variants.csv", func(block planningBOMBlock) error { rows = append(rows, extractBOMBlock(block, nil)...); return nil })
+	if err != nil || len(rows) != 1 || rows[0].Model != "SN2201" || rows[0].SKU != "920-9N110-00R1-NC0" || rows[0].Configuration != "DC" {
+		t.Fatalf("source identity lost: %+v (%v)", rows, err)
+	}
+}

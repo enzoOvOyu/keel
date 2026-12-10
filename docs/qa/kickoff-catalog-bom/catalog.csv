@@ -1,0 +1,211 @@
+类型,型号,范围,型号ID,配置,发布修订ID,版本名称,U高,最大功耗W,典型功耗W,参考功耗W,端口模板数,装配模板数,长度m,电接口,光接口,纤型,规划使用范围
+adapter,MAM1Q00A-QSA,global,8dcfe90b-7ecd-431e-892b-5e18c8471904,Exact legacy OPN reference,407dee95-9570-4b0d-9452-cde8dd435313,official-2026-11-15-interconnect-v1,,,,,0,0,,QSFP+ to SFP+/SFP,,,部件型号
+baseboard,HGX B200 Baseboard,global,d3944ba0-c16d-589a-a2d5-61ac6daf3f73,8-GPU SXM baseboard,13e1f379-73ab-5a69-9726-9d08f6e669ac,official-2026-11-09,,,,,0,0,,,,,部件型号
+baseboard,HGX B300 Baseboard,global,877a582b-5ba2-5997-ae45-16f8e58e00ec,8-GPU SXM baseboard,35d80a6f-52fd-595b-92ac-345970d440f3,official-2026-11-09,,,,,0,0,,,,,部件型号
+baseboard,HGX H100 Baseboard,global,9b54e061-f975-41b9-b398-1663eff3de82,8-GPU SXM baseboard,90f9d81f-0b5e-4573-b929-22fee618c944,official-2026-11-12-implementation-v1,,,,,0,0,,,,,部件型号
+baseboard,HGX H200 Baseboard,global,e2e10cc6-73f2-51d6-b7bf-def26095378f,8-GPU SXM baseboard reference,229f37dc-16ba-5fc1-b980-9e591d9e90e6,official-2026-11-09,,,,,0,0,,,,,部件型号
+cable,470-AEFY,global,95d55006-e08d-4c1c-bd53-fc0e8a929bf2,100G QSFP28 AOC · 10 m,96b3ced0-6627-4b3d-9c02-ffabd8e08648,100G QSFP28 AOC · 10 m,,,,,0,0,10,,QSFP28,,采购 SKU
+cable,470-AEGE,global,6fd22213-ef63-40f2-924d-7d9139e84a71,100G QSFP28 AOC · 30 m,4e91fd56-e6ad-4bea-af37-7582bb5b9128,100G QSFP28 AOC · 30 m,,,,,0,0,30,,QSFP28,,采购 SKU
+cable,470-AEGJ,global,36815d71-0293-4570-a2e1-33a45c0c436e,100G QSFP28 AOC · 3 m,5f2df207-9892-4b10-9180-0fcda160460b,100G QSFP28 AOC · 3 m,,,,,0,0,3,,QSFP28,,采购 SKU
+cable,470-AEGP,global,7956094f-4de4-4e7d-b6d7-f53f20885ad7,100G QSFP28 AOC · 7 m,0310aa85-de70-4b16-bc7f-3443aa6f37a1,100G QSFP28 AOC · 7 m,,,,,0,0,7,,QSFP28,,采购 SKU
+cable,470-BDGY,global,4185380f-c0c0-469a-a31b-9bfa5f8d5c83,OS2 · MPO-16/APC · Type B · 5 m,1c93cf27-ed71-49c2-95e1-db9fc6ec3ffe,OS2 · MPO-16/APC · Type B · 5 m,,,,,0,0,5,,MPO-16/APC,single_mode,采购 SKU
+cable,AD096001,global,134a1455-29db-4a59-951e-e230bb9db6f4,OS2 · MPO-16/APC · Type B · 10 m,d3f6651b-5ad2-4863-8488-e09f39fe7954,OS2 · MPO-16/APC · Type B · 10 m,,,,,0,0,10,,MPO-16/APC,single_mode,采购 SKU
+cable,AD096002,global,b7d7b5f3-d753-457f-8a29-c4e6ba323e5c,OS2 · MPO-16/APC · Type B · 15 m,7d577577-e305-4b98-9173-bb88798b60ce,OS2 · MPO-16/APC · Type B · 15 m,,,,,0,0,15,,MPO-16/APC,single_mode,采购 SKU
+cable,Eaton Tripp Lite N201-003-BL,global,c7904ec7-5498-4f65-9783-ba30cfbd7ef7,Official exact planning specification,93b64621-74b2-4f59-b513-f1179c756ac5,official-2026-11-14-planning-v1,,,,,0,0,0.91,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-005-BL,global,daf622f3-317d-4c93-bdf3-1f919fda6234,Official exact planning specification,b6dc7f93-72fa-48ab-995b-0e50886e99d0,official-2026-11-14-planning-v1,,,,,0,0,1.52,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-010-BL,global,e10121af-57fd-4f97-9899-78376e07f17d,Official exact planning specification,18970662-3620-4c3c-b6c6-e3869dd21330,official-2026-11-14-planning-v1,,,,,0,0,3.05,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-015-BL,global,b7312232-d5a7-4fad-bfbf-53fdd035433f,Official exact planning specification,df104cf9-a916-4090-94ce-829ae5676df7,official-2026-11-14-planning-v1,,,,,0,0,4.57,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-025-BL,global,13ff07f4-799d-4b6f-b651-c0a8ac55dc4f,Official exact planning specification,df57e706-f673-4e05-974d-9c29c448dd37,official-2026-11-14-planning-v1,,,,,0,0,7.62,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-050-BL,global,7163b70e-1640-4f0a-8770-abdba0482475,N201-050-BL,05205f2e-2604-4bd6-a2f6-87381e5b5508,official-2026-11-15-long-oob-cable,,,,,0,0,15.24,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N201-100-BL,global,18c36b0b-554e-405f-861d-f2fecc8595ae,N201-100-BL,764c59c8-1786-42f9-ae96-0c4204af10cd,official-2026-11-15-long-oob-cable,,,,,0,0,30.48,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N202-150-BL,global,5246d7bd-b269-4ef9-9b7f-b9f573412d3b,Cat6 RJ45 千兆 · 45.72 m,44fa76f8-2d87-4252-9916-b2e12858ee64,Cat6 RJ45 千兆 · 45.72 m,,,,,0,0,45.72,,RJ45,,采购 SKU
+cable,Eaton Tripp Lite N261-100-BK,global,ac4d7dc8-4dd0-46c7-989e-5085d9b340b6,Cat6A RJ45 10GbE · 30.48 m,585dff62-cc69-4239-a6e2-0e6e14489c48,Cat6A RJ45 10GbE · 30.48 m,,,,,0,0,30.48,,RJ45,,采购 SKU
+cable,FS 68017,global,e3a1f07c-a47c-4776-9489-e53533c2c3f9,FS 68017 — 1m,f29b66c8-d650-4546-b200-1a796265e64e,official-2026-11-15-interconnect-v1,,,,,0,0,1,,MTP-12/UPC female,multimode,采购 SKU
+cable,FS 68023,global,2b88421b-3879-416a-9a88-8afbaf8b4396,FS 68023 — 5m,04d4db86-6d87-4e68-bdce-2b48ddcb3e11,official-2026-11-15-interconnect-v1,,,,,0,0,5,,MTP-12/UPC female,multimode,采购 SKU
+cable,JC6C616GEZ-NB020M,global,27be8e93-3086-4b7c-9e65-15205acc6733,OS2 · MPO-16/APC 无针双端 · Type B · 20 m,50b73bdc-bb2d-42a1-be99-af418117d126,OS2 · MPO-16/APC 无针双端 · Type B · 20 m,,,,,0,0,20,,MPO-16/APC,single_mode,采购 SKU
+cable,JC6C616GEZ-NB025M,global,b6a02a2f-e16c-4ae1-912e-836f7497dbc5,OS2 · MPO-16/APC 无针双端 · Type B · 25 m,39d7279c-54bd-4490-abe5-4fe4e55aea00,OS2 · MPO-16/APC 无针双端 · Type B · 25 m,,,,,0,0,25,,MPO-16/APC,single_mode,采购 SKU
+cable,MCA7J75-N004,global,e8c022ea-d881-40f7-b349-ff2bcbee2ee5,OSFP → 4×QSFP112 · ACC,24d1abd0-a2a8-4ae5-91d4-142e85a8926b,800G → 4×200G ACC · 4 m,,,,,0,0,4,,OSFP,,采购 SKU
+cable,MCA7J75-N005,global,46c626b6-51a9-456a-9ff7-fe28bee5008e,OSFP → 4×QSFP112 · ACC,346bd228-9acd-48d9-b260-aed744d5308e,800G → 4×200G ACC · 5 m,,,,,0,0,5,,OSFP,,采购 SKU
+cable,MCP4Y10-N001-FTF,global,957caf19-e681-4cc8-ae10-6e12ee9e5461,Official exact planning specification,6efd0bd1-983b-4f7a-bcb5-e3348ccf61ef,official-2026-11-14-planning-v1,,,,,0,0,1,,OSFP,,采购 SKU
+cable,MCP4Y10-N01A-FLT,global,4610bce6-71a8-46b3-92d4-8f617d80746e,Official exact planning specification,5b548a6b-4190-47d3-bdbd-51175589ed64,official-2026-11-14-planning-v1,,,,,0,0,1.5,,OSFP,,采购 SKU
+cable,MCP7Y10-N001,global,36b74f18-f9ae-4a16-8f32-4e2047362ec8,Official exact planning specification,d2d6dbba-0689-4590-b533-481de726584b,official-2026-11-14-planning-v1,,,,,0,0,1,,OSFP,,采购 SKU
+cable,MCP7Y10-N003,global,091becba-85fe-4c9b-9e06-1e3e95702970,Official exact planning specification,caa252e8-8df7-4d7d-89ea-07a0ac201655,official-2026-11-14-planning-v1,,,,,0,0,3,,OSFP,,采购 SKU
+cable,MFA1A00-C003,global,09de43c2-1fbd-48ec-9241-6671f6960b1f,100 GbE QSFP28 AOC · 3 m,ceae78df-c082-41d3-b774-7ded5b4c629e,100 GbE AOC · 3 m,,,,,0,0,3,,QSFP28,,采购 SKU
+cable,MFA1A00-C005,global,b4915751-b1ee-45c8-83e2-a78e06ad8815,100 GbE QSFP28 AOC · 5 m,6d536e4b-fb65-4005-80c8-28d2693e0e08,100 GbE AOC · 5 m,,,,,0,0,5,,QSFP28,,采购 SKU
+cable,MFA1A00-C010,global,2e27dd59-1cca-4d8a-a54b-608d8aa4a8cc,100 GbE QSFP28 AOC · 10 m,3d46fca7-0cd8-44c9-bba2-99433cf84e41,100 GbE AOC · 10 m,,,,,0,0,10,,QSFP28,,采购 SKU
+cable,MFA1A00-C020,global,4c57493e-cb08-463b-b220-fc51e0173472,100 GbE QSFP28 AOC · 20 m,cf26b70e-92b0-45cb-a62f-3ad6a24a0064,100 GbE AOC · 20 m,,,,,0,0,20,,QSFP28,,采购 SKU
+cable,MFA1A00-C030,global,a247b135-df10-486a-9a74-1701bdd998ea,100 GbE QSFP28 AOC · 30 m,0674c947-af2f-4d1c-a3a8-82549598edc8,100 GbE AOC · 30 m,,,,,0,0,30,,QSFP28,,采购 SKU
+cable,MFP7E10-N003,global,5f25e4a0-0baa-49a1-a9d4-1d7e28d6ca40,OM4 · MPO-12/APC · 3 m,37d4caee-7e14-41f9-bf6f-aff2733d4b7c,OM4 · MPO-12/APC · 3 m · MMF,,,,,0,0,3,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N005,global,6c27b4c2-8846-4c87-b381-432561d16a9d,OM4 · MPO-12/APC · 5 m,4d15786c-d4bc-486e-b616-380c5a4e86f5,OM4 · MPO-12/APC · 5 m · MMF,,,,,0,0,5,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N007,global,df4fa2ab-f624-42ab-9ec9-c25f00640b1e,OM4 · MPO-12/APC · 7 m,08f2c6a4-0c89-4b9a-a85a-67e908831de0,OM4 · MPO-12/APC · 7 m · MMF,,,,,0,0,7,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N010,global,0adcd92f-2e25-4e5f-b3fc-e418fccdb646,OM4 · MPO-12/APC · 10 m,3f4f35fe-636d-4b48-b5f3-556f4fae1530,OM4 · MPO-12/APC · 10 m · MMF,,,,,0,0,10,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N015,global,c56723b6-6145-4a78-9ea4-1437a6d4bb6e,OM4 · MPO-12/APC · 15 m,fad827cc-6bcc-4fc7-a5c6-1c583f58fee1,OM4 · MPO-12/APC · 15 m · MMF,,,,,0,0,15,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N020,global,1f72dbde-b461-435c-ab4f-f86ca7e1c785,OM4 · MPO-12/APC · 20 m,41e0ce02-8fdb-4775-a902-b72d84555bb6,OM4 · MPO-12/APC · 20 m · MMF,,,,,0,0,20,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N030,global,7367f663-6f91-4280-bb3e-dd080138438b,OM4 · MPO-12/APC · 30 m,7ad0fa49-c306-4f0b-a69e-66e49a51f9f8,OM4 · MPO-12/APC · 30 m · MMF,,,,,0,0,30,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N050,global,e9e52a38-719a-4a63-94d1-7df297bb6d83,OM4 · MPO-12/APC · 50 m,1eb7976f-c00b-4311-b01c-d27cc30641f8,OM4 · MPO-12/APC · 50 m · MMF,,,,,0,0,50,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E30-N001,global,1a78b619-5ff3-4746-a8fe-81c3a9550571,1m exact listed SKU,e99e3424-c1ac-4d21-a83d-67af39a015c9,official-2026-11-15-interconnect-v1,,,,,0,0,1,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N002,global,de1bfbe6-3a30-4965-8ec0-d6edcafd380a,2m exact listed SKU,5026c475-c9a8-491b-bda5-67cc12a902af,official-2026-11-15-interconnect-v1,,,,,0,0,2,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N003,global,6588d279-6186-4968-9cd7-d8163ea74507,3m exact listed SKU,8a891afa-452b-4e14-901f-16eb1309492d,official-2026-11-15-interconnect-v1,,,,,0,0,3,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N005,global,8d8643d6-6a26-467e-b32f-920fd77973b2,5m exact listed SKU,af7afb99-6bcc-4e8c-b2e8-da570f14e35c,official-2026-11-15-interconnect-v1,,,,,0,0,5,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N007,global,d09895eb-ed12-4c6d-88ea-1d89ab825e91,7m exact listed SKU,69c5907e-d451-43d1-bd50-a3dccbce8847,official-2026-11-15-interconnect-v1,,,,,0,0,7,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N010,global,08458860-aab4-4854-a258-3b47224f34e6,10m exact listed SKU,39cedaa8-32e2-4258-b707-7c2d67d9e000,official-2026-11-15-interconnect-v1,,,,,0,0,10,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N015,global,65fad309-28ab-4b1f-b94b-8bdc3d6d3726,15m exact listed SKU,032d4ef5-78de-4537-a660-3f832ebcf0bd,official-2026-11-15-interconnect-v1,,,,,0,0,15,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N020,global,16dfc6a5-46da-4c40-8ebb-5fd46676efef,20m exact listed SKU,c9a3dab5-b1e1-402a-889c-0aceb2be2340,official-2026-11-15-interconnect-v1,,,,,0,0,20,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N030,global,e45ca35b-27f0-43ac-9037-299448d51ffa,30m exact listed SKU,71d8f16c-efa5-4491-a2da-530d51cac580,official-2026-11-15-interconnect-v1,,,,,0,0,30,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N050,global,95f38783-1514-4454-8cb4-ff6d76332238,50m exact listed SKU,fbc5f719-56b8-4d2c-bd2d-768abbf6c490,official-2026-11-15-interconnect-v1,,,,,0,0,50,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N060,global,c08f1ee3-569c-40fc-acb0-ff6b9b7e4b9a,60m exact listed SKU,ce9e40c9-888d-4ad3-a55a-2bae6104e799,official-2026-11-15-interconnect-v1,,,,,0,0,60,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N070,global,cc610192-4902-4171-9522-4f1a78f7d712,70m exact listed SKU,ca8908f7-02d9-49ed-9356-7b57a539225d,official-2026-11-15-interconnect-v1,,,,,0,0,70,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N100,global,ae91d481-04a3-43f3-b99c-7bf0007281a0,100m exact listed SKU,b51f511a-272f-4797-8d2b-12b52af286b5,official-2026-11-15-interconnect-v1,,,,,0,0,100,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E30-N150,global,9d469f3b-ae4d-4841-8150-a460c4d3c852,150m exact listed SKU,3aab8b58-e231-4294-9e5d-3d7a5f865df9,official-2026-11-15-interconnect-v1,,,,,0,0,150,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N003,global,f73aeef5-dd7e-4cfc-aeb8-cf328b1efc5f,MPO-12/APC 1→2 · 2×200G · 3 m,210cda8a-9339-46ba-b0ab-b03c1ee5b539,MPO-12/APC 1→2 · 2×200G · 3 m,,,,,0,0,3,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N005,global,7a6a4645-2a2c-495a-9fb5-5cf60e5519e5,MPO-12/APC 1→2 · 2×200G · 5 m,b758556b-5836-4dd1-b718-a6d4269caf87,MPO-12/APC 1→2 · 2×200G · 5 m,,,,,0,0,5,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N007,global,3f659303-3a09-40d6-bce4-67d429824ac8,MPO-12/APC 1→2 · 2×200G · 7 m,5c184b84-40f2-40b2-a10c-f12c07326523,MPO-12/APC 1→2 · 2×200G · 7 m,,,,,0,0,7,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N010,global,8e2d5c2f-40ab-4b79-9571-abdb27cdd9e1,MPO-12/APC 1→2 · 2×200G · 10 m,9cc59c44-8827-4754-8bac-48e14d5d254f,MPO-12/APC 1→2 · 2×200G · 10 m,,,,,0,0,10,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N015,global,5b56a60f-3779-48b8-862c-a39c1c87462b,MPO-12/APC 1→2 · 2×200G · 15 m,bd602949-e6eb-4255-adfa-5696abfb704a,MPO-12/APC 1→2 · 2×200G · 15 m,,,,,0,0,15,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N020,global,14e69639-cc8e-4094-8624-87d5a60fb9af,MPO-12/APC 1→2 · 2×200G · 20 m,40545c4f-aa52-475a-8a88-7f2d4ec8fa65,MPO-12/APC 1→2 · 2×200G · 20 m,,,,,0,0,20,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N030,global,d7564e43-030a-457a-9e62-9061e7fd561f,MPO-12/APC 1→2 · 2×200G · 30 m,73fd3a0e-cde1-4d7a-ae1c-ded819aeb7e9,MPO-12/APC 1→2 · 2×200G · 30 m,,,,,0,0,30,,MPO-12/APC,single_mode,采购 SKU
+cable,MFP7E40-N050,global,a638bd84-5672-4ee2-b296-e2f44d26890a,MPO-12/APC 1→2 · 2×200G · 50 m,67c4a722-f6e7-443c-b1af-740406025891,MPO-12/APC 1→2 · 2×200G · 50 m,,,,,0,0,50,,MPO-12/APC,single_mode,采购 SKU
+cable,MFS1S00-H005V,global,e94e2c20-aaf8-4ff8-8545-fda9b0cfd2a3,Official exact planning specification,6e677418-190c-49de-a985-b120b6408e08,official-2026-11-14-planning-v1,,,,,0,0,5,,QSFP56,,采购 SKU
+cable,MFS1S00-H010V,global,6f2b03fe-31a3-444c-acbe-761fad242567,Official exact planning specification,db258461-014d-4abd-8cc6-48433c395a38,official-2026-11-14-planning-v1,,,,,0,0,10,,QSFP56,,采购 SKU
+cable,MFS1S00-H020V,global,4e263fd5-7898-4e8b-9fee-c409b96986ef,Official exact planning specification,8f03ff83-b785-4ed0-96a7-b5be3c43e7bd,official-2026-11-14-planning-v1,,,,,0,0,20,,QSFP56,,采购 SKU
+cable,N370-01M,global,880386da-5f94-4b72-b6a0-5d49abf257fe,N370-01M — 1m,c2ba71e4-e96e-46aa-b137-87b5cfb5b512,official-2026-11-15-interconnect-v1,,,,,0,0,1,,LC/UPC,single_mode,采购 SKU
+cable,N370-02M,global,b097bf22-121f-4f30-bf4b-579acc2a4213,N370-02M — 2m,8618f162-f78c-4f83-89d3-e846c92fb943,official-2026-11-15-interconnect-v1,,,,,0,0,2,,LC/UPC,single_mode,采购 SKU
+cable,N370-03M,global,a0ef03d9-bad9-41c8-9484-8ec7875c2740,N370-03M — 3m,51febba1-2114-4d5b-a052-27c310bbe785,official-2026-11-15-interconnect-v1,,,,,0,0,3,,LC/UPC,single_mode,采购 SKU
+cable,N370-05M,global,b57b55c7-8bc6-41e1-b7fd-14cd10c4223c,N370-05M — 5m,9ba3881a-ff4e-476e-9cbf-26da618b0944,official-2026-11-15-interconnect-v1,,,,,0,0,5,,LC/UPC,single_mode,采购 SKU
+cable,N370-10M,global,0aca7779-c274-4b69-b309-f32dd45d77ac,N370-10M — 10m,5e75ecb5-b5d4-4fe1-8143-547accee78ed,official-2026-11-15-interconnect-v1,,,,,0,0,10,,LC/UPC,single_mode,采购 SKU
+cable,N370-15M,global,8688833b-c99f-4299-961e-7e60e9bbaaa2,N370-15M — 15m,566a0507-7f4b-4bc9-8808-bdc906d74743,official-2026-11-15-interconnect-v1,,,,,0,0,15,,LC/UPC,single_mode,采购 SKU
+cable,N370-20M,global,dd1fccdb-f13b-4c54-bfa6-61f4a354b16c,N370-20M — 20m,af561c4a-f90e-4f31-9129-4f2d3731446c,official-2026-11-15-interconnect-v1,,,,,0,0,20,,LC/UPC,single_mode,采购 SKU
+cable,QA 型号目录 20261115 线缆,tenant,a32a69ba-564b-405b-b43d-e206eb8c8718,,,,,,,,,,,,,,无当前账号可选的已发布配置
+cable,R4D60A,global,0bb6a426-f528-4310-b3a4-6683998e35e2,MPO APC → 4 × LC · DR1 · 15 m,5e4e4ee9-df0c-40f0-a96f-ade3e989ff65,MPO APC → 4 × LC · DR1 · 15 m,,,,,0,0,15,,MPO-12/APC,single_mode,采购 SKU
+cable,R4D63A,global,0a28e8fd-3719-43cd-aded-5231cd989beb,MPO APC → 4 × LC · DR1 · 5 m,d9ed4df5-d3ba-402d-b96b-6a44dce41fce,MPO APC → 4 × LC · DR1 · 5 m,,,,,0,0,5,,MPO-12/APC,single_mode,采购 SKU
+cable,R4D64A,global,81e921d2-b1a6-426f-91de-fd184cc4e900,MPO APC → 4 × LC · DR1 · 10 m,a0a6bdbb-5c4c-46a6-b311-674e2c27a273,MPO APC → 4 × LC · DR1 · 10 m,,,,,0,0,10,,MPO-12/APC,single_mode,采购 SKU
+cable,UTP6AX10MBU,global,d55c4197-435b-4eb7-af03-39a7dfa37069,Cat 6A RJ45 · 10 m · 蓝色,dfd36abd-627e-4ca2-9230-20aadf6e164b,Cat 6A RJ45 · 10 m,,,,,0,0,10,,RJ45,,采购 SKU
+cable,UTP6AX15MBU,global,0fb2d55d-8681-4d77-b284-296005bd9f52,Cat 6A RJ45 · 15 m · 蓝色,be3dd006-4397-4901-ac97-a88f1b8a1e3e,Cat 6A RJ45 · 15 m,,,,,0,0,15,,RJ45,,采购 SKU
+cable,UTP6AX20MBU,global,d88bd5cb-22d0-4a98-8564-079b87581289,Cat 6A RJ45 · 20 m · 蓝色,04eb99b2-3a5d-4955-a54c-d926d0aef6cf,Cat 6A RJ45 · 20 m,,,,,0,0,20,,RJ45,,采购 SKU
+cable,UTP6AX3MBU,global,2fffcc4f-67ab-430e-b793-b86a63404ef5,Cat 6A RJ45 · 3 m · 蓝色,72cf31e1-8b63-401c-aa69-69f1213035ac,Cat 6A RJ45 · 3 m,,,,,0,0,3,,RJ45,,采购 SKU
+cable,UTP6AX6MBU,global,aaa59e50-2863-41d0-8d5a-23ade25aaa3f,Cat 6A RJ45 · 6 m · 蓝色,5948cb6a-4033-4416-9056-fdec8ead96eb,Cat 6A RJ45 · 6 m,,,,,0,0,6,,RJ45,,采购 SKU
+cpu,QA 型号目录 20261115 CPU,tenant,be06beab-4ffc-4782-82c7-00eef8c43a4c,,,,,,,,,,,,,,无当前账号可选的已发布配置
+dpu,NVIDIA BlueField-3 B3240,global,f7fbf27c-01a7-4617-8e14-d9e499a7a8cc,900-9D3B6-00CN-AB0 / dual-slot FHHL P-series,4f9aef9a-3989-4860-ae48-454a8445d1de,official-2026-11-18-power-evidence,,150,,,2,0,,2x QSFP112,,,部件型号
+gpu,B200 Tensor Core GPU,global,1e9e925e-0e67-488b-ad26-924c2d1add34,HGX B200 SXM 180GB reference,655464da-2624-458f-a1f1-1f684f7ace10,official-2026-11-12-implementation-v1,,1000,,,0,0,,,,,部件型号
+gpu,B300 Tensor Core GPU,global,098fe032-8b70-56fa-a73b-b839df9ee32e,SXM reference,b938e99f-07ee-4534-a08c-ae8643e27d35,official-2026-11-30-system-power,,1100,,,0,0,,,,,部件型号
+gpu,H100 Tensor Core GPU,global,f749a40d-f413-4304-9a94-36ed7dd28e86,SXM 80GB HGX/DGX reference,80b2bea6-e37e-452f-a950-3c3677373d5a,official-2026-11-18-power-evidence,,700,,,0,0,,,,,部件型号
+gpu,H200 Tensor Core GPU,global,9d856060-0c27-5ba5-84cb-9f66d5d81292,NVL (PCIe),a1233ac4-341c-5775-88a3-6c61be633e02,official-2026-11-09,,600,,,0,0,,,,,部件型号
+gpu,H200 Tensor Core GPU,global,9d856060-0c27-5ba5-84cb-9f66d5d81292,SXM,9ec43d64-7f5e-56d4-893c-4f14f766f404,official-2026-11-09,,700,,,0,0,,,,,部件型号
+optic,800G-O112-EDR8,global,ac08d4f3-7929-4491-8ce0-2c55616ef280,800GbE 原生 EDR8 · MPO-16/APC · 鳍片顶,efcb031d-6a2c-438a-a33a-a48dd8c7a3e3,800GbE 原生 EDR8 · MPO-16/APC · 鳍片顶,,,,,0,0,,OSFP,MPO-16/APC,single_mode,采购 SKU
+optic,MFM1T02A-LR,global,e00fa425-f2c7-4d9c-af25-0d4727b68963,Exact legacy OPN reference,69bafd97-15d4-4278-9987-68b391590305,official-2026-11-15-optical-compatibility-v3,,,,,0,0,,SFP+,LC,single_mode,采购 SKU
+optic,MFM1T02A-LR-F,global,cb70c66c-5820-4c48-992a-9856a473db64,MFM1T02A-LR-F — 光模块,3750d775-7705-4f75-b258-dee1951c2c23,official-2026-11-15-optical-compatibility-v3,,,,,0,0,,SFP+,LC,single_mode,采购 SKU
+optic,MMA1B00-C100D,global,b9bcc30c-f237-44b5-a768-2ebc42e9a54c,Exact legacy OPN reference,015f96e8-ea0a-4cb1-a5f3-55e8cdfee1d6,official-2026-11-15-optical-compatibility-v3,,2.5,,,0,0,,QSFP28,MPO/UPC,multimode,采购 SKU
+optic,MMA1Z00-NS400,global,1b3de0b4-b6de-4d48-ac69-53e4afd4cf9d,1×400G SR4 · QSFP112 · OM4,844c47c0-9279-4c6e-9fab-b5fd872d560e,1×400G SR4 · QSFP112 · OM4 · MMF,,,,,0,0,,QSFP112,MPO-12/APC,multimode,采购 SKU
+optic,MMA4Z00-NS,global,ebb13c5e-576b-419f-b09f-692013c25632,2×400G SR4 · OSFP · OM4,9ff76990-8b34-4bd6-a836-30db9343e93c,2×400G SR4 · OSFP · OM4 · MMF,,,,,0,0,,OSFP,2x MPO-12/APC,multimode,采购 SKU
+optic,MMS1V00-WM,global,db91c133-0b2e-4bbc-9eb3-93c2710a280f,Exact legacy OPN reference,fa487135-8a71-434d-938b-885db49abc81,official-2026-11-15-optical-compatibility-v3,,12,,,0,0,,QSFP-DD,MPO-12/APC,single_mode,采购 SKU
+optic,MMS1V70-CM,global,018f4a14-5346-4290-9d7a-25c6847d25b2,100 GbE · DR1 · LC duplex,d3198819-c8e4-458c-b0c0-f588d907f881,100 GbE · DR1 · LC duplex,,,,,0,0,,QSFP28,LC,single_mode,采购 SKU
+optic,MMS1X00-NS400,global,50479577-0dc3-4540-aa8f-1ba9a98df95c,Exact legacy OPN reference,cd94b17a-8094-4127-a0d9-4ad65159cdb1,official-2026-11-15-optical-compatibility-v3,,9.5,,,0,0,,QSFP112,MPO-12/APC,single_mode,采购 SKU
+optic,MMS4X00-NM-FLT,global,b8122444-e31f-4f93-9720-e2ceb991ea99,Exact legacy OPN reference,4372e9e0-9a8a-49a5-a00d-c9f6fbc14507,official-2026-11-18-power-evidence,,17,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,MMS4X00-NM-T,global,4213ed0e-84dc-4581-86d4-dd627d8b0d11,Exact legacy OPN reference,77868cf3-5502-49aa-a9f7-edef64cd8be1,official-2026-11-15-optical-compatibility-v3,,17,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,MMS4X00-NS,global,92b48496-f81b-4ba2-8ffb-fb7505cf0135,2×400G DR4 单模鳍片 OSFP,c9b95912-27c5-4d80-a013-376ee5931fa9,2×400G DR4 单模鳍片 OSFP · LinkX,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,MMS4X00-NS400,global,5852a93d-7163-4014-b31d-189b9ec27064,400G DR4 单模平顶 OSFP,8aca7fe1-938d-4593-8168-1a357f257595,400G DR4 单模平顶 OSFP · NVIDIA v1.2 · Type-B,,,,,0,0,,OSFP,MPO-12/APC,single_mode,采购 SKU
+optic,NVIDIA MMS4B10-XM,global,952fb591-ef0f-434c-87fc-c294e27cbcb6,980-9IAJ0-00XM01,6c5c3790-08cf-42f5-a968-93bd4276f7a5,NVIDIA Hardware Reference 2026-12,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,NVIDIA MMS4B10-XM-RHS,global,2e7af0e0-19b7-4681-b584-bb53d728e8ac,980-9IAJ0-00XM00,a086ccf9-80c4-4b2b-b87a-5cfeb6c3aa05,NVIDIA Hardware Reference 2026-12,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,Typed auxiliary fixture,global,efd136df-9c66-4478-b3d4-8cb58409bd79,Optic,fa51f7b6-fd07-4668-a6d2-1c8226848e52,aux-v1,,,,,0,0,,,,,测试配置；采购 SKU
+optic,Typed auxiliary fixture,global,76cb0bb6-a09b-4baa-adc7-6b863daa2be8,Optic,2bc1ead7-ec22-4304-89e4-e5066d960082,aux-v1,,,,,0,0,,,,,测试配置；采购 SKU
+pdu,Eaton Tripp Lite PDUMH32HV,global,85f64605-6548-444e-8662-ef5f628291f5,Official exact planning specification,4fd27f4a-e37d-451e-9f36-abd70c3a071a,official-2026-11-14-planning-v1,2,,,,0,0,,,,,已发布配置
+pdu,Eaton Tripp Lite PDUMV32HV,global,9ec8e8ba-10fe-44cf-ad19-c30da1511dc0,Official exact planning specification,f2492a68-df38-4204-914b-3bf58260c79c,official-2026-11-14-planning-v1,0,,,,0,0,,,,,已发布配置
+power_shelf,PSS503319N2,global,8a3de102-2612-417a-b67e-348e21e8de3e,33 kW · 1U · PMC 千兆带外,14ceb1dc-bd07-441a-af27-e1733c11c0d4,33 kW · 专用 1GbE PMC,1,,,,1,0,,,,,部件型号
+power_shelf,PSS503319N3,global,37f6d8f5-ba90-4ea1-94c2-f8d5a2ff6417,33 kW · 1U · PMC 千兆带外,56f8c572-93c4-46eb-9df4-715ac9cd06e6,33 kW · 专用 1GbE PMC,1,,,,1,0,,,,,部件型号
+rack,Eaton Tripp Lite SR48UBDP,global,b1646497-a7f9-4af2-8c64-4fee65a3c6c5,Official exact planning specification,aec87fb3-7998-44a0-99e9-df3730c98ccd,official-2026-11-14-planning-v1,,,,,0,0,,,,,已发布配置
+rack,Eaton Tripp Lite SR52UBDP,global,81138d17-a244-4f9d-bb3d-0d0ce2108216,Official exact planning specification,562d9f4f-ef0f-4327-9937-2b17693ff3ec,official-2026-11-14-planning-v1,,,,,0,0,,,,,已发布配置
+rack,Lab 52U fixture,global,4dd4b4c5-aca9-4d88-a8f2-73b541052a6e,Lab,64f8569d-d6ba-49ff-a666-5502a1708ed2,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,0e2d5d2b-9180-4133-8005-1c254d7f13a7,Lab,ae0f5ddf-3711-4bef-b8f9-b52c970fa5ac,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,7c9dd489-2560-450e-8834-c89631aee427,Lab,9296c9f5-5f55-4840-a6d3-7f6f388ff7af,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,13663b4f-7e75-4b9a-a236-b3695dc23e3e,Lab,023b83ca-8381-4564-b9c0-32dec115f7a6,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,cbc07b8f-727e-45fb-8472-00b79d17523d,Lab,feaf87b9-3efc-4333-8760-584f0fd4c231,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,cbc75924-6c3a-4b91-9263-fac3886f6c11,Lab,d536f3df-a378-4e80-acd3-59e520d7f243,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,59f5679b-b156-4b12-92f3-115f08ec19ee,Lab,72fd7aa0-90ee-47f1-950e-0c1b612e448c,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,87e88cee-b4de-4bc9-85cc-13f3b5d65f6e,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,Lab 52U fixture,global,13dd55c7-ba26-4ff0-90e1-72c1d9338d7a,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,Lab 52U fixture,global,53a5a64c-7353-4a8d-86ae-c3bac056b3b8,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,Lab 52U fixture,global,ed8de5d2-ee39-4c1b-a327-283a924c5904,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,Lab 52U fixture,global,4b1a5fcd-457c-4c32-8e56-149a437fe037,Lab,acb98c20-d1c7-43ca-bfe2-15dd08447d20,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,540ddb92-94e0-41b0-8a26-40f405a3642c,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,Lab 52U fixture,global,400803b5-b130-411f-b0e0-9a2d2b8a77bc,Lab,401f6a7c-aa68-46cc-a02d-19890f1c87a9,fixture-v2,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,4240d373-8224-42e8-9a16-20ba57b95a84,Lab,ca88fa84-0961-4b3d-969e-be481f62b8cc,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,ce99ffc9-8861-49a9-8b40-cdc15588e587,Lab,e2fd840e-1813-4cd2-b9ab-e5783ad5535f,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,02d3ca82-c3c4-422f-a495-61090a5244ec,Lab,7b6ae051-97da-410f-b527-aadd00a94a7d,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,8f93d62a-8807-43b8-abf1-a28ac0c9b0ba,Lab,9dc4875d-2a12-4ded-865b-f313ce794e56,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,a9a58547-bfd6-4734-a0d5-f84ddbd874e4,Lab,3c39cf04-d4cb-4875-9575-ffcbd383ecf8,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,eec0beb7-1cb4-43cb-9d6f-c9bf45a144cf,Lab,5cb7c86e-92ac-42ff-9ffb-9bc3fad3e664,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,1274c8b5-001b-4491-ad8b-5937d555a945,Lab,c9d5a2d3-970b-4869-b61a-af7739721070,fixture-v1,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,66508bae-74a7-46a8-86c2-cd2ade089322,Lab,7629829c-d43d-4299-8e50-e91ffbe28b50,fixture-v2,,,,,0,0,,,,,测试配置
+rack,Lab 52U fixture,global,76bace22-cdbc-4104-8e0b-2116736b143b,,,,,,,,,,,,,,无当前账号可选的已发布配置
+rack,平台通用48U容量模板,global,d80e09b1-e42b-45ed-bbdc-d78652a81f32,48U usable capacity only,3303f437-ae4b-4fb4-96d2-844f4656d6d7,generic-48u-capacity-reviewed-2026-11-12,,,,,0,0,,,,,已发布配置
+rack,平台通用52U容量模板,global,05a77cc8-2e6f-4592-9358-2718bb04be8f,52U usable capacity only,914c6915-72f1-421c-9d45-5d633ba14c29,generic-52u-capacity-reviewed-2026-11-12,,,,,0,0,,,,,已发布配置
+rack_scale_system,DGX GB200 NVL72,global,e1225982-5eda-52e5-853b-8b6e37320a63,NVL72 reference rack,1f31ed25-531e-45ef-a77b-e379ade90dcd,原厂参考 · GB200 125 kW 供电预算,48,,,125000,19,4,,,,,已发布配置
+rack_scale_system,DGX GB200 NVL72,global,e1225982-5eda-52e5-853b-8b6e37320a63,MGX 48U · 200GbE 存储 · Vertiv PMC,150f0b15-ca74-443d-aace-aa298d5e5e1b,Vertiv PSS503319N2 · 33 kW 电源架 · 1GbE PMC,48,,,125000,18,4,,,,,已发布配置
+rack_scale_system,DGX GB200 NVL72,global,e1225982-5eda-52e5-853b-8b6e37320a63,MGX 48U · 200GbE 带内与独立存储,9b90c846-e8b9-47a2-b6d6-0a7435a95d8f,原厂参考 · GB200 125 kW 供电预算,48,,,125000,19,4,,,,,已发布配置
+rack_scale_system,GB300 NVL72,global,55edc5af-bdd8-5c4c-8e25-fdebe6c5647c,NVL72 reference rack,f3b783c1-5763-4654-8e53-01731bf580a5,rack-scale-association-2026-11-20.1,,,,120000,19,4,,,,,已发布配置
+rack_scale_system,NVIDIA DGX GB300 NVL72,global,d37b6f83-8317-4e1b-b8ff-abeff468f980,双平面与 SN2201 · Vertiv PMC,ba672cd8-5fa6-434e-b70f-fc9e019c1feb,Vertiv PSS503319N3 · 33 kW 电源架 · 1GbE PMC,48,,,135000,18,4,,,,,已发布配置
+rack_scale_system,NVIDIA DGX GB300 NVL72,global,d37b6f83-8317-4e1b-b8ff-abeff468f980,GB300 双平面 2×400G 与 SN2201 带外,9111dd16-3274-4dc6-936a-4dc28bedfc25,原厂参考 · GB300 135 kW 供电预算,48,,,135000,19,4,,,,,已发布配置
+rack_scale_system,NVIDIA DGX GB300 NVL72,global,d37b6f83-8317-4e1b-b8ff-abeff468f980,NVIDIA DGX GB300 NVL72 reference rack,9e144b34-4f1b-4973-93f5-7a325241d1f4,原厂参考 · GB300 135 kW 供电预算,,,,135000,19,4,,,,,已发布配置
+rack_scale_system,NVIDIA GB300 NVL72 Enterprise RA,global,4d408860-156d-4a34-93d3-9d8b7c8e4b68,Official exact planning specification,a8879df9-355d-4812-bf00-2f758992081c,official-2026-11-14-planning-v1,,142000,,,0,0,,,,,无可展开端口或装配模板；无整柜装配模板
+rack_scale_system,NVIDIA Vera Rubin NVL72,global,8992dfd6-bcfa-436b-92df-4a45335ace43,Enterprise Spectrum-X reference,2f33a555-9041-4951-b71f-857e4e093028,NVIDIA Enterprise RA 2026-12,,,,,0,4,,,,,无已登记的规划功耗依据
+rack_scale_system,NVIDIA Vera Rubin NVL72,global,8992dfd6-bcfa-436b-92df-4a45335ace43,NCP Spectrum-X 8-plane reference,240d2858-ee24-4026-8691-6399c3f7a44d,NCP 1151654 · NVLink 与双带外 ToR 装配,,,,227000,4,5,,,,,已发布配置
+rack_scale_system,Supermicro SRS-GB200-NVL72-M1,global,ce4850ce-c3dc-4b0b-9d99-c369e4b70c9a,M1 official rack base hardware,be44341c-ab64-45bd-b726-ab6462a180b1,SRS GB200 NVL72 M1 · 48U · 600 × 1068 mm,48,135000,,,4,3,,,,,已发布配置
+rack_scale_system,Supermicro SRS-GB300-NVL72-M1,global,4ca427f1-6703-46ee-bac3-6b28724c037a,M1 official rack base hardware,dff9f513-4169-4caf-9192-546432396174,SRS GB300 NVL72 M1 · 48U · 托盘 OSFP 平顶,48,140000,,,4,3,,,,,已发布配置
+server,21,global,28862ab9-17f4-4a45-b823-c0d741c2c989,,,,,,,,,,,,,,无当前账号可选的已发布配置
+server,920-9B020-00RA-0D0,global,1a1ddd77-ccdc-41e5-acc1-85222faa2218,UFM Enterprise 3.1 · MUA960B · 2 × NDR,7d320868-8c85-47f2-ac7d-b57863d69a09,UFM 3.1 · NDR · 最大 689 W,1,689,,,4,0,,,,,已发布配置
+server,DGX B200 System,global,7b904901-3919-5db1-bf5d-418190ac78cb,DGX B200 reference system,24836ede-2fc1-4a27-8af3-a474f0737e81,计算端口 · 平顶光模块,10,14300,,,5,0,,,,,已发布配置
+server,H3C UniServer R4300 G6,global,edc642a5-6730-4bc0-a075-eab896d56045,Factory fixed rack form,581dd33c-5820-413a-8233-208820975ce1,factory-fixed-2026-11-20,4,,,,0,0,,,,,无已登记的规划功耗依据；无可展开端口或装配模板
+server,H3C UniServer R4900 G6,global,b574339c-7843-459d-b092-f34c6e207617,Factory fixed rack form,c402ae1f-e211-41a1-85ab-aab665075d23,factory-fixed-2026-11-20,2,,,,0,0,,,,,无已登记的规划功耗依据；无可展开端口或装配模板
+server,H3C UniServer R4900 G7,global,2d309804-7c3d-4d87-821d-a64a44e22bbc,Ecodesign 5PW101 · 高性能测试配置,eccf28c4-39a5-4697-a2b4-dd4f04e8f7d7,原厂合规报告 · 最大功耗 1334.84 W,2,1334.84,,,0,0,,,,,无可展开端口或装配模板
+server,H3C UniServer R4900 G7,global,2d309804-7c3d-4d87-821d-a64a44e22bbc,Factory fixed rack form,6828451c-e936-4cd1-987e-76c3bcfbfdee,factory-fixed-2026-11-20,2,,,,0,0,,,,,无已登记的规划功耗依据；无可展开端口或装配模板
+server,H3C UniServer R4900 G7,global,2d309804-7c3d-4d87-821d-a64a44e22bbc,AP factory fixed rack form,217a23b4-b19d-43c0-95d2-fc25b9bdab45,factory-fixed-2026-11-20,2,,,,0,0,,,,,无已登记的规划功耗依据；无可展开端口或装配模板
+server,NVIDIA DGX B200 System,global,05c56846-351f-44bc-a5c5-0ebfcdc01265,AC PSU reference configuration,deed74a5-955a-4b92-8f71-7fbf19bae382,计算端口 · 平顶光模块,10,14300,,,9,0,,,,,已发布配置
+server,NVIDIA DGX B200 System,global,05c56846-351f-44bc-a5c5-0ebfcdc01265,DGX B200 · 选装 10GBASE-T 主机管理,29bd5423-6c01-45e5-beea-1e72e4dc0d75,计算端口 · 平顶光模块,10,14300,,,10,0,,,,,已发布配置
+server,NVIDIA DGX B300 System,global,22d2d008-7f9a-53a9-be9d-9c204bb69193,AC PSU reference configuration,6b828897-05fe-4fd8-9716-9d0b26232fba,rack-scale-2026-11-16.1,10,15000,,,14,0,,,,,已发布配置
+server,NVIDIA DGX H100 System,global,eb439d87-7169-4498-ae58-5515862b98db,640GB AC PSU reference,30572372-f3fe-492a-8557-2990d683e2ad,H100 · ConnectX-7 存储与带内 QSFP112,8,10200,,,10,0,,,,,已发布配置
+server,NVIDIA DGX H200 System,global,2aa16539-7bf5-57ab-b5bc-947fb2c1fb08,DGX H200 reference system,dc221705-5225-4e59-b54b-95788a20de80,计算端口 · 平顶光模块,8,10200,,,5,0,,,,,已发布配置
+server,NVIDIA DGX H200 System,global,2aa16539-7bf5-57ab-b5bc-947fb2c1fb08,AC PSU reference configuration,cef7a26a-48d9-499e-8baa-c38b8b4a77bc,H200 · ConnectX-7 存储与带内 QSFP112,8,10200,,,10,0,,,,,已发布配置
+server,NVIDIA HGX B200 NVL8,global,7ba40b05-2c52-40a2-a249-f6cc41bcf069,8 × B3140H + B3220,06d1354e-962c-41df-abfd-0b6d7b80a00d,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX B300 NVL8,global,314de043-1fc8-4e8d-b375-2da513cc7d8c,NCP Spectrum-X · 8 CX-8 / BF3240,d8c87677-f379-48c9-8999-7cdff50d935a,NCP v2 · CX-8、BF3240 与独立 BMC,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX H100 NVL8,global,d37e237f-99de-4f5a-ab81-82d2ff650210,8 × B3140H + B3220,598f4266-a449-425b-af1a-41d2f278ca0b,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX H200 NVL8,global,443cc03b-e987-496d-affd-41bc08d32e66,8 × B3140H + B3220,91797489-3628-4274-86c6-be637be726e5,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,PowerEdge R660,global,f4755f9e-c143-4fa7-884b-6af68c3a6180,双 1GbE LOM · 独立 iDRAC · 700W 冗余电源,be800561-f5d9-4eee-a0b2-9dedee01bb73,双 1GbE 带内与独立带外 · 1.0 kW 规划估算,1,,,1000,3,0,,,,,已发布配置
+server,QA CPU 双带内 035938,tenant,8901486a-f8d9-46b2-a313-57a134419cf5,,,,,,,,,,,,,,无当前账号可选的已发布配置
+server,QA CPU 双带内 040012,tenant,befa8efc-7912-4427-bdab-3df08f188d09,双带内和独立 BMC · 验收,6d178314-958d-4f82-b695-4cb67a28dce9,QA 双带内与独立 BMC,2,,,,3,0,,,,,测试配置；无已登记的规划功耗依据
+storage,DDN AI400X3,global,8aed5313-2599-4add-ba77-52ac17a28fa8,4 × NDR400 · OSFP,e7a78a1a-b9a4-41b0-a84a-e45f30138bfb,4 × NDR400 · OSFP · 2026-11-26,2,,,,4,0,,,,,无已登记的规划功耗依据
+storage,DDN AI400X3,global,8aed5313-2599-4add-ba77-52ac17a28fa8,4 × 400 GbE · OSFP,e5d1645f-be6e-477d-b3bd-b0d4029fb7f7,AI400X3 · 400 GbE · 2.5 kW reference,2,,,2500,8,0,,,,,已发布配置
+storage,DDN AI400X3,global,8aed5313-2599-4add-ba77-52ac17a28fa8,8 × 200 GbE · QSFP112,ad9aeb94-1517-4bef-843b-0a3793420412,8 × 200 GbE · QSFP112 · 2026-11-26,2,,,,8,0,,,,,无已登记的规划功耗依据
+storage,DDN AI400X3,global,8aed5313-2599-4add-ba77-52ac17a28fa8,8 × NDR200 · QSFP112,694ffd7d-f912-4406-b1ef-deef15eaf410,8 × NDR200 · QSFP112 · 2026-11-26,2,,,,8,0,,,,,无已登记的规划功耗依据
+storage,Dell PowerScale F710,global,697b7b11-a72a-4688-92c7-1e3c3f6363f0,25 GBE front-end · 100 GbE back-end,de4d8740-9d06-4b7f-bdb0-8f26a3c1e648,official-2026-11-30-system-power,1,887,,,6,0,,,,,已发布配置
+storage,Dell PowerScale F710,global,697b7b11-a72a-4688-92c7-1e3c3f6363f0,100 GBE front-end · 100 GbE back-end,94a4393f-3682-45f2-a565-6da85b2f4358,100G 前端 / 100G 后端 · 887 W @ 35 °C,1,887,,,6,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-30120V2,global,1b5fdb4a-5e49-4b91-9663-56130f92e9f6,BlueField-3 · 4 × HDR200,af0f9b70-0b0b-4b58-9c5d-5e8fb70745e8,official-2026-11-30-system-power,1,850,,,4,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-30120V2,global,1b5fdb4a-5e49-4b91-9663-56130f92e9f6,BlueField-3 · 4 × 200 GbE,42d905c4-0b4b-4024-b223-ec60a6e608e2,official-2026-11-30-system-power,1,850,,,5,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-3015V2,global,ddc59f55-98fa-4164-beea-b31266481c16,BlueField-3 · 4 × HDR200,463ed962-c366-4ed2-9a47-2d5a60af047e,official-2026-11-30-system-power,1,850,,,4,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-3015V2,global,ddc59f55-98fa-4164-beea-b31266481c16,BlueField-3 · 4 × 200 GbE,6e49d936-eeaa-46f2-89b8-0fa64085a4a3,official-2026-11-30-system-power,1,850,,,4,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-3060V2,global,7b2714c1-2bb1-4d7e-9d89-a187ce8a3708,BlueField-3 · 4 × 200 GbE,8cf092c3-c6ad-46fa-bbbc-af34bbc57f1f,official-2026-11-30-system-power,1,850,,,4,0,,,,,已发布配置
+storage,VAST Ceres DBox DF-3060V2,global,7b2714c1-2bb1-4d7e-9d89-a187ce8a3708,BlueField-3 · 4 × HDR200,4f234b28-bae2-4156-8a22-21357aa1ca88,official-2026-11-30-system-power,1,850,,,4,0,,,,,已发布配置
+storage,VAST Gen6 CBox · Supermicro,global,fda1e4c5-67c2-4943-8ad7-e00beeccd024,1 × CX7 · 200 GbE,bd0fbab4-774e-4790-a99d-51cb668df438,1 × CX7 · 200 GbE · 2026-11-26,1,775,,,2,0,,,,,已发布配置
+storage,VAST Gen6 CBox · Supermicro,global,fda1e4c5-67c2-4943-8ad7-e00beeccd024,1 × CX7 · NDR200,4970f5db-1e57-4113-acf2-a62c56c0d990,1 × CX7 · NDR200 · 2026-11-26,1,775,,,2,0,,,,,已发布配置
+storage,VAST Gen6 CBox · Supermicro,global,fda1e4c5-67c2-4943-8ad7-e00beeccd024,Gen6 CBox · 2 × CX7 · i350 管理网卡和独立 BMC,acd942ba-a832-411c-9248-de7e6d532099,Gen6 CBox · 2 × CX7 · i350 管理网卡和独立 BMC,1,775,,,6,0,,,,,已发布配置
+storage,VAST Gen6 CBox · Supermicro,global,fda1e4c5-67c2-4943-8ad7-e00beeccd024,2 × CX7 · 200 GbE,f56ab1a4-ee95-4621-a1ac-f73b0495fe39,Gen6 CBox · 2 × CX7 · 独立 BMC,1,775,,,5,0,,,,,已发布配置
+storage,VAST Gen6 CBox · Supermicro,global,fda1e4c5-67c2-4943-8ad7-e00beeccd024,2 × CX7 · NDR200,2f1966d4-de5c-46b3-8452-d6dc8ba39162,2 × CX7 · NDR200 · 2026-11-26,1,775,,,4,0,,,,,已发布配置
+switch,Dell PowerSwitch Z9264F-ON,global,2bc8e7e3-2474-48eb-9f58-083ad4d929fa,2U · 64×100G QSFP28,08f2061b-14e2-494b-9a51-85afe773a79e,2U · 64×100G QSFP28 · AC,2,1104.37,900,,67,0,,,,,已发布配置
+switch,N9K-C93108TC-FX,global,bd50045f-7527-4eaf-9da4-72b61d9e0346,48×10GBASE-T + 6×100G QSFP28,b122e533-4b7d-46c8-9a2b-d4df65333aa3,Cisco 93108TC-FX · RJ45 OOB · 460 W,1,460,276,,55,0,,,,,已发布配置
+switch,NVIDIA Q3400-RA,global,48d7a054-7a7d-4b5a-8b50-3a583238a579,920-9B36F-00RX-8S0 C2P AC,cf9c6fb7-51af-4704-92ee-5451b8770e3f,official-2026-11-12-implementation-v1,4,7000,2900,,72,0,,,,,已发布配置
+switch,NVIDIA QM9700,global,7a412224-759b-48f5-8a12-9dd712e7fda1,MQM9700-NS2F /920-9B210-00FN-0M0 AC P2C,9607b87e-9757-4806-bf6e-574b4c4cfaab,NDR 交换端口 · 鳍片光模块,1,1720,747,,33,0,,,,,已发布配置
+switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,MSN2201-CB2FC /920-9N110-00F1-0C0 AC P2C,297c968b-4753-4cd6-930e-08595e7e7b62,Spectrum 平台与参考端口 · 2026.12,1,,98,135,53,0,,,,,已发布配置
+switch,NVIDIA SN2201,global,cc5b7a47-cf62-46fd-9dc9-06332f6edb3a,920-9N110-00R1-NC0 (SN2201_M DC),c7e8dfb6-c614-4355-87d0-43d75c6a4dbf,Spectrum 平台与参考端口 · 2026.12,1,,100,,53,0,,,,,已发布配置
+switch,NVIDIA SN4700,global,6365b7e7-22aa-4646-9ed0-923f5b5a5470,920-9N301-00FB-0C0,0419b516-c526-4f39-811a-38a1934cde49,Spectrum 平台与参考端口 · 2026.12,1,,630,,32,0,,,,,已发布配置
+switch,NVIDIA SN5400,global,a540e1c6-03c1-43d2-81aa-2138206b05f6,920-9N42C-00FB-7C0 P2C AC,1eec0d1c-5056-4566-be66-11c2871924f2,official-2026-11-12-implementation-v1,2,,670,,66,0,,,,,已发布配置
+switch,NVIDIA SN5600,global,a0763012-020e-4787-b5e4-9807868f30f2,920-9N42F-00RI-7C0 C2P AC legacy,d7b3a5c1-824e-415f-82de-1d0aecc580da,Spectrum-X · 64×800G / 128×400G,2,,940,,65,0,,,,,已发布配置
+switch,NVIDIA SN5610,global,539c94cc-356b-5a09-958c-0b7ad1ca719f,64 OSFP + 2 SFP28 reference,571fecd6-7964-48b9-b382-be0fc8ad6c14,Spectrum 平台与参考端口 · 2026.12,2,,900,,67,0,,,,,已发布配置
+switch,NVIDIA SN6200-LD,global,9c63c694-de1d-41a9-b21c-ea829ff1d610,ETL256 · 平台参考,cbfbec45-7fe0-43a4-aa42-46baa62c7b8d,Spectrum-6 ASIC 与端口规格 · 2026.12,1,,,,32,0,,,,,无已登记的规划功耗依据
+switch,NVIDIA SN6600,global,611c085d-a718-4b3e-bb88-7d6477630d33,920-9N63F-00RI-3C0,a2478032-a6e2-4b41-987d-9291520cb4a3,Spectrum-6 ASIC 与端口规格 · 2026.12,3,4000,3940,,64,0,,,,,已发布配置
+switch,NVIDIA SN6600-LD,global,6d4ff8d8-09f0-4fc3-a800-4fbb2980049d,920-9N62F-00LI-GC1,44c2eb4c-f1db-402d-b277-20bea061c2f5,Spectrum-6 ASIC 与端口规格 · 2026.12,2,,3300,,66,0,,,,,已发布配置
+switch,NVIDIA SN6800-LD,global,98fc58a3-92e3-4a1a-bed3-7ce50d9b5593,920-9N67K-00LA-GC0,9859abd1-89db-4f4a-a9b2-9f7404d7bf17,Spectrum-6 ASIC 与端口规格 · 2026.12,5,10500,8300,,514,0,,,,,已发布配置
+switch,NVIDIA SN6810-LD,global,973af05b-0c49-4863-b803-8e762f78e592,920-9N64K-00LI-GC0,588438b9-9021-4f19-a656-37eb37c550e7,Spectrum-6 ASIC 与端口规格 · 2026.12,2,2200,1960,,130,0,,,,,已发布配置
+switch,QA 型号目录 20261115 交换机草稿,tenant,3b818595-3ba5-40cb-a5c4-1b54362d4670,,,,,,,,,,,,,,无当前账号可选的已发布配置
+tray_module,NVIDIA Vera Rubin NVL72 Compute Tray,global,48eb8ba2-82cb-4beb-8082-3d685ca924db,NCP Spectrum-X 8-plane reference,f8a9db92-235a-455f-8e77-a015c12e2509,NCP 1151654 · 200G lanes and separate BMC,,,,,8,0,,,,,部件型号
+tray_module,NVIDIA Vera Rubin NVL72 Compute Tray,global,48eb8ba2-82cb-4beb-8082-3d685ca924db,Enterprise Spectrum-X reference,10fb015f-c2a6-4f23-9bf1-9a26d967bfec,NVIDIA Enterprise RA 2026-12,,,,,6,0,,,,,部件型号
+tray_module,NVIDIA Vera Rubin NVL72 NVLink Switch Tray,global,1f26305b-3eba-4ea4-a8ad-e9a0d46be181,NCP 1151654 reference design,107b0e08-e5bc-4037-bde2-2ae0aca0c52c,NCP 1151654 · NVLink 6 switch tray,,,,,3,0,,,,,部件型号
+ups,Eaton 9PX3000IRT2U,global,2266d9cd-3f91-47e5-9944-6dedcd87007d,Official exact planning specification,7ae5facd-a188-4eae-89d5-f2963fd631a8,official-2026-11-14-planning-v1,2,,,,0,0,,,,,已发布配置

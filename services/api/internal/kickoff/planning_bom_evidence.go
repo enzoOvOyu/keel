@@ -137,7 +137,7 @@ func readPlanningBOMBlocks(ctx context.Context, path, filename string, emit func
 			model = sku
 		}
 		if usefulBOMModel(model) {
-			block.Local = append(block.Local, planningBOMRow{Sheet: row.Section, Model: model, SKU: sku, Kind: value("type"), Role: value("role"), Row: row.Number, Quantity: bomQuantity(value("quantity"))})
+			block.Local = append(block.Local, planningBOMRow{Sheet: row.Section, Model: model, SKU: sku, Configuration: value("configuration"), Kind: value("type"), Role: value("role"), Row: row.Number, Quantity: bomQuantity(value("quantity"))})
 		}
 		return nil
 	})
@@ -223,7 +223,7 @@ func extractBOMBlock(block planningBOMBlock, lines []skill.BOMLine) []planningBO
 		}
 		local, known := out[line.Row]
 		if !known {
-			local = planningBOMRow{Sheet: block.Sheet, Row: line.Row, Model: model, SKU: sku, Quantity: bomQuantity(cells[line.QuantityColumn])}
+			local = planningBOMRow{Sheet: block.Sheet, Row: line.Row, Model: model, SKU: sku, Configuration: cells[mappedConfiguration[line.Row]], Quantity: bomQuantity(cells[line.QuantityColumn])}
 		} else if local.SKU == "" && sku != "" {
 			local.SKU = sku
 		} else if local.SKU == "" && line.Designation != "" && strings.Contains(local.Model, line.Designation) {

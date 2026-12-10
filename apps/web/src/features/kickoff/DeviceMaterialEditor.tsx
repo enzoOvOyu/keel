@@ -4,7 +4,7 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Plus, Trash2 } from "lucide-react";
 import { Field } from "./InteractiveFields";
-import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { DemandConfigurationPicker } from "./DemandConfigurationPicker";
 import {
   Sheet,
   SheetContent,
@@ -123,7 +123,7 @@ export function DeviceMaterialEditor({
                 </Button>
               </div>
             ))}
-          <ModelConfigurationPicker
+          <DemandConfigurationPicker
             key={material.material_type}
             modelType={material.material_type ?? "cable"}
             value={material.model_revision_id ?? ""}

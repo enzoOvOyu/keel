@@ -16,8 +16,8 @@ import (
 )
 
 type planningBOMRow struct {
-	Sheet, Model, SKU, Kind, Role, Service string
-	Row, Quantity                          int
+	Sheet, Model, SKU, Configuration, Kind, Role, Service string
+	Row, Quantity                                         int
 }
 
 func bomColumn(raw string) string {
@@ -148,6 +148,9 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 	names := map[string]bool{}
 	for _, row := range rows {
 		names[strings.ToLower(row.Model)] = true
+		if row.Configuration != "" {
+			names[strings.ToLower(row.Configuration)] = true
+		}
 		if row.SKU != "" {
 			names[strings.ToLower(row.SKU)] = true
 		}
@@ -164,6 +167,9 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 	}
 	byKey := map[string][]cmdb.PlanningBOMModel{}
 	for _, model := range models {
+		if model.Platform == "" {
+			model.Platform = skill.MatrixPlatform(model.Model)
+		}
 		byKey[model.Key] = append(byKey[model.Key], model)
 	}
 	items := make([]c.KickoffPlanningBOMItem, 0, len(rows))
@@ -180,6 +186,13 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 				})
 			}
 		}
+		if row.Configuration != "" {
+			configs := byKey[strings.ToLower(row.Configuration)]
+			matches = slices.DeleteFunc(matches, func(m cmdb.PlanningBOMModel) bool {
+				return !slices.ContainsFunc(configs, func(c cmdb.PlanningBOMModel) bool { return c.Revision == m.Revision })
+			})
+		}
+
 		matches = slices.DeleteFunc(matches, func(model cmdb.PlanningBOMModel) bool {
 			m := bomKind(model.Type)
 			return kind != "" && m != kind || kind == "" && row.Role == "" && category == "gpu" && m == "server" && model.Platform == ""
@@ -187,9 +200,6 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 		var found cmdb.PlanningBOMModel
 		if len(matches) == 1 {
 			found = matches[0]
-			if found.Platform == "" {
-				found.Platform = skill.MatrixPlatform(found.Model)
-			}
 			kind = bomKind(found.Type)
 		} else if kind == "" && len(matches) > 0 {
 			candidate := bomKind(matches[0].Type)
@@ -206,8 +216,10 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 			}
 		}
 		var issue string
-		if found.Revision == uuid.Nil {
-			issue = "请选择唯一的已发布型号配置 / Select the matching published configuration"
+		if len(matches) == 0 {
+			issue = "未匹配到同一已发布配置，请核对型号、料号和配置 / No published configuration matches the model, part and configuration"
+		} else if len(matches) > 1 {
+			issue = fmt.Sprintf("有 %d 个已发布配置，请选择 / Choose from %d published configurations", len(matches), len(matches))
 		}
 		label := row.Model
 		var revision *uuid.UUID
@@ -258,7 +270,7 @@ func (s *Service) recognizePlanningBOM(ctx context.Context, actor iam.Principal,
 					item.Device.Platform = &p
 				}
 			}
-			if purpose == "" {
+			if purpose == "" && issue == "" {
 				issue = "请确认设备用途 / Confirm the equipment role"
 			}
 		} else {
