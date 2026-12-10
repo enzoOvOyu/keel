@@ -859,7 +859,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		previous.SiteConstraints, current.SiteConstraints = nil, nil // Site inputs are checked on the primary design below.
 		sameDesigns = sameDesigns && ok && planning.SamePlacementInputs(previous, current)
 	}
-	if len(fabrics) == 0 && (deref(req.Recalculate) == "cables" || !planning.CableRoutingChanged(priorInput, input)) && len(referenceChoices) == 0 && len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+	if len(fabrics) == 0 && len(nodePlans) == 0 && (deref(req.Recalculate) == "cables" || !planning.CableRoutingChanged(priorInput, input)) && len(referenceChoices) == 0 && len(shuffleCables) == 0 && sameDesigns && priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		// Recalculating cables reuses the prior generation's exact catalog;
 		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
 		var pinned planningModelsSnapshot

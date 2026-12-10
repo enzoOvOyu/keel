@@ -214,6 +214,7 @@ func routeOpticalShuffle(in c.KickoffInteractiveInput, ds []device, links []pair
 			}
 			cableByCages[assembly] = id
 			segment := link
+			segment.referenceOnly = false
 			segment.a, segment.ap, segment.pa = a.device, a.port, a.port.Name
 			segment.b, segment.bp, segment.pb = b.device, b.port, b.port.Name
 			segment.linkRateBPS = rate

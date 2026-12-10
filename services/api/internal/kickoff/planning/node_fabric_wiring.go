@@ -220,6 +220,7 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 	}
 	leafLoad := make([]int, len(leaves))
 	spineLoad := make([]int, len(spines))
+	spineLinks := make([]int, len(spines))
 	sw := func(d device, i int) cm.CmdbPortTemplate { return ports[d.model.PortTemplates][i] }
 	for h, host := range hosts {
 		cages, err := nodeRailCages(host.model, s)
@@ -235,7 +236,14 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 				if !single {
 					port = breakoutChild(cage, mode, plane+1)
 				}
-				add(host, leaves[i], port, sw(leaves[i], leafLoad[i]), plane, rail, su, s.AccessShuffle)
+				slot := leafLoad[i]
+				if s.AccessShuffle {
+					// 两台相邻主机的同一 Rail 占同一个 Leaf MPO。每条 Rail
+					// 单独对齐 MPO，末尾为奇数时保留另一半通道。
+					nodesInSU := min(s.NodesPerSu, len(hosts)-su*s.NodesPerSu)
+					slot = rail%s.RailsPerLeaf*((nodesInSU+1)/2*2) + h%s.NodesPerSu
+				}
+				add(host, leaves[i], port, sw(leaves[i], slot), plane, rail, su, s.AccessShuffle)
 				leafLoad[i]++
 			}
 		}
@@ -269,11 +277,17 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 		}
 		for j := 0; j < leafLoad[i]; j++ {
 			n := (base+(offsets[key]+j/bundle)%peers)*s.Planes + plane
+			if bundle == 2 && j%bundle == 0 {
+				// A partially used MPO must not share its remaining lane
+				// with an uplink from a different Leaf.
+				spineLoad[n] += spineLoad[n] % bundle
+			}
 			if spineLoad[n] >= radix || s.Tiers == 3 && spineLoad[n] >= radix/2 {
 				return nil, fmt.Errorf("%s：Spine 下联超出端口预算", spines[n].key)
 			}
 			add(leaf, spines[n], sw(leaf, radix/2+j), sw(spines[n], spineLoad[n]), plane, -1, su, s.UplinkShuffle)
 			spineLoad[n]++
+			spineLinks[n]++
 		}
 		offsets[key] += (leafLoad[i] + bundle - 1) / bundle
 	}
@@ -290,8 +304,8 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 			if single {
 				col = (i % 16) / min(4, s.SuCount-(i/16)*4)
 			}
-			for j := 0; j < spineLoad[i]; j++ {
-				n := (col*width+j*width/spineLoad[i])*s.Planes + plane
+			for j := 0; j < spineLinks[i]; j++ {
+				n := (col*width+j*width/spineLinks[i])*s.Planes + plane
 				if single {
 					n = col*width + (offsets[[2]int{-1, col}]+j)%width
 				}
@@ -302,7 +316,7 @@ func nodeFabricPairs(ds []device, group string, s c.KickoffHgxNcpSizing) ([]pair
 				coreLoad[n]++
 			}
 			if single {
-				offsets[[2]int{-1, col}] += spineLoad[i]
+				offsets[[2]int{-1, col}] += spineLinks[i]
 			}
 		}
 	}

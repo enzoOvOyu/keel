@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/xuri/excelize/v2"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	c "keel/services/api/internal/kickoffclient"
 )
@@ -189,7 +190,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块型号 / 料号", "对端机柜", "对端设备", "对端端口", "对端模块型号 / 料号", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态", "本端模块修订 ID", "对端模块修订 ID"}
+	linkHeaders := []string{"规划键", "本端机柜", "本端设备", "本端端口", "本端模块型号 / 料号", "对端机柜", "对端设备", "对端端口", "对端模块型号 / 料号", "线缆型号", "标准长度 m", "线缆型号修订", "介质", "网络用途", "技术", "线速 bps", "网络组", "平面", "Rail", "SU", "施工路径下界 m", "施工路径上界 m", "路径口径", "Bond 所属设备", "Bond 计划成员数", "线缆组件键", "组件型号修订", "组件标准长度 mm", "状态", "本端模块修订 ID", "对端模块修订 ID", "光路编号", "段序", "总段数"}
 	groupedAccess := slices.ContainsFunc(deref(solution.ComputeAccessReview), func(r c.KickoffComputeAccessReview) bool {
 		return r.SelectedGroupNodes != nil
 	})
@@ -493,6 +494,12 @@ func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.Kic
 		b = deref(record.EndpointB)
 	}
 	left, right := devices[a], devices[b]
+	var opticalPath cm.CmdbPlannedOpticalPathSegment
+	var opticalOrdinal, opticalSegments any
+	if raw := engineering["expected.cable_assembly.passive_path"]; raw != "" &&
+		json.Unmarshal([]byte(raw), &opticalPath) == nil && opticalPath.PathKey != "" {
+		opticalOrdinal, opticalSegments = opticalPath.Ordinal, opticalPath.SegmentCount
+	}
 	family := deref(record.Plane)
 	sheet := exportOtherLinks
 	switch family {
@@ -500,6 +507,8 @@ func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.Kic
 		sheet = exportComputeAccess
 		switch {
 		case deref(left.AssetType) == "switch" && deref(right.AssetType) == "switch":
+			sheet = exportComputeUplink
+		case opticalPath.PathKey != "" && engineering["network.planning_architecture_id"] != "" && engineering["network.planning_rail"] == "":
 			sheet = exportComputeUplink
 		case (deref(left.ParentLabel) != "" || deref(right.ParentLabel) != "") &&
 			deref(left.RackKey) != "" && deref(right.RackKey) != "" && deref(left.RackKey) != deref(right.RackKey):
@@ -533,6 +542,7 @@ func planningExportLink(record c.KickoffPlanningRecord, devices map[string]c.Kic
 			deref(record.Technology), excelOptional(record.TargetSpeedBps), engineering["network.group"], engineering["network.planning_plane"],
 			engineering["network.planning_rail"], engineering["network.planning_unit"], excelOptional(record.LengthMinM),
 			excelOptional(record.LengthMaxM), deref(record.LengthBasis), engineering["network.planning_bond_owner"], engineering["network.planning_bond_count"],
-			engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"], record.Status, opticA, opticB},
+			engineering["expected.cable_assembly.key"], engineering["expected.cable_assembly.model_revision_id"], engineering["expected.cable_assembly.length_mm"], record.Status, opticA, opticB,
+			opticalPath.PathKey, opticalOrdinal, opticalSegments},
 	}
 }

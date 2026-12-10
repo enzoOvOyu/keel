@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-10.4"
+const Version = "planning-2026-12-10.5"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -546,6 +546,9 @@ func ComputeConfirmed(in c.KickoffInteractiveInput, proposal c.KickoffEngineerin
 	}
 	out.SpineRequired[engineeringSolutionKey] = spineRequired
 	issues = append(issues, networkIssues...)
+	var opticalIssues []c.KickoffPlanningIssue
+	variant, ds, opticalIssues = planB300OpticalRoutes(variant, ds, rs, pairs, models, cableIndex, policy)
+	issues = append(issues, opticalIssues...)
 	issues = append(issues, computeRequirementIssues(variant, ds, pairs, proposal.PatternIds)...)
 	issues = append(issues, densityRequirementIssues(in, ds)...)
 	issues = append(issues, siteFacilityIssues(in, ds)...)

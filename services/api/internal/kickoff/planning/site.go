@@ -673,12 +673,20 @@ func sitePathIssues(in c.KickoffInteractiveInput, ds []device, pairs []pair, rec
 		exact    bool
 	}
 	routes := map[routeKey]route{}
+	countedAssemblies := map[string]bool{}
 	unclear, optical := 0, 0
 	for _, e := range pairs {
 		a, b := devices[e.a], devices[e.b]
 		m, ok := selected[plannedConnectionKey(e)]
 		if a == "" || b == "" || a == b || !ok {
 			continue
+		}
+		if e.passive != nil {
+			key := e.passive.assemblyKey
+			if countedAssemblies[key] {
+				continue
+			}
+			countedAssemblies[key] = true
 		}
 		medium := cableMedium(str(Ext(m), "cable_construction"))
 		if graphs[medium] == nil {

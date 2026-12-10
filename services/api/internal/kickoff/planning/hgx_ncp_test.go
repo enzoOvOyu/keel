@@ -65,8 +65,12 @@ func TestHgxSelectedProgramPortSchedule(t *testing.T) {
 		cages = append(cages, p)
 	}
 	host.PortTemplates = &cages
-	for _, nodes := range []int{128, 157, 769} {
-		for _, r := range program.Rules[:4] {
+	for _, nodes := range []int{128, 157, 769, 2048} {
+		rules := program.Rules[:4]
+		if nodes == 2048 {
+			rules = rules[:1]
+		}
+		for _, r := range rules {
 			spec := nodeFabricSize(r, nodes)
 			var switches []cm.CmdbPortTemplate
 			for i := 0; i < 64; i++ {
@@ -96,7 +100,25 @@ func TestHgxSelectedProgramPortSchedule(t *testing.T) {
 			used := map[[2]string]bool{}
 			mpo := map[[2]string]bool{}
 			access := 0
+			var shuffle []b300OpticalCircuit
+			direct := map[b300MPO]b300MPO{}
 			for _, l := range links {
+				rate := pairRate(l)
+				a, b := b300OpticalSocket(l.a, l.ap, rate), b300OpticalSocket(l.b, l.bp, rate)
+				if l.shuffle {
+					shuffle = append(shuffle, b300OpticalCircuit{l, a, b})
+				} else {
+					if a.lane != b.lane {
+						t.Fatalf("%d hosts: direct MPO must preserve lanes: %v → %v", nodes, a, b)
+					}
+					a.lane, b.lane = 0, 0
+					for _, ends := range [][2]b300MPO{{a, b}, {b, a}} {
+						if previous, exists := direct[ends[0]]; exists && previous != ends[1] {
+							t.Fatalf("%d hosts: direct MPO %v assigned multiple peers", nodes, ends[0])
+						}
+						direct[ends[0]] = ends[1]
+					}
+				}
 				if l.rail != "" {
 					access++
 					mpo[[2]string{l.a, l.refSocketA}] = true
@@ -113,6 +135,16 @@ func TestHgxSelectedProgramPortSchedule(t *testing.T) {
 			}
 			if access != nodes*8*r.Planes || len(links) != 2*access || len(mpo) != nodes*16 {
 				t.Fatal(nodes, spec, access, len(links), len(mpo))
+			}
+			blocks, err := b300ShuffleBlocks(shuffle)
+			if err != nil {
+				t.Fatal(nodes, spec, err)
+			}
+			if nodes == 128 && spec.AccessShuffle && len(blocks) != 1024 {
+				t.Fatalf("128 hosts require 1024 2×2 blocks, got %d", len(blocks))
+			}
+			if nodes == 2048 && (!spec.UplinkShuffle || len(blocks) != 32768) {
+				t.Fatalf("expected access and uplink shuffle at 2048 hosts, got %d blocks", len(blocks))
 			}
 		}
 	}

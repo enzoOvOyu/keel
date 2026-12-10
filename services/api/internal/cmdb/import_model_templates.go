@@ -35,7 +35,7 @@ func (s *Service) ImportModelTemplates(ctx context.Context, p iam.Principal, ids
 	return out, rows.Err()
 }
 
-// PlanningCatalog reads authorized latest published cable variants once per plan.
+// PlanningCatalog reads the authorized published network hardware variants once per plan.
 // It is a CMDB-owned read adapter, not a parallel HTTP/model catalog.
 func (s *Service) PlanningCatalog(ctx context.Context, p iam.Principal) ([]c.CmdbModelRevision, error) {
 	r := importContext(ctx, &p)
@@ -43,7 +43,7 @@ func (s *Service) PlanningCatalog(ctx context.Context, p iam.Principal) ([]c.Cmd
 	if e != nil {
 		return nil, e
 	}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+revisionJSON+` FROM cmdb.model_revision m WHERE m.model_revision_id IN (SELECT DISTINCT ON (variant_id) model_revision_id FROM cmdb.model_revision WHERE state='published' AND (tenant_id IS NULL OR (tenant_id=$1 AND $2)) AND model_id IN(SELECT model_id FROM cmdb.product_model WHERE model_type IN('cable','optic','switch')) ORDER BY variant_id,created_at DESC,model_revision_id DESC)`, p.TenantID, canRead)
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+revisionJSON+` FROM cmdb.model_revision m WHERE m.model_revision_id IN (SELECT DISTINCT ON (variant_id) model_revision_id FROM cmdb.model_revision WHERE state='published' AND (tenant_id IS NULL OR (tenant_id=$1 AND $2)) AND model_id IN(SELECT model_id FROM cmdb.product_model WHERE model_type IN('cable','optic','switch','patch_panel')) ORDER BY variant_id,created_at DESC,model_revision_id DESC)`, p.TenantID, canRead)
 	if e != nil {
 		return nil, e
 	}
