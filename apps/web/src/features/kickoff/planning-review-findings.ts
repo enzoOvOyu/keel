@@ -299,8 +299,8 @@ const rules: Record<string, Rule> = {
     advisory: true,
     focus: "cabling",
     impact: [
-      "端接已保留。回到工程输入确认 AOC 或光模块＋APC 光纤方案，生成器会按端口、路径和型号库选型。",
-      "Links are retained. Set AOC or transceivers with APC fiber in Engineering Inputs, then regenerate against the ports, routes and catalog.",
+      "端接已保留。核对物料 BOM 的料号、两端端口和所需标准长度。",
+      "Links are retained. Review the material BOM, both port specifications and the required cable length.",
     ],
   },
   CABLE_COMPATIBILITY_UNAVAILABLE: {
@@ -468,7 +468,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   requirements: "interactive-resilience",
   "customer-notes": "interactive-customer-notes",
   "power-reserve": "interactive-room-resources",
-  cabling: "interactive-cabling",
+  cabling: "interactive-device-demand",
   site: "interactive-room-resources",
 };
 
@@ -483,7 +483,7 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   requirements: ["修改工程约束", "Edit engineering requirements"],
   "customer-notes": ["核对历史目标", "Review prior objectives"],
   "power-reserve": ["核对电力预留", "Review power reserve"],
-  cabling: ["修改线缆方案", "Edit cabling method"],
+  cabling: ["核对物料 BOM", "Review material BOM"],
   site: ["修改现场条件", "Edit site conditions"],
 };
 

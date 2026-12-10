@@ -68,6 +68,13 @@ func TestOpticalSplitterKeepsOneOpticAndOneCablePerMPOExit(t *testing.T) {
 			t.Fatalf("incorrect physical assembly for branch %d: %v", i+1, fields)
 		}
 	}
+	for i := range records {
+		records[i].Status = "assembly_required"
+	}
+	racks := map[string]device{"peer-1": {rack: "R1"}, "peer-2": {rack: "R2"}}
+	if _, n, _, _ := selectOpticalSplitters(pairs, records, index, c.KickoffInteractiveInput{}, racks, rows, seen, catalog, route); n != 0 {
+		t.Fatal("a single fanout cannot terminate in two different racks without a documented patch path")
+	}
 	records[0].Status = "catalog_sku"
 	for i := 1; i < len(records); i++ {
 		records[i].Status = "assembly_required"

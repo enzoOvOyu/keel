@@ -486,6 +486,24 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 	type material struct{ group, kind, connectorA, connectorB string }
 	cages := map[material]map[socket]bool{}
 	spans := map[material]map[[2]socket]bool{}
+	useByGroup := map[material]map[string]c.KickoffPlannedMaterialUse{}
+	recordUse := func(k material, link pair, side string) {
+		u := plannedMaterialUse(link, devices[link.a], devices[link.b])
+		if side != "" {
+			u.InstalledSide = ptr(c.KickoffPlannedMaterialUseInstalledSide(side))
+		}
+		if useByGroup[k] == nil {
+			useByGroup[k] = map[string]c.KickoffPlannedMaterialUse{}
+		}
+		useByGroup[k][strings.Join([]string{u.Application, u.EndpointARole, u.EndpointBRole, side}, "|")] = u
+	}
+	usesFor := func(k material) *[]c.KickoffPlannedMaterialUse {
+		var uses []c.KickoffPlannedMaterialUse
+		for _, id := range slices.Sorted(maps.Keys(useByGroup[k])) {
+			uses = append(uses, useByGroup[k][id])
+		}
+		return &uses
+	}
 	sortKeys := func(a, b material) int {
 		if a.group != b.group {
 			return strings.Compare(a.group, b.group)
@@ -524,6 +542,11 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 				kind = "switch"
 			}
 			key := material{group: link.group, kind: kind}
+			side := "a"
+			if ep.device == link.b {
+				side = "b"
+			}
+			recordUse(key, link, side)
 			if cages[key] == nil {
 				cages[key] = map[socket]bool{}
 			}
@@ -544,6 +567,7 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 				return "MMC-16"
 			}
 			key := material{link.group, kind, connector(link.refSocketA), connector(link.refSocketB)}
+			recordUse(key, link, "")
 			if spans[key] == nil {
 				spans[key] = map[[2]socket]bool{}
 			}
@@ -574,7 +598,7 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 		}
 		rows = append(rows, c.KickoffPlanningRecord{
 			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-optics:" + key.group, Label: label,
-			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(cages[key])), ModelRevisionId: selected,
+			MaterialUses: usesFor(key), GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(cages[key])), ModelRevisionId: selected,
 			ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")),
 			QuantityBasis:   ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement),
 			Status:          "reference_requirement", Message: ptr(msg),
@@ -591,7 +615,7 @@ func referenceOpticalMaterials(links []pair, devices map[string]device, catalog 
 		label += " · " + key.connectorA + " ↔ " + key.connectorB
 		rows = append(rows, c.KickoffPlanningRecord{
 			Kind: "bom", RecordKey: "52-reference-" + key.kind + "-spans:" + key.group, Label: label,
-			GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(spans[key])),
+			MaterialUses: usesFor(key), GroupKey: ptr(key.group), Plane: ptr("compute"), Quantity: ptr(len(spans[key])),
 			ConnectorA: ptr(key.connectorA), ConnectorB: ptr(key.connectorB), Medium: ptr("singlemode"),
 			Status: "reference_requirement", Message: ptr("唯一连接器对；待匹配项目长度和线缆料号 / Unique connector pairs; project length and cable SKU pending"),
 		})

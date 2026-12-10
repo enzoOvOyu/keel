@@ -9,14 +9,14 @@ MPO = "MPO-12/APC"
 NS_T = "https://docs.nvidia.com/networking/display/mms4x00-ns-t-800gbps-twin-port-osfp-2x400gb-s-single-mode-100m.pdf"
 
 
-def publish(api, vendor, schemas, kind, name, label, specs, sources):
+def publish(api, vendor, schemas, kind, name, label, specs, sources, family="NVIDIA LinkX", configuration_key=None):
     model = next((m for m in api.items("/cmdb/models", q=name, catalog_scope="global")
                   if m["model_name"] == name and m["manufacturer_id"] == vendor and m["model_type"] == kind), None)
     if model is None:
         model, _ = api.call("POST", "/cmdb/models", dict(
-            manufacturer_id=vendor, model_name=name, model_type=kind, catalog_scope="global", product_family="NVIDIA LinkX"))
+            manufacturer_id=vendor, model_name=name, model_type=kind, catalog_scope="global", product_family=family))
     root = f"/cmdb/models/{model['model_id']}"
-    key = name.lower()
+    key = configuration_key or name.lower()
     variants = list(api.items(root + "/variants"))
     variant = next((v for v in variants if v["configuration_key"] == key), None)
     if variant is None and len(variants) == 1 and name.startswith("MFP7E10-"):
@@ -30,8 +30,8 @@ def publish(api, vendor, schemas, kind, name, label, specs, sources):
         extensions = dict(product_kind=kind, **specs)
         schema = next(s for s in schemas if extensions.keys() <= s["definition"].get("properties", {}).keys())
         evidence = [
-            dict(field_path=f"specification.extensions.{key}", source_url=src, source_title=f"NVIDIA LinkX · {name}",
-                 source_revision="NVIDIA product specification and ordering", applicable_variant_id=vid,
+            dict(field_path=f"specification.extensions.{key}", source_url=src, source_title=f"{family} · {name}",
+                 source_revision=f"{family} product specification and ordering", applicable_variant_id=vid,
                  captured_at="2026-12-10T00:00:00Z", review_state="pending_review")
             for key in extensions for src in sources
         ]

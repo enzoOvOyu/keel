@@ -19,6 +19,7 @@ type fabricSocket struct {
 	port        cm.CmdbPortTemplate
 	rate, lanes int
 	used        int
+	disabled    bool
 	mode        cm.CmdbBreakoutMode
 }
 type fabricChassis struct {
@@ -58,7 +59,7 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 		}
 		for i := range sw.sockets {
 			s := &sw.sockets[i]
-			if s.used != 0 || isCopperAccess(s.port) != copper || !networkPort(s.port, "ethernet") {
+			if s.disabled || s.used != 0 || isCopperAccess(s.port) != copper || !networkPort(s.port, "ethernet") {
 				continue
 			}
 			lanes := 0
@@ -67,15 +68,20 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 			}
 			if useMode {
 				for _, m := range value(s.port.BreakoutModes) {
-					if m.ChildSpeedBps == rate && len(m.RequiresDisabledTemplatePaths) == 0 {
-						if m.ChildCount > lanes {
-							lanes = m.ChildCount
-							s.mode = m
-						}
+					if m.ChildSpeedBps == rate && m.ChildCount > lanes && sw.canDisable(m.RequiresDisabledTemplatePaths) {
+						lanes = m.ChildCount
+						s.mode = m
 					}
 				}
 			}
 			if lanes > 0 {
+				if useMode {
+					for j := range sw.sockets {
+						if slices.Contains(s.mode.RequiresDisabledTemplatePaths, sw.sockets[j].port.TemplatePath) {
+							sw.sockets[j].disabled = true
+						}
+					}
+				}
 				s.rate, s.lanes, s.used = rate, lanes, 1
 				if sw.capture {
 					sw.last = s.port
@@ -88,6 +94,18 @@ func (sw *fabricChassis) allocate(rate int, copper bool, breakout bool) bool {
 		}
 	}
 	return false
+}
+
+// A partner removed by an earlier reservation is unavailable for this breakout.
+func (sw *fabricChassis) canDisable(paths []string) bool {
+	for _, path := range paths {
+		if !slices.ContainsFunc(sw.sockets, func(s fabricSocket) bool {
+			return s.port.TemplatePath == path && s.used == 0 && !s.disabled
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 type fabricPortNeed struct {

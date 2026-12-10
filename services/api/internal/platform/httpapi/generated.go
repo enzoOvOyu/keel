@@ -8629,6 +8629,24 @@ func (e KickoffNetworkPreviewInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlannedMaterialUseInstalledSide.
+const (
+	KickoffPlannedMaterialUseInstalledSideA KickoffPlannedMaterialUseInstalledSide = "a"
+	KickoffPlannedMaterialUseInstalledSideB KickoffPlannedMaterialUseInstalledSide = "b"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlannedMaterialUseInstalledSide enum.
+func (e KickoffPlannedMaterialUseInstalledSide) Valid() bool {
+	switch e {
+	case KickoffPlannedMaterialUseInstalledSideA:
+		return true
+	case KickoffPlannedMaterialUseInstalledSideB:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningBOMAiStatus.
 const (
 	KickoffPlanningBOMAiStatusCompleted KickoffPlanningBOMAiStatus = "completed"
@@ -25351,6 +25369,18 @@ type KickoffOverview struct {
 	Scope             KickoffScope        `json:"scope"`
 }
 
+// KickoffPlannedMaterialUse defines model for KickoffPlannedMaterialUse.
+type KickoffPlannedMaterialUse struct {
+	Application   string                                  `json:"application"`
+	EndpointARole string                                  `json:"endpoint_a_role"`
+	EndpointBRole string                                  `json:"endpoint_b_role"`
+	InstalledSide *KickoffPlannedMaterialUseInstalledSide `json:"installed_side,omitempty"`
+	Service       *string                                 `json:"service,omitempty"`
+}
+
+// KickoffPlannedMaterialUseInstalledSide defines model for KickoffPlannedMaterialUse.InstalledSide.
+type KickoffPlannedMaterialUseInstalledSide string
+
 // KickoffPlanningBOM defines model for KickoffPlanningBOM.
 type KickoffPlanningBOM struct {
 	AiStatus         *KickoffPlanningBOMAiStatus `json:"ai_status,omitempty"`
@@ -25654,9 +25684,12 @@ type KickoffPlanningRecord struct {
 	LengthBasis    *string                   `json:"length_basis,omitempty"`
 
 	// LengthM Selected catalog SKU nominal length; not a measured installation length.
-	LengthM              *float32                          `json:"length_m,omitempty"`
-	LengthMaxM           *float32                          `json:"length_max_m,omitempty"`
-	LengthMinM           *float32                          `json:"length_min_m,omitempty"`
+	LengthM    *float32 `json:"length_m,omitempty"`
+	LengthMaxM *float32 `json:"length_max_m,omitempty"`
+	LengthMinM *float32 `json:"length_min_m,omitempty"`
+
+	// MaterialUses Distinct actual planned services and endpoint roles consuming this material revision. A shared SKU can serve multiple uses.
+	MaterialUses         *[]KickoffPlannedMaterialUse      `json:"material_uses,omitempty"`
 	Medium               *string                           `json:"medium,omitempty"`
 	Message              *string                           `json:"message,omitempty"`
 	ModelLabel           *string                           `json:"model_label,omitempty"`

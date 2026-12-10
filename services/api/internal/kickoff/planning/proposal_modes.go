@@ -131,7 +131,12 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 				in.DeviceGroups[i].PortModes = &modes
 			}
 			continue
-		case "oob_switch", OOBUplinkRole, "storage_switch", "storage_backend_switch":
+		case OOBUplinkRole:
+			if modes := oobAggregationModes(in, g, models); len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+			}
+			continue
+		case "oob_switch", "storage_switch", "storage_backend_switch":
 			continue
 		}
 		modes := compatibleSwitchModes(models[*g.ModelRevisionId], rates[value(g.NetworkGroup)])
@@ -140,6 +145,49 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 		}
 	}
 	return in
+}
+
+// 从本组接入交换机的实际出口定速，只拆分承载这些上联需要的笼口。
+func oobAggregationModes(in c.KickoffInteractiveInput, core c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) []c.KickoffPlanningPortMode {
+	need := map[int]int{}
+	for _, access := range in.DeviceGroups {
+		if access.AssetType != "switch" || value(access.NetworkGroup) != value(core.NetworkGroup) || switchGroupRole(access) != "oob_switch" {
+			continue
+		}
+		rate := 0
+		for _, p := range oobUplinkSlots(models[value(access.ModelRevisionId)], false) {
+			rate = max(rate, speed(p))
+		}
+		if rate > 0 {
+			need[rate] += access.Quantity
+		}
+	}
+	model := models[value(core.ModelRevisionId)]
+	var result []c.KickoffPlanningPortMode
+	claimed := map[string]bool{}
+	for _, p := range oobUplinkSlots(model, false) {
+		if claimed[p.TemplatePath] {
+			continue
+		}
+		var choices []cm.CmdbBreakoutMode
+		for _, m := range value(p.BreakoutModes) {
+			if need[m.ChildSpeedBps] > 0 && m.ChildCount > 1 && !slices.ContainsFunc(m.RequiresDisabledTemplatePaths, func(path string) bool { return claimed[path] }) {
+				choices = append(choices, m)
+			}
+		}
+		if len(choices) != 1 {
+			continue
+		}
+		m := choices[0]
+		result = append(result, c.KickoffPlanningPortMode{TemplatePath: p.TemplatePath, ModeName: m.ModeName})
+		claimed[p.TemplatePath] = true
+		for _, path := range m.RequiresDisabledTemplatePaths {
+			claimed[path] = true
+		}
+		// OOB access switches may occupy separate racks; allow one independent trunk per access switch.
+		need[m.ChildSpeedBps]--
+	}
+	return result
 }
 
 // A chosen link rate can select a unique breakout documented for the exact

@@ -1038,6 +1038,7 @@ function InteractiveProject() {
               step: "input",
               input_focus: target?.focus,
               input_subject: target?.subject,
+              ...(target?.focus === "cabling" && { device_input: "bom", bom_category: "materials", bom: undefined }),
             })
           }
           onStage={(extras) => stage.mutate(extras)}

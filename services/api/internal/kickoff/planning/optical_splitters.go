@@ -97,6 +97,7 @@ func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices m
 	spec := Ext(s.fiber)
 	children := int(int64Number(spec, "branch_count"))
 	plan := plannedSplitter{branches: map[int][]assemblyLink{}, longest: map[int]float32{}}
+	destinationRacks := map[int]string{}
 	for _, link := range links {
 		a, b, ap, bp := splitterPorts(link.pair)
 		pins := index.pins(in, link.pair, devices[link.a], devices[link.b])
@@ -121,6 +122,12 @@ func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices m
 		}
 		// Two separate MPO exits on the same optic each take their own splitter.
 		exit := (channel - 1) / children
+		if rack := devices[b].rack; rack != "" {
+			if previous := destinationRacks[exit]; previous != "" && previous != rack {
+				return plannedSplitter{}, false
+			}
+			destinationRacks[exit] = rack
+		}
 		plan.branches[exit] = append(plan.branches[exit], link)
 		plan.longest[exit] = max(plan.longest[exit], upper)
 	}

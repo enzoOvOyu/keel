@@ -147,8 +147,18 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 	ports := make(map[string][]cm.CmdbPortTemplate, len(aggregation))
 	for _, core := range aggregation {
 		ports[core.key] = available(core)
+		slices.SortStableFunc(ports[core.key], func(a, b cm.CmdbPortTemplate) int {
+			if isPlannedChannel(a) == isPlannedChannel(b) {
+				return 0
+			}
+			if isPlannedChannel(a) {
+				return -1
+			}
+			return 1
+		})
 	}
 	var issues []c.KickoffPlanningIssue
+	trunkDestination := map[string]string{}
 	for _, leaf := range access {
 		limit, expected, uplinkRate := target, requiredUplinks, rate
 		if leaf.parent != "" {
@@ -169,12 +179,35 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 					continue
 				}
 				linked := false
-				for _, bp := range ports[b.key] {
+				candidates := ports[b.key]
+				dest := leaf.rack
+				if dest == "" {
+					dest = leaf.key
+				}
+				trunkRank := func(p cm.CmdbPortTemplate) int {
+					if !isPlannedChannel(p) {
+						return 2
+					}
+					switch trunkDestination[opticPhysicalKey(b.key, p)] {
+					case dest:
+						return 0
+					case "":
+						return 1
+					default:
+						return 3
+					}
+				}
+				candidates = slices.Clone(candidates)
+				slices.SortStableFunc(candidates, func(a, b cm.CmdbPortTemplate) int { return trunkRank(a) - trunkRank(b) })
+				for _, bp := range candidates {
 					if isCopperAccess(a) != isCopperAccess(bp) ||
 						uplinkRate > 0 && (!slices.Contains(a.SupportedSpeedBps, uplinkRate) || !slices.Contains(bp.SupportedSpeedBps, uplinkRate)) {
 						continue
 					}
 					if add(leaf, b, a, bp) {
+						if isPlannedChannel(bp) {
+							trunkDestination[opticPhysicalKey(b.key, bp)] = dest
+						}
 						peers[b.key] = true
 						linked = true
 						count++

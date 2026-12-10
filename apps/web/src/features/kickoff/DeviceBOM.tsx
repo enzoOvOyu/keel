@@ -481,7 +481,6 @@ function BOMResult({
       return false;
     change({
       ...value,
-      ...(imported.size ? {cabling_method:"recommend" as const,site_constraints:{...value.site_constraints,allowed_cable_media:undefined,preferred_cabling:undefined}} : {}),
       device_groups: [...groups.values()],
       material_demands: [...demands.values()],
       resource_source_ids: [

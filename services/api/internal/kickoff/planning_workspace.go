@@ -477,7 +477,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			}
 		}
 	}
-	input = planning.WithoutDraftAccessGrouping(input)
+	input = planning.WithoutDraftAccessGrouping(automaticCablingInput(input))
 	// 交互式输入已经选择精确配置；资料导入仍沿原LookupImports流程，本入口不再模糊猜型号。
 	ids := []uuid.UUID{}
 	for _, g := range input.DeviceGroups {
@@ -632,7 +632,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	input, referenceChoices := planning.ResolveRubinReferenceChoices(input, models)
-	if err := planning.ValidateArchitectureSelections(input, models, referenceChoices...); err != nil {
+	architecture := architecturePreviewInput(input)
+	if err := planning.ValidateArchitectureSelections(architecture, models, referenceChoices...); err != nil {
 		return planningError("COMPUTE_ARCHITECTURE_CHANGED", err.Error())
 	}
 	nodePlans := map[string]c.KickoffHgxNcpSizing{}
@@ -643,7 +644,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if accepted == nil {
 			continue
 		}
-		choice, ok := planning.ConfirmedNetworkChoice(input, req.NetworkGroup, models, referenceChoices)
+		choice, ok := planning.ConfirmedNetworkChoice(architecture, req.NetworkGroup, models, referenceChoices)
 		if !ok || req.Plane != "compute" || pack == nil || accepted.KnowledgePackRevisionId != *pack || accepted.ArchitectureId != deref(req.ComputeArchitectureId) || accepted.DesignDigest != planning.NetworkDesignDigest(choice, accepted.ProjectFabric) {
 			return planningError("COMPUTE_ARCHITECTURE_CHANGED", req.NetworkGroup+"：设备或参考方案与已确认版本不一致，请在网络连接要求中重新确认。")
 		}
@@ -1315,14 +1316,11 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 	return jobs.ErrYield
 }
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
+	a, b = architecturePreviewInput(a), architecturePreviewInput(b)
 	return bytes.Equal(marsh(a.SiteConstraints), marsh(b.SiteConstraints)) &&
 		bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) &&
-		bytes.Equal(marsh(a.MaterialDemands), marsh(b.MaterialDemands)) &&
-		bytes.Equal(marsh(a.OpticChoices), marsh(b.OpticChoices)) &&
-		bytes.Equal(marsh(a.CableChoices), marsh(b.CableChoices)) &&
 		bytes.Equal(marsh(a.Resources), marsh(b.Resources)) &&
 		bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) &&
-		deref(a.CablingMethod) == deref(b.CablingMethod) &&
 		a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) &&
 		slices.Equal(a.Constraints, b.Constraints) && slices.Equal(a.Objectives, b.Objectives) &&
 		slices.Equal(deref(a.CustomerNotes), deref(b.CustomerNotes)) &&

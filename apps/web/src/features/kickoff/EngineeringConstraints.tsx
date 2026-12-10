@@ -311,23 +311,6 @@ export function EngineeringConstraints({
     });
   }
 
-  const cablingLabels = {
-    aoc: "AOC",
-    apc: w("光模块＋APC 光纤", "Transceivers + APC fiber"),
-    dac: "DAC",
-    optical_transceiver: w("光模块＋光纤", "Transceivers + fiber"),
-  };
-  const medium = site?.allowed_cable_media?.map((m) =>
-    m === "fiber" ? w("光纤", "Fiber") : w("铜缆", "Copper"),
-  );
-  const method = value.cabling_method;
-  const preference = site?.preferred_cabling ?? (site?.allowed_cable_media?.length === 1 && site.allowed_cable_media[0] === "copper" ? "shortest_compatible" : "optical_transceiver");
-  const materials =
-    method && method !== "recommend"
-      ? w("指定方案 ", "Required method ") + cablingLabels[method]
-      : preference !== "shortest_compatible"
-        ? w("优先方案 ", "Preferred method ") + cablingLabels[preference]
-        : w("按端口和距离选型", "Match ports and distance");
   const reuse = visibleRequirements
     .filter((item) => item.existing_switches_only)
     .map(
@@ -473,10 +456,7 @@ export function EngineeringConstraints({
           </h3>
           <div className="min-w-0 space-y-1 break-words text-muted-foreground">
             <p>
-              {value.material_demands?.length ? w(`客户物料清单 · ${value.material_demands.length} 项型号配置`,`Customer BOM · ${value.material_demands.length} SKUs`) : (value.cable_choices?.length || Object.keys(value.optic_choices??{}).length) ? w("按业务与安装位置指定型号","Models selected by service and installation point") : medium?.length
-                ? w("允许介质 ", "Allowed media ") + medium.join("、")
-                : w("不限介质", "Any compatible medium")}
-              {!value.material_demands?.length && !value.cable_choices?.length && !Object.keys(value.optic_choices??{}).length && <>{" · "}{materials}</>}
+              {value.material_demands?.length ? w(`客户物料清单 · ${value.material_demands.length} 项型号配置`,`Customer BOM · ${value.material_demands.length} SKUs`) : w("按已确认架构与端口自动选型", "Selected from the confirmed architecture and ports")}
             </p>
             {reuse.length > 0 && (
               <p>

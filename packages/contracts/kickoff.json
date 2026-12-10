@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.84.0",
+    "version": "1.85.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -16673,10 +16673,39 @@
           }
         }
       },
+      "KickoffPlannedMaterialUse": {
+        "type": "object",
+        "required": ["application", "endpoint_a_role", "endpoint_b_role"],
+        "properties": {
+          "application": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "endpoint_a_role": {
+            "type": "string"
+          },
+          "endpoint_b_role": {
+            "type": "string"
+          },
+          "installed_side": {
+            "type": "string",
+            "enum": ["a", "b"]
+          }
+        }
+      },
       "KickoffPlanningRecord": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "material_uses": {
+            "description": "Distinct actual planned services and endpoint roles consuming this material revision. A shared SKU can serve multiple uses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlannedMaterialUse"
+            }
+          },
           "reference_circuit": {
             "$ref": "#/components/schemas/KickoffReferenceCircuit"
           },

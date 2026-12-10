@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -66,7 +67,7 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *c
 		if !unmatched[e.a+"/"+e.pa+"\x00"+e.b+"/"+e.pb] {
 			continue
 		}
-		for _, endpoint := range []struct {
+		for side, endpoint := range []struct {
 			device string
 			port   cm.CmdbPortTemplate
 		}{{e.a, e.ap}, {e.b, e.bp}} {
@@ -91,6 +92,8 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *c
 			profile := index.profile(devices[endpoint.device], endpoint.port, e)
 			pin := value(in.OpticChoices)[profile.key()]
 			key := fmt.Sprintf("%s|%s|%s|%d|%s|%s|%s", e.plane, e.technology, value(connector), rate, modeName, profile.shell, pin)
+			use := plannedMaterialUse(e, devices[e.a], devices[e.b])
+			use.InstalledSide = ptr(c.KickoffPlannedMaterialUseInstalledSide([]string{"a", "b"}[side]))
 			if groups[key] == nil {
 				opts := []c.KickoffPlanningCableCandidate{}
 				for _, m := range index.endpointOptics(endpoint.port, channelRate, e.technology, profile.shell) {
@@ -101,7 +104,12 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, index *c
 					opts = append(opts, c.KickoffPlanningCableCandidate{ModelRevisionId: m.ModelRevisionId, Label: cableRevisionLabel(m), ConnectorA: ptr(str(x, "electrical_connector")), ConnectorB: ptr(str(x, "optical_connector")), AggregateSpeedBps: ptr(rate)})
 				}
 				sort.Slice(opts, func(i, j int) bool { return opts[i].ModelRevisionId.String() < opts[j].ModelRevisionId.String() })
-				groups[key] = &c.KickoffPlanningRecord{RecordKey: "51-optic:" + key, Kind: "bom", Label: value(connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: connector, TargetSpeedBps: ptr(int64(rate)), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: "optic_qualification_required", CableCandidates: &opts, Message: ptr("按唯一物理笼口计数；所选模式分别匹配聚合速率及通道速率。模块与配套光纤是组合候选，不是已安装实物 / Unique physical cages, exact channel mode; optical assembly candidates")}
+				groups[key] = &c.KickoffPlanningRecord{RecordKey: "51-optic:" + key, MaterialUses: &[]c.KickoffPlannedMaterialUse{}, Kind: "bom", Label: value(connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: connector, TargetSpeedBps: ptr(int64(rate)), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: "optic_qualification_required", CableCandidates: &opts, Message: ptr("按唯一物理笼口计数；所选模式分别匹配聚合速率及通道速率。模块与配套光纤是组合候选，不是已安装实物 / Unique physical cages, exact channel mode; optical assembly candidates")}
+			}
+			if !slices.ContainsFunc(*groups[key].MaterialUses, func(u c.KickoffPlannedMaterialUse) bool {
+				return u.Application == use.Application && value(u.Service) == value(use.Service) && u.EndpointARole == use.EndpointARole && u.EndpointBRole == use.EndpointBRole && value(u.InstalledSide) == value(use.InstalledSide)
+			}) {
+				*groups[key].MaterialUses = append(*groups[key].MaterialUses, use)
 			}
 			*groups[key].Quantity++
 		}

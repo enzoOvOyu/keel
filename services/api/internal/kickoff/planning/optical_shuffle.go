@@ -268,7 +268,7 @@ func attachShuffleOptic(end *opticalEnd, device device, attachment c.KickoffOpti
 	if optic.ModelRevisionId == uuid.Nil || attachment.ConnectorOrdinal < 1 || int64(attachment.ConnectorOrdinal) > count ||
 		attachment.OpticalChannel < 1 || attachment.OpticalChannel > 64 ||
 		opticalRate < int64(attachment.OpticalChannel)*int64(rate) ||
-		(mode != "single_mode" && mode != "multimode") || number(x, "reach_m") <= 0 || number(x, "wavelength_nm") <= 0 ||
+		(mode != "single_mode" && mode != "multimode") || opticReach(optic, cm.CmdbModelRevision{}) <= 0 || number(x, "wavelength_nm") <= 0 ||
 		connector == "" || !strings.EqualFold(str(x, "electrical_connector"), end.connector) ||
 		(shell != "" && str(x, "cooling_shell") != shell) || !supportsProtocol(optic, technology) {
 		return fmt.Errorf("module %s is incompatible with the selected optical attachment at %s/%s", attachment.ModelRevisionId, end.device, end.port.Name)

@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-10.6"
+const Version = "planning-2026-12-10.7"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -1140,6 +1140,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		key := plannedConnectionKey(e)
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
+		record.MaterialUses = ptr([]c.KickoffPlannedMaterialUse{plannedMaterialUse(e, a, b)})
 		if e.referenceOnly {
 			record.Status = "optical_path_required"
 			record.GroupKey = ptr(e.group)
@@ -1572,7 +1573,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			if len(candidates) > 0 {
 				record.Status = "choose_catalog_sku"
 			}
-			pendingKey := compatibilityKey + "|" + record.Status
+			u := (*record.MaterialUses)[0]
+			pendingKey := strings.Join([]string{compatibilityKey, record.Status, u.Application, value(u.Service), u.EndpointARole, u.EndpointBRole}, "|")
 			if isPlannedChannel(e.ap) || isPlannedChannel(e.bp) {
 				record.Status = "assembly_required"
 				out = append(out, record)
@@ -1601,7 +1603,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				cableGaps[gapKey] = gap
 			}
 			if pending[pendingKey] == nil {
-				pending[pendingKey] = &c.KickoffPlanningRecord{RecordKey: "50-requirement:" + pendingKey, Kind: "bom", Label: value(e.ap.Connector) + " ↔ " + value(e.bp.Connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: e.ap.Connector, ConnectorB: e.bp.Connector, TargetSpeedBps: record.TargetSpeedBps, CompatibilityKey: ptr(compatibilityKey), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisConnectionRequirement), Status: record.Status, CableCandidates: &options, ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("connection_requirement"))}
+				pending[pendingKey] = &c.KickoffPlanningRecord{RecordKey: "50-requirement:" + pendingKey, MaterialUses: record.MaterialUses, Kind: "bom", Label: value(e.ap.Connector) + " ↔ " + value(e.bp.Connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: e.ap.Connector, ConnectorB: e.bp.Connector, TargetSpeedBps: record.TargetSpeedBps, CompatibilityKey: ptr(compatibilityKey), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisConnectionRequirement), Status: record.Status, CableCandidates: &options, ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("connection_requirement"))}
 			}
 			*pending[pendingKey].Quantity++
 		}
@@ -1698,6 +1700,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for id, row := range opticRows {
 		bom = append(bom, c.KickoffPlanningRecord{RecordKey: "51-optic-sku:" + id.String(), Kind: "bom", Label: row.label, ModelRevisionId: ptr(id), Plane: ptr(row.plane), Quantity: ptr(row.count), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: opticCompatibleStatus(row.known), Message: ptr(qualificationConditions(row.model))})
 	}
+	describeMaterialBOM(bom, out, index.models)
 	sort.Slice(bom, func(i, j int) bool { return bom[i].RecordKey < bom[j].RecordKey })
 	if missing > 0 {
 		message := "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending"
@@ -2545,6 +2548,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 	normalize := func(v c.KickoffInteractiveInput) []byte {
 		v.PathSegments = nil
+		v.MaterialDemands = nil
 		v.CableChoices = nil
 		v.OpticChoices = nil
 		v.CablingMethod = nil
@@ -2705,6 +2709,12 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			rate, _ := strconv.Atoi(engineering["network.planning_line_rate_bps"])
 			e := pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: engineering["network.group"], technology: value(r.Technology), purpose: connectionIntent(engineering), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"], linkRateBPS: rate}
 			e.accessGroup = engineering["network.compute_access_group"]
+			e.service = engineering["network.planning_service"]
+			for _, service := range strings.Split(engineering["network.planning_accesses"], ",") {
+				if service != "" {
+					e.accesses = append(e.accesses, c.KickoffConvergedService(service))
+				}
+			}
 			pairs = append(pairs, e)
 		}
 	}

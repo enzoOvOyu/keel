@@ -56,15 +56,7 @@ func (s *Service) previewNetworkLinks(w http.ResponseWriter, r *http.Request) er
 	for _, rack := range input.Resources {
 		add(rack.ModelRevisionId)
 	}
-	for _, material := range deref(input.MaterialDemands) {
-		add(&material.ModelRevisionId)
-	}
-	for _, choice := range deref(input.CableChoices) {
-		add(&choice.ModelRevisionId)
-	}
-	for _, choice := range deref(input.OpticChoices) {
-		add(&choice)
-	}
+	input = architecturePreviewInput(input)
 	if input.SiteConstraints != nil {
 		for _, route := range deref(input.SiteConstraints.OpticalShuffleRoutes) {
 			for _, revision := range route.CableModelRevisionIds {
@@ -362,4 +354,21 @@ func addArchitectureEvidence(out **[]c.KickoffArchitectureEvidence, item skill.E
 	}
 	entries := append(deref(*out), entry)
 	*out = &entries
+}
+
+// 架构按项目设备、分组和工程接线确定；库存和可采购长度留给物料求解。
+func architecturePreviewInput(in c.KickoffInteractiveInput) c.KickoffInteractiveInput {
+	in = automaticCablingInput(in)
+	in.MaterialDemands, in.ResourceSourceIds = nil, nil
+	return in
+}
+
+func automaticCablingInput(in c.KickoffInteractiveInput) c.KickoffInteractiveInput {
+	in.CableChoices, in.OpticChoices, in.CablingMethod = nil, nil, nil
+	if in.SiteConstraints != nil {
+		site := *in.SiteConstraints
+		site.PreferredCabling, site.AllowedCableMedia = nil, nil
+		in.SiteConstraints = &site
+	}
+	return in
 }

@@ -293,7 +293,7 @@ func reserveFabricEndpoint(s *fabricChassis, r fabricRequest, peers []fabricChas
 func commonUplink(s *fabricChassis, peers []fabricChassis) uplinkPort {
 	var best uplinkPort
 	for _, p := range s.sockets {
-		if p.used != 0 {
+		if p.disabled || p.used != 0 {
 			continue
 		}
 		copper := isCopperAccess(p.port)
@@ -303,7 +303,7 @@ func commonUplink(s *fabricChassis, peers []fabricChassis) uplinkPort {
 			}
 			for _, peer := range peers {
 				if slices.ContainsFunc(peer.sockets, func(q fabricSocket) bool {
-					return isCopperAccess(q.port) == copper && slices.Contains(q.port.SupportedSpeedBps, r)
+					return !q.disabled && isCopperAccess(q.port) == copper && slices.Contains(q.port.SupportedSpeedBps, r)
 				}) {
 					best = uplinkPort{r, copper}
 					break

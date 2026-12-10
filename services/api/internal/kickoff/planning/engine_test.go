@@ -256,6 +256,12 @@ func TestCableLengthSelectionAndPinnedRecalculation(t *testing.T) {
 	if len(stockBOM) != 1 || value(stockBOM[0].ModelRevisionId) != catalog[1].ModelRevisionId || value(stockBOM[0].Quantity) != 2 || value(stockMeters) != 20 {
 		t.Fatalf("BOM did not constrain both tray runs: %+v", stockBOM)
 	}
+	if u := value(stockBOM[0].MaterialUses); len(u) != 1 || u[0].Application != "oob_access" {
+		t.Fatalf("wrong stock use: %+v", u)
+	}
+	if !SamePlacementInputs(in, stockInput) {
+		t.Fatal("material stock recalculated placements")
+	}
 	clone := in
 	newPaths := append([]c.KickoffPlanningPath{}, *in.PathSegments...)
 	newPaths[0].LengthM = 2

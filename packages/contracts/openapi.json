@@ -61030,6 +61030,35 @@
           "stage_error"
         ]
       },
+      "KickoffPlannedMaterialUse": {
+        "type": "object",
+        "required": [
+          "application",
+          "endpoint_a_role",
+          "endpoint_b_role"
+        ],
+        "properties": {
+          "application": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "endpoint_a_role": {
+            "type": "string"
+          },
+          "endpoint_b_role": {
+            "type": "string"
+          },
+          "installed_side": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      },
       "KickoffReferenceCircuit": {
         "type": "object",
         "additionalProperties": false,
@@ -61293,6 +61322,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "material_uses": {
+            "description": "Distinct actual planned services and endpoint roles consuming this material revision. A shared SKU can serve multiple uses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlannedMaterialUse"
+            }
+          },
           "reference_circuit": {
             "$ref": "#/components/schemas/KickoffReferenceCircuit"
           },

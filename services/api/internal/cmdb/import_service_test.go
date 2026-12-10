@@ -238,6 +238,11 @@ func TestImportDomainTransaction(t *testing.T) {
 		})
 		t.Run("auxiliary model lookup matches final binding compatibility", func(t *testing.T) {
 			optic, variantID, rev := uuid.New(), uuid.New(), uuid.New()
+			t.Cleanup(func() {
+				if _, err := pool.Exec(ctx, `UPDATE cmdb.model_revision SET state='deprecated' WHERE model_revision_id=$1 AND state='published'`, rev); err != nil {
+					t.Errorf("retire optic fixture: %v", err)
+				}
+			})
 			exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'Typed auxiliary fixture','global','optic')`, optic, manufacturer)
 			exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'Optic','optic','global')`, variantID, optic)
 			exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'aux-v1','global',$4)`, rev, optic, variantID, user)

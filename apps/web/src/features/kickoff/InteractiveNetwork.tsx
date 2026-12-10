@@ -1,4 +1,3 @@
-import { BusinessCabling } from "./BusinessCabling";
 import { HgxNetworkParameters } from "./HgxNetworkParameters";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,7 +9,6 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
-  Cable,
   Check,
   Cpu,
   Database,
@@ -195,7 +193,6 @@ export function NetworkPlanningInputs({
   references,
   effectiveSolution,
   review,
-  opticProfiles,
   onConfirmDesign,
   change,
   focus,
@@ -206,7 +203,6 @@ export function NetworkPlanningInputs({
   effectiveSolution?: components["schemas"]["KickoffPlanningSolution"];
   review?: components["schemas"]["KickoffDeviceDemandCheck"];
   onConfirmDesign: (value: InputModel) => void;
-  opticProfiles?: components["schemas"]["KickoffDeviceDemandCheck"]["optic_profiles"];
   change: (value: InputModel) => void;
   focus?: PlanningInputTarget;
   disabled: boolean;
@@ -214,11 +210,7 @@ export function NetworkPlanningInputs({
   const w = useWords();
   const [showOverrides, setShowOverrides] = useState(
     () =>
-      focus?.focus === "cabling" ||
       (focus?.focus === "site" && focus.subject?.includes("compute:") !== true),
-  );
-  const [showOptics, setShowOptics] = useState(
-    () => focus?.focus === "cabling" && !!focus.subject,
   );
   const groupKeys = [
     ...new Set(
@@ -241,25 +233,29 @@ export function NetworkPlanningInputs({
   const scope = useEngineering().data;
   const [params] = useSearchParams();
   const planId = params.get("plan") || undefined;
+  const architectureInput = { ...value, cable_choices: undefined, optic_choices: undefined, material_demands: undefined, resource_source_ids: undefined, cabling_method: undefined,
+    site_constraints: value.site_constraints && { ...value.site_constraints, preferred_cabling: undefined, allowed_cable_media: undefined },
+  };
   const previewInput = {
     device_groups: value.device_groups,
     network_technology: value.network_technology,
-    planning_input: value,
+    planning_input: architectureInput,
   } satisfies PreviewInput;
   const hasInputs = value.resources.length > 0 && value.device_groups.some(
     (group) => group.quantity > 0 && !!group.model_revision_id,
   );
-  const [settledInput, setSettledInput] = useState(value);
+  const architectureKey = JSON.stringify(architectureInput);
+  const [settledInput, setSettledInput] = useState(architectureKey);
   useEffect(() => {
-    const timer = window.setTimeout(() => setSettledInput(value), 450);
+    const timer = window.setTimeout(() => setSettledInput(architectureKey), 450);
     return () => window.clearTimeout(timer);
-  }, [value]);
+  }, [architectureKey]);
   const rates = useQuery({
     queryKey: [
       "interactive", scope?.project_id, scope?.deployment_id, planId,
       "network-link-preview", activeGroup, previewInput.planning_input,
     ],
-    enabled: hasInputs && value === settledInput && !!scope?.project_id,
+    enabled: hasInputs && architectureKey === settledInput && !!scope?.project_id,
     staleTime: 60_000,
     queryFn: async ({ signal }) =>
       unwrap(await api.POST("/kickoff/interactive/network-preview", {
@@ -271,7 +267,7 @@ export function NetworkPlanningInputs({
         body: previewInput,
       })),
   });
-  const updatingRates = hasInputs && !rates.data && (rates.isFetching || value !== settledInput);
+  const updatingRates = hasInputs && !rates.data && (rates.isFetching || architectureKey !== settledInput);
   const previewCompute = rates.data?.find((link) => link.link === "compute_access");
   const choices = previewCompute?.compute_architectures ?? [];
   const [pendingSelections, setPendingSelections] = useState<
@@ -348,7 +344,7 @@ export function NetworkPlanningInputs({
   const defaultNodeRate =
     visibleCompute?.effective_compute_requirement?.minimum_node_access_gbps;
   const [editing, setEditing] = useState<NetworkArea | undefined>(() => {
-    if (focus?.focus === "cabling") return "cabling";
+
     if (requirementFocus) {
       const plane = requirementFocus[1];
       return plane === "compute"
@@ -418,7 +414,7 @@ export function NetworkPlanningInputs({
     choice.architecture_id === selectedReference &&
     choice.confirmation?.design_digest === selectedRequirement.confirmed_design?.design_digest &&
     choice.confirmation?.knowledge_pack_revision_id === selectedRequirement.confirmed_design?.knowledge_pack_revision_id;
-  const canApply = completeScope && !disabled && !rates.isFetching && value === settledInput &&
+  const canApply = completeScope && !disabled && !rates.isFetching && architectureKey === settledInput &&
     !!activeChoice && (!activeChoice.hgx_ncp_sizing || !!activeChoice.confirmation) && !isConfirmed(activeChoice);
   const confirmArchitecture = () => {
     if (!canApply || !activeChoice) return;
@@ -663,7 +659,6 @@ export function NetworkPlanningInputs({
       )}
     </>
   );
-  const cableLabel = value.material_demands?.length ? w("按客户物料清单选型", "Match project BOM") : w("按架构方案推荐", "Design recommendation");
   const explicitStorage = value.site_constraints?.storage_groups?.find(
     (row) => row.network_group === activeGroup,
   );
@@ -806,7 +801,7 @@ export function NetworkPlanningInputs({
   });
   const networkName = networkGroupLabel(activeGroup, w);
   const settings: {
-    area: NetworkArea;
+    area: Exclude<NetworkArea, "cabling">;
     icon: LucideIcon;
     title: string;
     summary: string;
@@ -831,7 +826,7 @@ export function NetworkPlanningInputs({
         "为当前网络组的 GPU 服务器和整柜系统设置计算网。",
         "Set the compute fabric for GPU servers and rack-scale systems in this network group.",
       ),
-      content: demand.compute.length ? computeSettings : null,
+      content: demand.compute.length ? <>{computeSettings}{showOverrides && <ShuffleRouteInput value={value} change={change} disabled={disabled} />}</> : null,
     },
     {
       area: "access",
@@ -1035,65 +1030,6 @@ export function NetworkPlanningInputs({
         </>
       ),
     },
-    {
-      area: "cabling",
-      icon: Cable,
-      title: w("线缆方案", "Cabling method"),
-      anchor: "interactive-cabling",
-      summary: cableLabel,
-      description: w(
-        "按业务选择线缆，按安装位置选择光模块。",
-        "Choose cables by service and optics by installation point.",
-      ),
-      content: (
-        <>
-          <BusinessCabling value={value} change={change} disabled={disabled} w={w}/>
-          {opticProfiles?.some(p=>value.optic_choices?.[p.key]) && (
-            <div className="space-y-2 border-t pt-3">
-              <Button type="button" variant="outline" size="sm"
-                aria-expanded={showOptics}
-                onClick={() => setShowOptics(!showOptics)}>
-                {showOptics ? w("收起光模块选型", "Hide optic choices") : w("已指定的端口模块", "Existing port overrides")}
-              </Button>
-              {showOptics && opticProfiles.filter(p=>value.optic_choices?.[p.key]).map((profile) => {
-                const selected = value.optic_choices?.[profile.key] ?? "";
-                return (
-                  <label key={profile.key} className="grid gap-1 text-sm">
-                    <span>{profile.group_key} · {profile.label}</span>
-                    <select className="h-9 rounded-md border bg-background px-2" disabled={disabled}
-                      value={selected} onChange={(event) => {
-                        const choices = { ...value.optic_choices };
-                        if (event.target.value) choices[profile.key] = event.target.value;
-                        else delete choices[profile.key];
-                        change({ ...value, optic_choices: Object.keys(choices).length ? choices : undefined });
-                      }}>
-                      <option value="">{w("自动匹配", "Automatic")}</option>
-                      {selected && !profile.candidates.some((option) => option.model_revision_id === selected) &&
-                        <option value={selected} disabled>{w("当前选型不兼容", "Current choice is incompatible")}</option>}
-                      {profile.candidates.map((option) => <option key={option.model_revision_id}
-                        value={option.model_revision_id}>{option.label}</option>)}
-                    </select>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-          {Object.keys(value.optic_choices ?? {}).length > 0 && (
-            <Button type="button" variant="ghost" size="sm" disabled={disabled}
-              onClick={() => change({ ...value, optic_choices: undefined })}>
-              {w("恢复全部自动选型", "Restore automatic optic selection")}
-            </Button>
-          )}
-          {(value.site_constraints?.optical_shuffle_routes?.length ||
-            value.device_groups.some((group) =>
-              group.asset_type === "patch_panel" ||
-              ["compute", "training", "inference"].includes(group.purpose),
-            )) ? (
-            <ShuffleRouteInput value={value} change={change} disabled={disabled} />
-          ) : null}
-        </>
-      ),
-    },
   ];
   return (
     <>
@@ -1218,7 +1154,6 @@ export function NetworkPlanningInputs({
                               access: w("设置带内网络", "Set in-band network"),
                               storage: w("设置存储网络", "Set storage network"),
                               oob: w("设置带外", "Set OOB"),
-                              cabling: w("设置线缆", "Set cabling"),
                             }[area]
                           }
                           description={description}
@@ -1229,7 +1164,7 @@ export function NetworkPlanningInputs({
                           }
                         >
                           <div className="space-y-4">
-                            {area !== "cabling" && groupKeys.length > 1 && (
+                            {groupKeys.length > 1 && (
                               <Choice
                                 label={w("当前网络组", "Current network group")}
                                 value={activeGroup}
@@ -1241,22 +1176,13 @@ export function NetworkPlanningInputs({
                               />
                             )}
                             {content}
-                            {area === "cabling" ? (
-                              <p className="text-xs leading-5 text-muted-foreground">
-                                {w(
-                                  "AOC 自带光模块。分体光方案按两端接口、速率和介质匹配模块，再按布线路径选择标准长度。",
-                                  "AOCs have integrated optics. Separate optics are matched to both endpoints by connector, speed and media. The route determines the standard fiber length.",
-                                )}
-                              </p>
-                            ) : (
-                              <NetworkPortCapabilities
+                            <NetworkPortCapabilities
                                 area={area}
                                 groups={capabilityGroups[area]}
                                 models={capabilities.data ?? []}
                                 pending={capabilities.isFetching}
                                 w={w}
                               />
-                            )}
                             <div className="flex justify-end border-t pt-3">
                               <SheetClose asChild>
                                 <Button type="button">

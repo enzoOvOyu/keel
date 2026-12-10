@@ -12130,6 +12130,14 @@ export interface components {
             /** Format: uuid */
             staging_import_id?: string | null;
         };
+        KickoffPlannedMaterialUse: {
+            application: string;
+            service?: string;
+            endpoint_a_role: string;
+            endpoint_b_role: string;
+            /** @enum {string} */
+            installed_side?: "a" | "b";
+        };
         KickoffReferenceCircuit: {
             architecture_id?: string;
             design_digest?: string;
@@ -12213,6 +12221,8 @@ export interface components {
             };
         };
         KickoffPlanningRecord: {
+            /** @description Distinct actual planned services and endpoint roles consuming this material revision. A shared SKU can serve multiple uses. */
+            material_uses?: components["schemas"]["KickoffPlannedMaterialUse"][];
             reference_circuit?: components["schemas"]["KickoffReferenceCircuit"];
             planned_spare_quantity?: number;
             /** @description Customer-entered quantity of this exact cable or optic SKU in the selected solution. */

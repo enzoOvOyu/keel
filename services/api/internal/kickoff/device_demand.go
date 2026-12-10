@@ -24,6 +24,7 @@ func (s *Service) checkDeviceDemand(w http.ResponseWriter, r *http.Request) erro
 	if err = iam.Decode(r, &input); err != nil {
 		return err
 	}
+	input = automaticCablingInput(input)
 	ids := []uuid.UUID{}
 	for _, group := range input.DeviceGroups {
 		if group.ModelRevisionId != nil {

@@ -168,7 +168,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	headers := map[string][]string{
 		exportResources: {"机柜", "机柜 CI", "型号修订", "站点", "机房", "排", "排内顺序", "可用 U", "占用 U", "预留 U", "可用功率 W", "回路（容量/现有/预留 W）", "PDU", "走线节点", "X m", "Y m", "宽 m", "深 m", "朝向", "机房布局 ID", "机柜显示名", "现场故障域"},
 		exportDevices:   {"设备", "设备组", "设备类型", "角色", "型号", "型号修订", "机柜", "起始 U", "高度 U", "安装面", "状态", "上级设备", "装配路径", "平台", "采购口径"},
-		exportMaterials: {"类别", "型号 / 物料需求", "型号修订", "规划量", "采购量", "标准长度 m", "状态", "计数口径", "连接器 A", "连接器 B", "线速 bps", "适用条件"},
+		exportMaterials: {"类别", "型号 / 物料需求", "型号修订", "规划量", "采购量", "标准长度 m", "状态", "计数口径", "连接器 A", "连接器 B", "线速 bps", "适用条件", "业务与两端用途"},
 		exportPower:     {"机柜", "规划负载 W", "计入预留前可用功率 W", "电力预留比例", "覆盖状态", "功耗口径", "回路负载 W", "单路失效时负载 W"},
 		exportPaths:     {"路径", "起点", "终点", "长度 m", "路径类型", "支持的介质"},
 	}
@@ -255,9 +255,21 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 			if deref(record.QuantityBasis) == "catalog_sku" {
 				purchase = excelOptional(record.Quantity)
 			}
+			var uses []string
+			for _, u := range deref(record.MaterialUses) {
+				text := u.Application
+				if u.Service != nil {
+					text += " / " + *u.Service
+				}
+				text += " · " + u.EndpointARole + " → " + u.EndpointBRole
+				if u.InstalledSide != nil {
+					text += " · 模块安装端 " + strings.ToUpper(string(*u.InstalledSide))
+				}
+				uses = append(uses, text)
+			}
 			err = tables[exportMaterials].add(deref(record.ProcurementKind), record.Label, excelUUID(record.ModelRevisionId),
 				excelOptional(record.Quantity), purchase, excelOptional(record.LengthM), record.Status, deref(record.QuantityBasis),
-				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message))
+				deref(record.ConnectorA), deref(record.ConnectorB), excelOptional(record.TargetSpeedBps), deref(record.Message), strings.Join(uses, "\n"))
 		case "connection":
 			if ref := record.ReferenceCircuit; ref != nil {
 				table, e := newTable("待核光路", []string{"规划键", "本端设备", "本端设备键", "本端端口路径", "对端设备", "对端设备键", "对端端口路径", "Plane", "Rail", "SU", "线速 bps", "路由长度下界 m", "路由长度上界 m"})

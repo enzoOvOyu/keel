@@ -419,6 +419,7 @@ export function PlanningReview({
               {w("计划 Bond 成员", "Planned Bond member")}
             </span>
           )}
+        {r.material_uses?.[0] && <div className="text-xs text-muted-foreground">{name(side === "a" ? r.material_uses[0].endpoint_a_role : r.material_uses[0].endpoint_b_role)}</div>}
         {port && (
           <div className="mt-1 text-xs text-muted-foreground">{socket ? `${socket} · ${port}` : port}</div>
         )}
@@ -430,7 +431,7 @@ export function PlanningReview({
     col(w("B端设备 / 端口", "Endpoint B"), (r) => endpoint(r, "b")),
     col(w("网络", "Network"), (r) => (
       <>
-        <div>{name(r.plane)}</div>
+        <div>{name(r.material_uses?.[0]?.application ?? r.plane)}</div>
         <div className="mt-1 text-xs text-muted-foreground">
           {name(r.technology)}
           {r.target_speed_bps ? ` · ${r.target_speed_bps / 1e9}G` : ""}
@@ -448,10 +449,11 @@ export function PlanningReview({
       <>
         <div className="font-medium">
           {r.item?.attributes.engineering?.["cable.model"] ||
+            (r.status === "assembly_sku" && r.cable_candidates?.[0]?.label) ||
             w("待匹配规格", "Specification to match")}
         </div>
         <div className="mt-1 text-xs text-muted-foreground">
-          {r.length_m != null ? `${r.length_m} m` : "—"}
+          {r.length_m != null ? `${r.length_m} m` : r.status === "assembly_sku" && r.cable_candidates?.[0]?.nominal_length_m ? `${r.cable_candidates[0].nominal_length_m} m` : "—"}
         </div>
         {r.length_min_m != null && r.length_max_m != null && (
           <div className="mt-1 text-xs text-muted-foreground">
@@ -482,7 +484,7 @@ export function PlanningReview({
         </div>
       ) : (
         <span className="text-xs text-muted-foreground">
-          {w("无需独立模块 / 未选型", "No separate optic / not selected")}
+          {r.reference_circuit ? w("参考接线", "Reference circuit") : r.status === "specification_required" || r.status === "choose_catalog_sku" ? w("待匹配", "Pending selection") : w("此段未单列模块", "No separate optic on this segment")}
         </span>
       );
     }),
@@ -490,11 +492,16 @@ export function PlanningReview({
       ? <span className="text-xs text-warning">{r.reference_circuit.optical_path === "shuffle" ? w("经 Shuffle · 待核配线通道","Via shuffle · channel assignment pending") : r.reference_circuit.optical_path === "direct" ? w("直连 · 待核施工线缆","Direct · installation cable pending") : w("待匹配施工光路", "Optical path pending")}</span>
       : status(r)),
   ];
+  const materialUse = (r: PlanningRecord) => r.material_uses?.length ? r.material_uses.map((u,i) =>
+    <div key={i} className="min-w-40 text-xs leading-5"><strong>{name(u.application)}</strong>{u.service && ` · ${name(u.service)}`}
+      <div>{name(u.endpoint_a_role)} → {name(u.endpoint_b_role)}{u.installed_side && ` · ${w("模块装于","Installed on")} ${name(u.installed_side === "a" ? u.endpoint_a_role : u.endpoint_b_role)}`}</div>
+    </div>) : r.plane ? name(r.plane) : "—";
   const cableColumns = [
     col(w("线缆型号", "Cable model"), (r) => (
       <div className="font-medium">{r.label}</div>
     )),
-    col(w("介质 / 连接器", "Medium / connectors"), (r) => (
+    col(w("业务与连接用途", "Service and endpoints"), materialUse),
+    col(w("线缆两端 / 传输介质", "Cable ends / medium"), (r) => (
       <>
         <div>
           {[r.connector_a, r.connector_b].filter(Boolean).join(" ↔ ") || "—"}
@@ -509,7 +516,7 @@ export function PlanningReview({
     ),
     col(
       w("数量", "Quantity"),
-      (r) => `${r.quantity ?? 0} ${w("根", "cables")}`,
+      (r) => `${r.quantity ?? 0} ${r.status === "reference_requirement" || r.procurement_kind === "connection_requirement" ? w("条连接需求", "required links") : w("根", "cables")}`,
     ),
     col(w("选型状态", "Selection"), status),
   ];
@@ -517,7 +524,9 @@ export function PlanningReview({
     col(w("模块 / 组件型号", "Optic / assembly model"), (r) => (
       <div className="font-medium">{r.label}</div>
     )),
-    col(w("适用网络", "Network"), (r) => name(r.plane)),
+    col(w("业务与安装位置", "Service and installation point"), materialUse),
+    col(w("设备侧 / 光纤侧", "Equipment / fiber interface"), (r) =>
+      [r.connector_a, r.connector_b].filter(Boolean).join(" → ") || "—"),
     col(
       w("规划数量", "Planned quantity"),
       (r) => `${r.quantity ?? 0} ${w("个", "units")}`,

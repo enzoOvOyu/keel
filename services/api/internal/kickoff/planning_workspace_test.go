@@ -16,6 +16,10 @@ func TestPlanningProposalReuseFollowsEngineeringInputs(t *testing.T) {
 	}
 
 	revised = prior
+	revised.MaterialDemands = &[]c.KickoffPlanningMaterialDemand{{MaterialType: "optic", Quantity: 20}}
+	if !sameArchitecture(prior, revised) {
+		t.Fatal("updating optics stock discarded the architecture")
+	}
 	revised.DisplayName = "Renamed draft"
 	if !sameArchitecture(prior, revised) {
 		t.Fatal("renaming a draft should preserve the saved proposal")
