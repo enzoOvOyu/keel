@@ -35,14 +35,25 @@ cable,MFA1A00-C005,global,b4915751-b1ee-45c8-83e2-a78e06ad8815,100 GbE QSFP28 AO
 cable,MFA1A00-C010,global,2e27dd59-1cca-4d8a-a54b-608d8aa4a8cc,100 GbE QSFP28 AOC · 10 m,3d46fca7-0cd8-44c9-bba2-99433cf84e41,100 GbE AOC · 10 m,,,,,0,0,10,,QSFP28,,采购 SKU
 cable,MFA1A00-C020,global,4c57493e-cb08-463b-b220-fc51e0173472,100 GbE QSFP28 AOC · 20 m,cf26b70e-92b0-45cb-a62f-3ad6a24a0064,100 GbE AOC · 20 m,,,,,0,0,20,,QSFP28,,采购 SKU
 cable,MFA1A00-C030,global,a247b135-df10-486a-9a74-1701bdd998ea,100 GbE QSFP28 AOC · 30 m,0674c947-af2f-4d1c-a3a8-82549598edc8,100 GbE AOC · 30 m,,,,,0,0,30,,QSFP28,,采购 SKU
-cable,MFP7E10-N003,global,5f25e4a0-0baa-49a1-a9d4-1d7e28d6ca40,OM4 · MPO-12/APC · 3 m,37d4caee-7e14-41f9-bf6f-aff2733d4b7c,OM4 · MPO-12/APC · 3 m · MMF,,,,,0,0,3,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N005,global,6c27b4c2-8846-4c87-b381-432561d16a9d,OM4 · MPO-12/APC · 5 m,4d15786c-d4bc-486e-b616-380c5a4e86f5,OM4 · MPO-12/APC · 5 m · MMF,,,,,0,0,5,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N007,global,df4fa2ab-f624-42ab-9ec9-c25f00640b1e,OM4 · MPO-12/APC · 7 m,08f2c6a4-0c89-4b9a-a85a-67e908831de0,OM4 · MPO-12/APC · 7 m · MMF,,,,,0,0,7,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N010,global,0adcd92f-2e25-4e5f-b3fc-e418fccdb646,OM4 · MPO-12/APC · 10 m,3f4f35fe-636d-4b48-b5f3-556f4fae1530,OM4 · MPO-12/APC · 10 m · MMF,,,,,0,0,10,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N015,global,c56723b6-6145-4a78-9ea4-1437a6d4bb6e,OM4 · MPO-12/APC · 15 m,fad827cc-6bcc-4fc7-a5c6-1c583f58fee1,OM4 · MPO-12/APC · 15 m · MMF,,,,,0,0,15,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N020,global,1f72dbde-b461-435c-ab4f-f86ca7e1c785,OM4 · MPO-12/APC · 20 m,41e0ce02-8fdb-4775-a902-b72d84555bb6,OM4 · MPO-12/APC · 20 m · MMF,,,,,0,0,20,,MPO-12/APC,multimode,采购 SKU
-cable,MFP7E10-N030,global,7367f663-6f91-4280-bb3e-dd080138438b,OM4 · MPO-12/APC · 30 m,7ad0fa49-c306-4f0b-a69e-66e49a51f9f8,OM4 · MPO-12/APC · 30 m · MMF,,,,,0,0,30,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E10-N003,global,5f25e4a0-0baa-49a1-a9d4-1d7e28d6ca40,OM4 · MPO-12/APC · 3 m,00c736b8-9d0f-47f0-acd8-c9c6099281d9,OM3 · MPO12/APC Type-B · 3 m,,,,,0,0,3,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N005,global,6c27b4c2-8846-4c87-b381-432561d16a9d,OM4 · MPO-12/APC · 5 m,83629487-1a71-4298-9118-ea01f519d432,OM3 · MPO12/APC Type-B · 5 m,,,,,0,0,5,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N007,global,df4fa2ab-f624-42ab-9ec9-c25f00640b1e,OM4 · MPO-12/APC · 7 m,191a6b4d-93f0-40c3-960f-49bfe9df2f3a,OM3 · MPO12/APC Type-B · 7 m,,,,,0,0,7,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N010,global,0adcd92f-2e25-4e5f-b3fc-e418fccdb646,OM4 · MPO-12/APC · 10 m,b46686cc-315e-40b8-899b-65f0be6bb914,OM3 · MPO12/APC Type-B · 10 m,,,,,0,0,10,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N015,global,c56723b6-6145-4a78-9ea4-1437a6d4bb6e,OM4 · MPO-12/APC · 15 m,970b5327-b6ce-4671-80b3-1a10a0de84ad,OM3 · MPO12/APC Type-B · 15 m,,,,,0,0,15,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N020,global,1f72dbde-b461-435c-ab4f-f86ca7e1c785,OM4 · MPO-12/APC · 20 m,597ef904-9340-40a5-831f-e300c6adef45,OM3 · MPO12/APC Type-B · 20 m,,,,,0,0,20,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N025,global,bc242695-55cd-49a3-b3d9-6e201e3b5779,OM4 · MPO12/APC · 25 m,495990dc-a744-4a30-b551-754d27716c14,OM3 · MPO12/APC Type-B · 25 m,,,,,0,0,25,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N030,global,7367f663-6f91-4280-bb3e-dd080138438b,OM4 · MPO-12/APC · 30 m,e59b04bf-6f5c-4d18-b897-da27b4e8a0bf,OM3 · MPO12/APC Type-B · 30 m,,,,,0,0,30,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N035,global,9e62b96b-e05e-4bd5-802c-7426c6e2887e,OM4 · MPO12/APC · 35 m,a1463e2a-faaf-4c99-9783-b765e407e0f1,OM4 · MPO12/APC Type-B · 35 m,,,,,0,0,35,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E10-N040,global,d3e34fd0-2901-44fc-ae4f-de30e3ede06d,OM4 · MPO12/APC · 40 m,11657a9a-14b7-4904-80ea-f769ac7384cb,OM4 · MPO12/APC Type-B · 40 m,,,,,0,0,40,MPO-12/APC,MPO-12/APC,multimode,原厂标准长度纤缆
 cable,MFP7E10-N050,global,e9e52a38-719a-4a63-94d1-7df297bb6d83,OM4 · MPO-12/APC · 50 m,1eb7976f-c00b-4311-b01c-d27cc30641f8,OM4 · MPO-12/APC · 50 m · MMF,,,,,0,0,50,,MPO-12/APC,multimode,采购 SKU
+cable,MFP7E20-N003,global,a6c42f5f-ad87-452d-9172-ca3847db58b9,OM4 · 400G 到 2×200G · 3 m,1440d8a2-d376-4391-91ae-4d1eb26638cc,OM3 · 400G 到 2×200G · 3 m,,,,,0,0,3,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N005,global,d9b17a78-1e31-4963-9c83-4aa35f7dfb33,OM4 · 400G 到 2×200G · 5 m,8ee3c881-a5e4-4264-adc6-0cc433456e3c,OM3 · 400G 到 2×200G · 5 m,,,,,0,0,5,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N007,global,bace5649-8fbc-4dc2-8e25-b5d05a9d1958,OM4 · 400G 到 2×200G · 7 m,532e6c9a-7fe6-4b61-a9b6-7d950f9aba99,OM3 · 400G 到 2×200G · 7 m,,,,,0,0,7,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N010,global,d8bf8fee-1033-4064-bdc0-9dd10847aee3,OM4 · 400G 到 2×200G · 10 m,c978cebe-284c-44d1-b768-83887e6ecb2d,OM3 · 400G 到 2×200G · 10 m,,,,,0,0,10,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N015,global,ff9b1954-869e-4ba6-b1d4-5a6af238d808,OM4 · 400G 到 2×200G · 15 m,aa8986d8-1952-4457-987b-201cd3a773ff,OM3 · 400G 到 2×200G · 15 m,,,,,0,0,15,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N020,global,826cef52-6f35-4b86-8a5a-a822745cd0e0,OM4 · 400G 到 2×200G · 20 m,e9612037-b725-4dd9-bca7-ab5bd9e4f36d,OM3 · 400G 到 2×200G · 20 m,,,,,0,0,20,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N030,global,5b85e4eb-1fb0-4b50-a67d-2abdeae2929c,OM4 · 400G 到 2×200G · 30 m,12f672ea-a077-45c8-bc6b-e6fc56bdd868,OM3 · 400G 到 2×200G · 30 m,,,,,0,0,30,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
+cable,MFP7E20-N050,global,7c430f99-9f75-4204-a039-148b4f73abdc,OM4 · 400G 到 2×200G · 50 m,75f464d3-5df3-4204-9fed-902e36669ef5,OM4 · 400G 到 2×200G · 50 m,,,,,0,0,50,MPO-12/APC,2x MPO-12/APC,multimode,原厂标准长度纤缆
 cable,MFP7E30-N001,global,1a78b619-5ff3-4746-a8fe-81c3a9550571,1m exact listed SKU,e99e3424-c1ac-4d21-a83d-67af39a015c9,official-2026-11-15-interconnect-v1,,,,,0,0,1,,MPO-12/APC,single_mode,采购 SKU
 cable,MFP7E30-N002,global,de1bfbe6-3a30-4965-8ec0-d6edcafd380a,2m exact listed SKU,5026c475-c9a8-491b-bda5-67cc12a902af,official-2026-11-15-interconnect-v1,,,,,0,0,2,,MPO-12/APC,single_mode,采购 SKU
 cable,MFP7E30-N003,global,6588d279-6186-4968-9cd7-d8163ea74507,3m exact listed SKU,8a891afa-452b-4e14-901f-16eb1309492d,official-2026-11-15-interconnect-v1,,,,,0,0,3,,MPO-12/APC,single_mode,采购 SKU
@@ -96,13 +107,16 @@ optic,MFM1T02A-LR,global,e00fa425-f2c7-4d9c-af25-0d4727b68963,Exact legacy OPN r
 optic,MFM1T02A-LR-F,global,cb70c66c-5820-4c48-992a-9856a473db64,MFM1T02A-LR-F — 光模块,3750d775-7705-4f75-b258-dee1951c2c23,official-2026-11-15-optical-compatibility-v3,,,,,0,0,,SFP+,LC,single_mode,采购 SKU
 optic,MMA1B00-C100D,global,b9bcc30c-f237-44b5-a768-2ebc42e9a54c,Exact legacy OPN reference,015f96e8-ea0a-4cb1-a5f3-55e8cdfee1d6,official-2026-11-15-optical-compatibility-v3,,2.5,,,0,0,,QSFP28,MPO/UPC,multimode,采购 SKU
 optic,MMA1Z00-NS400,global,1b3de0b4-b6de-4d48-ac69-53e4afd4cf9d,1×400G SR4 · QSFP112 · OM4,844c47c0-9279-4c6e-9fab-b5fd872d560e,1×400G SR4 · QSFP112 · OM4 · MMF,,,,,0,0,,QSFP112,MPO-12/APC,multimode,采购 SKU
+optic,MMA1Z00-NS400-T,global,8c891cbf-4ec1-495a-a686-6e5c11a77434,QSFP112 · 1×400GbE · 50 m,6d29e7df-f7f1-40da-9aca-5a7c352c8bde,QSFP112 · 1×400GbE · 400GBASE-SR4 · 50 m,,,,,0,0,,QSFP112,MPO-12/APC,multimode,原厂以太网光模块
 optic,MMA4Z00-NS,global,ebb13c5e-576b-419f-b09f-692013c25632,2×400G SR4 · OSFP · OM4,9ff76990-8b34-4bd6-a836-30db9343e93c,2×400G SR4 · OSFP · OM4 · MMF,,,,,0,0,,OSFP,2x MPO-12/APC,multimode,采购 SKU
+optic,MMA4Z00-NS-T,global,14283e06-2863-45e7-a99a-9e9b3655e61c,OSFP · 2×400GbE · 50 m,27363ec6-b7f5-400a-9595-df1c673fe50a,OSFP · 2×400GbE · 400GBASE-SR4 · 50 m,,,,,0,0,,OSFP,2x MPO-12/APC,multimode,原厂以太网光模块
 optic,MMS1V00-WM,global,db91c133-0b2e-4bbc-9eb3-93c2710a280f,Exact legacy OPN reference,fa487135-8a71-434d-938b-885db49abc81,official-2026-11-15-optical-compatibility-v3,,12,,,0,0,,QSFP-DD,MPO-12/APC,single_mode,采购 SKU
 optic,MMS1V70-CM,global,018f4a14-5346-4290-9d7a-25c6847d25b2,100 GbE · DR1 · LC duplex,d3198819-c8e4-458c-b0c0-f588d907f881,100 GbE · DR1 · LC duplex,,,,,0,0,,QSFP28,LC,single_mode,采购 SKU
 optic,MMS1X00-NS400,global,50479577-0dc3-4540-aa8f-1ba9a98df95c,Exact legacy OPN reference,cd94b17a-8094-4127-a0d9-4ad65159cdb1,official-2026-11-15-optical-compatibility-v3,,9.5,,,0,0,,QSFP112,MPO-12/APC,single_mode,采购 SKU
 optic,MMS4X00-NM-FLT,global,b8122444-e31f-4f93-9720-e2ceb991ea99,Exact legacy OPN reference,4372e9e0-9a8a-49a5-a00d-c9f6fbc14507,official-2026-11-18-power-evidence,,17,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
 optic,MMS4X00-NM-T,global,4213ed0e-84dc-4581-86d4-dd627d8b0d11,Exact legacy OPN reference,77868cf3-5502-49aa-a9f7-edef64cd8be1,official-2026-11-15-optical-compatibility-v3,,17,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
 optic,MMS4X00-NS,global,92b48496-f81b-4ba2-8ffb-fb7505cf0135,2×400G DR4 单模鳍片 OSFP,c9b95912-27c5-4d80-a013-376ee5931fa9,2×400G DR4 单模鳍片 OSFP · LinkX,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
+optic,MMS4X00-NS-T,global,524acb44-d9f6-4f66-b2ae-229906e89487,OSFP · 2×400GbE · 100 m,69d0d8ff-4539-421b-9e93-77f0c845bee4,OSFP · 2×400GbE · 400GBASE-DR4 · 100 m · finned,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,原厂以太网光模块
 optic,MMS4X00-NS400,global,5852a93d-7163-4014-b31d-189b9ec27064,400G DR4 单模平顶 OSFP,8aca7fe1-938d-4593-8168-1a357f257595,400G DR4 单模平顶 OSFP · NVIDIA v1.2 · Type-B,,,,,0,0,,OSFP,MPO-12/APC,single_mode,采购 SKU
 optic,NVIDIA MMS4B10-XM,global,952fb591-ef0f-434c-87fc-c294e27cbcb6,980-9IAJ0-00XM01,6c5c3790-08cf-42f5-a968-93bd4276f7a5,NVIDIA Hardware Reference 2026-12,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
 optic,NVIDIA MMS4B10-XM-RHS,global,2e7af0e0-19b7-4681-b584-bb53d728e8ac,980-9IAJ0-00XM00,a086ccf9-80c4-4b2b-b87a-5cfeb6c3aa05,NVIDIA Hardware Reference 2026-12,,,,,0,0,,OSFP,2x MPO-12/APC,single_mode,采购 SKU
@@ -168,8 +182,11 @@ server,NVIDIA DGX H200 System,global,2aa16539-7bf5-57ab-b5bc-947fb2c1fb08,AC PSU
 server,NVIDIA HGX B200 NVL8,global,7ba40b05-2c52-40a2-a249-f6cc41bcf069,8 × B3140H + B3220,06d1354e-962c-41df-abfd-0b6d7b80a00d,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
 server,NVIDIA HGX B200 NVL8,global,7ba40b05-2c52-40a2-a249-f6cc41bcf069,Supermicro SYS-A22GA-NBRT-G1 · 8 × B3140H + B3220,743936bd-fc5f-4b07-b9cb-a7b50dfb87b3,Supermicro Gold Series · 10U · 最大 13.4 kW · Spectrum-X,10,13400,,,12,0,,,,,具体整机 10U 和满载 13.4 kW，网络按精选的 B3140H / B3220 适配器配置
 server,NVIDIA HGX B300 NVL8,global,314de043-1fc8-4e8d-b375-2da513cc7d8c,NCP Spectrum-X · 8 CX-8 / BF3240,d8c87677-f379-48c9-8999-7cdff50d935a,NCP v2 · CX-8、BF3240 与独立 BMC,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX B300 NVL8,global,314de043-1fc8-4e8d-b375-2da513cc7d8c,Supermicro SYS-422GS-NB3RT-LCC · 8 × CX-8 + BF3240,24a3b554-6525-46e6-8679-60ed6c0f007b,Supermicro SYS-422GS-NB3RT-LCC · 4U · 规划功耗 13.75 kW,4,,,13750,12,0,,,,,实体 SKU，网络与落位
 server,NVIDIA HGX H100 NVL8,global,d37e237f-99de-4f5a-ab81-82d2ff650210,8 × B3140H + B3220,598f4266-a449-425b-af1a-41d2f278ca0b,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX H100 NVL8,global,d37e237f-99de-4f5a-ab81-82d2ff650210,Supermicro SYS-821GE-TNHR · 8 × B3140H + B3220,93881ff0-ba0e-4b6d-adcb-4fdd1126d23d,Supermicro SYS-821GE-TNHR · 8U · 规划功耗 12.5 kW,8,,,12500,12,0,,,,,实体 SKU，网络与落位
 server,NVIDIA HGX H200 NVL8,global,443cc03b-e987-496d-affd-41bc08d32e66,8 × B3140H + B3220,91797489-3628-4274-86c6-be637be726e5,Spectrum-X · 8×400G + 2×200G · RA-11859 V3 网络配置,,,,,12,0,,,,,无已登记的规划功耗依据；机箱高度待实际 SKU
+server,NVIDIA HGX H200 NVL8,global,443cc03b-e987-496d-affd-41bc08d32e66,Supermicro SYS-821GE-TNHR · 8 × B3140H + B3220,270b0699-57f7-4313-a8f3-ff8218fc5e98,Supermicro SYS-821GE-TNHR · 8U · 规划功耗 12.5 kW,8,,,12500,12,0,,,,,实体 SKU，网络与落位
 server,PowerEdge R660,global,f4755f9e-c143-4fa7-884b-6af68c3a6180,双 1GbE LOM · 独立 iDRAC · 700W 冗余电源,be800561-f5d9-4eee-a0b2-9dedee01bb73,双 1GbE 带内与独立带外 · 1.0 kW 规划估算,1,,,1000,3,0,,,,,已发布配置
 server,QA CPU 双带内 035938,tenant,8901486a-f8d9-46b2-a313-57a134419cf5,,,,,,,,,,,,,,无当前账号可选的已发布配置
 server,QA CPU 双带内 040012,tenant,befa8efc-7912-4427-bdab-3df08f188d09,双带内和独立 BMC · 验收,6d178314-958d-4f82-b695-4cb67a28dce9,QA 双带内与独立 BMC,2,,,,3,0,,,,,测试配置；无已登记的规划功耗依据

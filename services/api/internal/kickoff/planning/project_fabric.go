@@ -404,12 +404,14 @@ func projectFabric(in c.KickoffInteractiveInput, group string, models map[uuid.U
 	}
 	for i := range needs {
 		n := &needs[i]
-		if serviceBound && n.row.Service == "compute_inband" {
+		if (serviceBound || rule.NodesPerUnit > 0) && n.row.Service == "compute_inband" {
 			var accesses []c.KickoffConvergedService
-			for _, service := range []string{"cmx", "hps"} {
-				if activeServices[service] {
-					accesses = append(accesses, c.KickoffConvergedService(service))
-				}
+			if serviceBound && activeServices["cmx"] {
+				accesses = append(accesses, c.KickoffConvergedService("cmx"))
+			}
+			// HGX DPU 接入是到 HPS 的客户端路径，即使阵列在独立的 HPS Leaf 上。
+			if activeServices["hps"] {
+				accesses = append(accesses, c.KickoffConvergedService("hps"))
 			}
 			if len(accesses) > 0 {
 				n.row.Accesses = &accesses
