@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,25 +98,51 @@ func opticChannelCount(p cm.CmdbPortTemplate) int {
 	return 1
 }
 
+// QSFP-DD 的原生 100G 模式可使用 QSFP28 插头。拆分子口不能作为独立笼口使用。
+func plugOptions(p cm.CmdbPortTemplate, rate int64) []string {
+	cage := strings.ToUpper(value(p.Connector))
+	if cage == "QSFP-DD" && rate == 100_000_000_000 && !isPlannedChannel(p) && slices.Contains(p.SupportedSpeedBps, int(rate)) {
+		return []string{cage, "QSFP28"}
+	}
+	return []string{cage}
+}
+
+func (index *cableIndex) directOptions(e pair) []cm.CmdbModelRevision {
+	rate := int64(commonSpeed(e.ap, e.bp))
+	var out []cm.CmdbModelRevision
+	for i, a := range plugOptions(e.ap, rate) {
+		for j, b := range plugOptions(e.bp, rate) {
+			for _, m := range index.direct[connectorKey(a, b)] {
+				if i+j == 0 || int64Number(Ext(m), "aggregate_speed_bps") == rate {
+					out = append(out, m)
+				}
+			}
+		}
+	}
+	return out
+}
+
 func (index *cableIndex) endpointOptics(p cm.CmdbPortTemplate, rate int64, technology, shell string) []cm.CmdbModelRevision {
 	count := opticChannelCount(p)
 	out := []cm.CmdbModelRevision{}
-	for _, m := range index.optics[strings.ToUpper(value(p.Connector))] {
-		x := Ext(m)
-		opticalCount := int(int64Number(x, "optical_port_count"))
-		if shell != "" && str(x, "cooling_shell") != shell {
-			continue
+	for _, plug := range plugOptions(p, rate) {
+		for _, m := range index.optics[plug] {
+			x := Ext(m)
+			opticalCount := int(int64Number(x, "optical_port_count"))
+			if shell != "" && str(x, "cooling_shell") != shell {
+				continue
+			}
+			if !supportsProtocol(m, technology) || int64Number(x, "aggregate_speed_bps") != int64(count)*rate {
+				continue
+			}
+			if count > 1 && (opticalCount != count || int64Number(x, "per_optical_port_speed_bps") != rate) {
+				continue
+			}
+			if count == 1 && opticalCount > 1 && int64Number(x, "per_optical_port_speed_bps") < rate {
+				continue
+			}
+			out = append(out, m)
 		}
-		if !supportsProtocol(m, technology) || int64Number(x, "aggregate_speed_bps") != int64(count)*rate {
-			continue
-		}
-		if count > 1 && (opticalCount != count || int64Number(x, "per_optical_port_speed_bps") != rate) {
-			continue
-		}
-		if count == 1 && opticalCount > 1 && int64Number(x, "per_optical_port_speed_bps") < rate {
-			continue
-		}
-		out = append(out, m)
 	}
 	return out
 }

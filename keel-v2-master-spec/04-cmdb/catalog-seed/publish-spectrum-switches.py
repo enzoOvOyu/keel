@@ -56,6 +56,8 @@ class Catalog:
 
 def publish(api, row, vendor, schemas):
     label = 'Spectrum-6 ASIC 与端口规格 · 2026.12' if 'switch_asic_count' in row['extensions'] else LABEL
+    if row.get('management_port'):
+        label = 'Spectrum 平台、数据口与带外以太网口 · 2026.12'
     model = next((m for m in api.items('/cmdb/models', q=row['model'], catalog_scope='global') if
                   m['manufacturer_id'] == vendor and m['model_name'] == row['model'] and m['model_type'] == 'switch'), None)
     if not model:
@@ -145,6 +147,11 @@ def publish(api, row, vendor, schemas):
                     templates['port_templates'].append(dict(template_path=key, name=f'{ports["connector"]} {n}',
                         port_kind='ethernet', connector=ports['connector'], supported_speed_bps=ports['speeds_bps']))
                     cite('port_templates.' + key, url=row['hardware'])
+        if management := row.get('management_port'):
+            ports = templates.setdefault('port_templates', [])
+            templates['port_templates'] = [p for p in ports if p['template_path'] != management['template_path']]
+            templates['port_templates'].append(dict(component_template_ref=None, **management))
+            cite('port_templates.' + management['template_path'], url=row['hardware'])
         body = dict(**templates, variant_id=vid, revision_label=label, specification=spec, source_evidence=evidence, initial_state='candidate')
         if base:
             body['based_on_revision_id'] = base
@@ -165,7 +172,10 @@ def publish(api, row, vendor, schemas):
                          reason='Reviewed Spectrum platform, hardware inventory and document-specific port views'), etag)
         actual = api.call('GET', endpoint)[0]
         assert actual['state'] == 'published' and actual['specification'] == spec
-        assert all(actual.get(k, []) == templates.get(k, []) for k in TEMPLATES if previous)
+        for key in TEMPLATES:
+            if previous:
+                normalize = lambda rows: sorted(json.dumps(item, sort_keys=True) for item in rows)
+                assert normalize(actual.get(key, [])) == normalize(templates.get(key, [])), key
         print(row['model'], variant['name'], rev, flush=True)
 
 

@@ -87,6 +87,17 @@ func (s opticalSplitter) matchesEndpoints(e pair, index *cableIndex, devices map
 		(branchShell == "" || branchShell == str(Ext(s.branch), "cooling_shell"))
 }
 
+func supportedSourceFanout(spec map[string]interface{}) bool {
+	if location := str(spec, "fanout_location"); location != "" {
+		return location == "source"
+	}
+	switch str(spec, "manufacturer_part_number") {
+	case "MFP7E20-N003", "MFP7E20-N005", "MFP7E20-N007", "MFP7E20-N010", "MFP7E20-N015", "MFP7E20-N020", "MFP7E20-N030", "MFP7E20-N050":
+		return true
+	}
+	return false
+}
+
 func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices map[string]device, seen map[string]uuid.UUID, in c.KickoffInteractiveInput, route func(pair, string) (float32, float32, string)) (plannedSplitter, bool) {
 	first := links[0]
 	cage, _, port, _ := splitterPorts(first.pair)
@@ -98,6 +109,9 @@ func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices m
 	children := int(int64Number(spec, "branch_count"))
 	plan := plannedSplitter{branches: map[int][]assemblyLink{}, longest: map[int]float32{}}
 	destinationRacks := map[int]string{}
+	// NVIDIA MFP7E20 §3.2: fanout is 0.2 m from MPO1. Each branch follows its own rack path.
+	// Earlier published revisions already identify the part but predate the fanout geometry field.
+	sourceSplit := supportedSourceFanout(spec)
 	for _, link := range links {
 		a, b, ap, bp := splitterPorts(link.pair)
 		pins := index.pins(in, link.pair, devices[link.a], devices[link.b])
@@ -122,7 +136,7 @@ func (s opticalSplitter) plan(links []assemblyLink, index *cableIndex, devices m
 		}
 		// Two separate MPO exits on the same optic each take their own splitter.
 		exit := (channel - 1) / children
-		if rack := devices[b].rack; rack != "" {
+		if rack := devices[b].rack; rack != "" && !sourceSplit {
 			if previous := destinationRacks[exit]; previous != "" && previous != rack {
 				return plannedSplitter{}, false
 			}
@@ -144,7 +158,7 @@ func (s opticalSplitter) shortestForExit(options []opticalSplitter, required flo
 			continue
 		}
 		c := Ext(candidate.fiber)
-		if number(c, "length_m") >= required &&
+		if supportedSourceFanout(c) == supportedSourceFanout(x) && number(c, "length_m") >= required &&
 			int64Number(c, "branch_count") == int64Number(x, "branch_count") &&
 			int64Number(c, "branch_speed_bps") == int64Number(x, "branch_speed_bps") &&
 			str(c, "fiber_mode") == str(x, "fiber_mode") && str(c, "polarity") == str(x, "polarity") {
@@ -237,7 +251,7 @@ func selectOpticalSplitters(pairs []pair, records []c.KickoffPlanningRecord, ind
 							racks[rack] = true
 						}
 					}
-					if len(racks) > 1 {
+					if len(racks) > 1 && !supportedSourceFanout(Ext(candidate.fiber)) {
 						message := fmt.Sprintf("同一 MPO 出口的分支分别落在 %s，当前接法缺少跨柜配线依据 / Branches from one MPO exit terminate in separate racks without a documented patch path", strings.Join(slices.Sorted(maps.Keys(racks)), "、"))
 						for _, link := range branchLinks {
 							link.record.Message = &message

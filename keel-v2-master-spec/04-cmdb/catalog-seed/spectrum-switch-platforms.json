@@ -119,6 +119,7 @@
       ]
     },
     "new_variant": "920-9N301-00FB-0C0",
+    "management_port": {"template_path": "management/mgt", "name": "MGT", "port_kind": "ethernet", "connector": "RJ45", "supported_speed_bps": [100000000, 1000000000]},
     "capacity_bps": 12800000000000,
     "u_height": 1,
     "hardware": "https://networking-docs.nvidia.com/sn4000hw/specifications",

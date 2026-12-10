@@ -146,8 +146,16 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 		}
 		width, depth := r.routeFootprint()
 		if r.assemblyReserved && (r.heightU <= 0 || width <= 0 || depth <= 0) {
-			finding := issue("model", "ASSEMBLY_RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey,
-				"整柜缺高度或柜位尺寸；按已登记数据展示 / Rack-scale height or position dimensions are incomplete", 1)
+			missing := []string{}
+			for _, field := range []struct {
+				name string
+				size float32
+			}{{"柜高 U", r.heightU}, {"柜宽", width}, {"柜深", depth}} {
+				if field.size <= 0 {
+					missing = append(missing, field.name)
+				}
+			}
+			finding := issue("model", "ASSEMBLY_RACK_GEOMETRY_UNKNOWN", r.input.ResourceKey, "整柜待补："+strings.Join(missing, "、")+" / Incomplete rack geometry", 1)
 			finding.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey}), ModelRevisionId: r.assemblyModelID}
 			solution.Issues = append(solution.Issues, finding)
 		}
@@ -158,6 +166,9 @@ func placementRecords(solution *c.KickoffPlanningSolution, ds []device, rs []*ra
 			// it is not the frozen consumer's surveyed coordinate-frame object.
 			eng["location.planning_layout_id"] = r.room.layout.LayoutId.String()
 			eng["location.planning_coordinate_basis"] = "kickoff_room_layout"
+			if r.slotEnvelope {
+				eng["location.planning_coordinate_basis"] = "project_rack_slot_envelope"
+			}
 			if r.room.drawing.Facing != "unknown" {
 				eng["location.planning_facing"] = string(r.room.drawing.Facing)
 			}

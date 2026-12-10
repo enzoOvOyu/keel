@@ -224,6 +224,9 @@ export function NetworkPlanningInputs({
     focus?.focus === "site"
       ? focus.subject?.match(/^network_requirements:([^:]+):(.*)$/)
       : undefined;
+  useEffect(() => {
+    if (focus?.subject === "optical_shuffle_routes") setShowOverrides(true);
+  }, [focus]);
   const [requestedGroup, setGroup] = useState(requirementFocus?.[2] ?? "");
   const [showComputeConstraints, setShowComputeConstraints] = useState(
     requirementFocus?.[1] === "compute",
@@ -827,7 +830,7 @@ export function NetworkPlanningInputs({
         "为当前网络组的 GPU 服务器和整柜系统设置计算网。",
         "Set the compute fabric for GPU servers and rack-scale systems in this network group.",
       ),
-      content: demand.compute.length ? <>{computeSettings}{showOverrides && <ShuffleRouteInput value={value} change={change} disabled={disabled} />}</> : null,
+      content: demand.compute.length ? <>{computeSettings}{showOverrides && <section id={siteInputAnchor("optical_shuffle_routes")}><ShuffleRouteInput value={value} change={change} disabled={disabled} /></section>}</> : null,
     },
     {
       area: "access",

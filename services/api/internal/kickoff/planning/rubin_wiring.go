@@ -159,11 +159,7 @@ func NodeFabricSpares(in c.KickoffInteractiveInput, group string, choice c.Kicko
 		if excess := d.Quantity - active; excess > 0 {
 			finding := issue("network", "COMPUTE_SWITCH_SPARES", d.GroupKey,
 				"本候选未使用的计算交换机 / Compute switches unused by this candidate", excess)
-			if choice.HgxNcpSizing != nil {
-				finding.Severity = "info"
-			} else {
-				finding.Severity = "error"
-			}
+			finding.Severity = "info"
 			finding.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: d.NetworkGroup, ModelRevisionId: d.ModelRevisionId,
 				Required: &active, Available: &d.Quantity}
 			spare = append(spare, finding)

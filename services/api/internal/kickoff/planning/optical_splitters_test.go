@@ -91,6 +91,14 @@ func TestOpticalSplitterKeepsOneOpticAndOneCablePerMPOExit(t *testing.T) {
 	if _, n, _, _ := selectOpticalSplitters(pairs, records, index, c.KickoffInteractiveInput{}, racks, rows, seen, catalog, route); n != 2 || records[0].Status != "assembly_required" || records[1].Status != "assembly_required" {
 		t.Fatal("only the cross-rack exit should remain unresolved")
 	}
+	for i := range records {
+		records[i].Status = "assembly_required"
+	}
+	Ext(short)["manufacturer_part_number"] = "MFP7E20-N005"
+	Ext(long)["manufacturer_part_number"] = "MFP7E20-N010"
+	if cables, n, length, _ := selectOpticalSplitters(pairs, records, index, c.KickoffInteractiveInput{}, racks, rows, seen, catalog, route); n != 4 || len(cables) != 2 || length != 15 {
+		t.Fatalf("source-end split must reach both racks and allocate one cable per exit: links=%d cables=%d length=%v", n, len(cables), length)
+	}
 	records[0].Status = "catalog_sku"
 	for i := 1; i < len(records); i++ {
 		records[i].Status = "assembly_required"

@@ -322,7 +322,13 @@ func refreshAssemblyGeometry(in c.KickoffInteractiveInput, rs []*rack, models ma
 			anyAssembly = true
 			for i := range in.Resources {
 				if in.Resources[i].ResourceKey == r.input.ResourceKey {
-					in.Resources[i].ModelRevisionId = r.assemblyModelID
+					// 保留项目已明确的柜位包络用于走线。OEM 外形未知时不以空值重排整座机房。
+					if r.room != nil && value(r.room.drawing.WidthM) > 0 && value(r.room.drawing.DepthM) > 0 &&
+						(r.widthM <= 0 || r.depthM <= 0) && r.widthM <= *r.room.drawing.WidthM && r.depthM <= *r.room.drawing.DepthM {
+						r.slotEnvelope = true
+					} else {
+						in.Resources[i].ModelRevisionId = r.assemblyModelID
+					}
 				}
 			}
 		}
@@ -333,6 +339,14 @@ func refreshAssemblyGeometry(in c.KickoffInteractiveInput, rs []*rack, models ma
 	geometry, _ := roomGeometry(in, models)
 	for _, r := range rs {
 		if g, ok := geometry[r.input.ResourceKey]; ok {
+			if r.slotEnvelope {
+				g.drawing.ModelRevisionId = r.assemblyModelID
+				if r.heightU > 0 {
+					g.drawing.HeightU = ptr(int(r.heightU))
+				} else {
+					g.drawing.HeightU = nil
+				}
+			}
 			r.room = &g
 		}
 	}

@@ -225,6 +225,10 @@ const rules: Record<string, Rule> = {
       "Placement uses rack limits. Once the upstream capacity is confirmed, enter it under Room power.",
     ],
   },
+  RUBIN_NCP_PHYSICAL_WIRING_REQUIRED: {
+    tab: "connections", focus: "site",
+    impact: ["在计算网的配线表入口导入面板料号、通道和两端光纤，再重新生成。", "Import the panel, channel mapping and fiber SKUs under Compute fabric, then regenerate."],
+  },
   ASSEMBLY_TEMPLATE_REQUIRED: modelPorts,
   ASSEMBLY_OOB_UPLINK_UNKNOWN: modelPorts,
   ASSEMBLY_RACK_GEOMETRY_UNKNOWN: {
@@ -626,7 +630,7 @@ export function reviewFindings(
         ].includes(issue.code),
     )
     .map((issue) => {
-      const siteSection = issue.code.startsWith("SITE_HANDOFF")
+      const siteSection = issue.code === "RUBIN_NCP_PHYSICAL_WIRING_REQUIRED" ? "optical_shuffle_routes" : issue.code.startsWith("SITE_HANDOFF")
         ? "external_links"
         : issue.code.startsWith("SITE_STORAGE")
           ? "storage_groups"

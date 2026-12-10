@@ -76,12 +76,12 @@ func roomGeometry(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 // corridor. Coordinates define a routing envelope, not a measured field cable path.
 // Unknown panel position contributes a cabinet envelope instead of an invented anchor.
 func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
-	if ar == nil || br == nil || ar.room == nil || br.room == nil || ar.room.layout.LayoutId != br.room.layout.LayoutId || !ar.room.preview.GeometryComplete {
+	if ar == nil || br == nil || ar.room == nil || br.room == nil || ar.room.layout.LayoutId != br.room.layout.LayoutId {
 		return 0, 0, "unknown"
 	}
 	ra, rb := ar.room.drawing, br.room.drawing
 	l := ar.room.layout
-	if ra.XM == nil || rb.XM == nil || ra.YM == nil || rb.YM == nil || a.start < 1 || b.start < 1 || a.height <= 0 || b.height <= 0 {
+	if value(ra.WidthM) <= 0 || value(rb.WidthM) <= 0 || value(ra.DepthM) <= 0 || value(rb.DepthM) <= 0 || ra.XM == nil || rb.XM == nil || ra.YM == nil || rb.YM == nil || a.start < 1 || b.start < 1 || a.height <= 0 || b.height <= 0 {
 		return 0, 0, "unknown"
 	}
 	ax, bx := *ra.XM+value(ra.WidthM)/2, *rb.XM+value(rb.WidthM)/2
@@ -110,6 +110,9 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 	route := []roomRoutePoint{{ax, ay}, {bx, ay}, {bx, by}}
 	if ra.RowIndex != rb.RowIndex {
 		if (value(l.CrossRowAt) != "row_start" && value(l.CrossRowAt) != "row_end") || value(l.RoutingKind) == "" || value(l.RoutingKind) == "unknown" {
+			return 0, 0, "unknown"
+		}
+		if !ar.room.preview.GeometryComplete {
 			return 0, 0, "unknown"
 		}
 		cross := ar.room.rowStartX

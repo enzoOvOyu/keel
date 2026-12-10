@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/google/uuid"
@@ -97,6 +98,14 @@ func ArchitecturePreview(in c.KickoffInteractiveInput, group string, models map[
 		return g.Quantity > 0 && value(g.NetworkGroup) == group && usesGPUFabric(g.AssetType, hostPlanningRole(g))
 	}) && !scheduledComputeGroups(in)[group] {
 		out[0].ArchitectureMissing = ptr("未匹配可执行参考，请核对已发布型号、技术和端口模式 / No executable reference matches the published model, transport and port modes")
+		hosts, _ := architectureHosts(in, group)
+		for _, host := range hosts {
+			m := models[value(host.ModelRevisionId)]
+			if skill.RequiresNodeProgram(m) && skill.NodeProgram(m) == nil {
+				out[0].ArchitectureMissing = ptr(fmt.Sprintf("本草稿绑定的知识包未收录 %s 所选型号修订的接线规则。请在包含该修订的知识包下创建方案。 / The selected hardware revision has no wiring program in this draft’s knowledge pack.", host.ModelDescription))
+				break
+			}
+		}
 	}
 	return out
 }

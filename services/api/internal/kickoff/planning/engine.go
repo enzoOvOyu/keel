@@ -22,7 +22,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-12-10.8"
+const Version = "planning-2026-12-10.11"
 const engineeringSolutionKey = "balanced"
 const referencePowerBasis = "reference_estimate"
 
@@ -89,6 +89,7 @@ type device struct {
 }
 type rack struct {
 	elevationBasis           string
+	slotEnvelope             bool
 	assemblyReserved         bool
 	assemblyModelID          *uuid.UUID
 	input                    c.KickoffInteractiveRackResource
@@ -1423,7 +1424,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		// 两端型号/父端口分别选模块，目录规格匹配不冒充实际固件认证或现场验收。
 		opticalByID := map[uuid.UUID]opticalAssembly{}
-		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
+		pool := index.directOptions(e)
 		management := isManagementPlane(e.plane)
 		if (management || (method != "dac" && method != "aoc")) &&
 			!index.ambiguousShell(a, e.ap, e) && !index.ambiguousShell(b, e.bp, e) {
@@ -2885,7 +2886,7 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 // OEM enclosure dimensions. It does not change the model revision's dimensions.
 func (r *rack) routeFootprint() (float32, float32) {
 	width, depth := r.widthM, r.depthM
-	if room := r.room; room != nil && room.layout.Drawing != nil && room.layout.Drawing.Scale != nil {
+	if room := r.room; room != nil && (r.slotEnvelope || room.layout.Drawing != nil && room.layout.Drawing.Scale != nil) {
 		if width <= 0 {
 			width = value(room.drawing.WidthM)
 		}

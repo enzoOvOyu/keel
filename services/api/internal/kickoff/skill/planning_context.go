@@ -226,6 +226,10 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 				switch parts[i+1] {
 				case "bmc":
 					return "oob"
+				case "mgt":
+					if isSwitch {
+						return "oob"
+					}
 				case "eth0":
 					if isSwitch {
 						return "oob"

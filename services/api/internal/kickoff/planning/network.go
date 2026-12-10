@@ -980,7 +980,7 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 					}
 					if storageRate == 0 || found {
 						gap(d, planeKey, slot.label, found)
-						if plane == "management" && !found && value(ap.Connector) != "" {
+						if isManagementPlane(plane) && !found && value(ap.Connector) != "" {
 							g := gaps[planeKey]
 							if g.missingAccess == nil {
 								g.missingAccess = map[string]cm.CmdbPortTemplate{}
@@ -1202,8 +1202,8 @@ func networkWithSiteReservations(ds []device, p c.KickoffEngineeringProposal, si
 				i := issue("network", "ENDPOINT_CAPACITY_GAP", fmt.Sprintf("%s/%s", key, group), message, g.required-g.available)
 				i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr(sortedStringKeys(g.groups)),
 					NetworkGroup: ptr(group), Plane: ptr(key), Rails: &rails, Required: ptr(g.required), Available: ptr(g.available)}
-				if key == "management" {
-					i.Message = managementCapacityMessage(g, leaves, ports, mode != "converged" && !value(requirement.ExistingSwitchesOnly))
+				if isManagementPlane(key) {
+					i.Message = managementCapacityMessage(key, g, leaves, ports, (key == "oob" || mode != "converged") && !value(requirement.ExistingSwitchesOnly))
 				}
 				issues = append(issues, i)
 			}
@@ -1235,12 +1235,16 @@ type endpointGap struct {
 
 // A suggested switch configuration must supply ports compatible with every
 // remaining access profile. Mixed incompatible profiles retain their counts.
-func managementCapacityMessage(g *endpointGap, leaves []device, ports map[string][]cm.CmdbPortTemplate, suggest bool) string {
+func managementCapacityMessage(plane string, g *endpointGap, leaves []device, ports map[string][]cm.CmdbPortTemplate, suggest bool) string {
 	missing := g.required - g.available
 	other := g.missingKnown - g.missingCopper
 	unknown := missing - g.missingKnown
-	zh := fmt.Sprintf("带内管理已配 %d/%d 个端点，缺 %d 个接入端点（铜口 %d、其他 %d、介质待核 %d）", g.available, g.required, missing, g.missingCopper, other, unknown)
-	en := fmt.Sprintf("In-band management has %d of %d endpoints; %d are missing (%d copper, %d other, %d with unconfirmed media)", g.available, g.required, missing, g.missingCopper, other, unknown)
+	label, english := "带内管理", "In-band management"
+	if plane == "oob" {
+		label, english = "带外管理", "Out-of-band management"
+	}
+	zh := label + fmt.Sprintf("已配 %d/%d 个端点，缺 %d 个接入端点（铜口 %d、其他 %d、介质待核 %d）", g.available, g.required, missing, g.missingCopper, other, unknown)
+	en := english + fmt.Sprintf(" has %d of %d endpoints; %d are missing (%d copper, %d other, %d with unconfirmed media)", g.available, g.required, missing, g.missingCopper, other, unknown)
 	var best device
 	perSwitch := 0
 	if suggest && unknown == 0 {
@@ -1273,7 +1277,7 @@ func managementCapacityMessage(g *endpointGap, leaves []device, ports map[string
 		zh += fmt.Sprintf("。按每台 %d 个兼容口，建议在设备需求为 %s 增加 %d 台同配置交换机", perSwitch, best.group, extra)
 		en += fmt.Sprintf(". With %d compatible ports per switch, add %d switches of the existing %s configuration in Device Demand", perSwitch, extra, best.group)
 	} else {
-		zh += "。在设备需求核对带内交换机的端口介质、速率和数量"
+		zh += "。在设备需求核对" + label + "交换机的端口介质、速率和数量"
 		en += ". Review switch port media, speed and quantity in Device Demand"
 	}
 	return zh + " / " + en

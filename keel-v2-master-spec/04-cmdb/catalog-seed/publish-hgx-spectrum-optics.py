@@ -86,7 +86,7 @@ def main():
         specs = dict(manufacturer_part_number=name, cable_topology="splitter", cable_construction="passive_fiber",
                      connector_a=MPO, connector_b=f"2x {MPO}", fiber_mode="multimode", fiber_grade=grade,
                      length_m=length, fiber_count=8, active_fiber_count=8, polarity="Type-B crossover",
-                     branch_count=2, branch_speed_bps=200 * GIGABIT, qualified_compatibility=[dict(
+                     fanout_location="source", fanout_offset_m=0.2, branch_count=2, branch_speed_bps=200 * GIGABIT, qualified_compatibility=[dict(
                          device_family="MMA4Z00-NS-T / MMA1Z00-NS400-T",
                          software_context="400GbE MPO output to two 200GbE electrical ports",
                          restriction="两端按 200GbE PAM4 模式运行，线缆使用原厂 APC 交叉芯序。",

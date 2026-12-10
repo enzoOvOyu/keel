@@ -156,7 +156,12 @@ func (w *Worker) Run(ctx context.Context) error {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					_, err := w.Pool.Exec(ctx, `UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END,lease_token=NULL,lease_until=NULL WHERE (status='queued' AND cancel_requested) OR (status='running' AND lease_until<now() AND (attempts>=max_attempts OR cancel_requested))`)
+					_, err := w.Pool.Exec(ctx, `WITH stopped AS (
+						UPDATE kickoff.job SET status=CASE WHEN cancel_requested THEN 'cancelled' ELSE 'failed' END,lease_token=NULL,lease_until=NULL
+						WHERE (status='queued' AND cancel_requested) OR (status='running' AND lease_until<now() AND (attempts>=max_attempts OR cancel_requested))
+						RETURNING job_id)
+						UPDATE kickoff.planning_run r SET state='failed',error='规划任务已中断，请重新生成 / Generation interrupted; regenerate the plan'
+						FROM stopped WHERE r.worker_job_id=stopped.job_id AND r.state IN ('queued','running')`)
 					if err != nil {
 						w.logDatabaseFailure(ctx, "job_sweep", "JOB_SWEEP_FAILED", err)
 					}
