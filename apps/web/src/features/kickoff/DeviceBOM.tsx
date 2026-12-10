@@ -367,6 +367,36 @@ export function DeviceBOMTasks({
   );
 }
 
+function matchedConfiguration(row: Row) {
+  if (row.material) return row.material.label;
+  if (row.device?.model_revision_id) return row.device.model_description;
+  return row.unresolved_quantity?.model_revision_id
+    ? row.unresolved_quantity.label
+    : undefined;
+}
+
+function BOMModelMatch({ row, w }: { row: Row; w: Words }) {
+  const configuration = matchedConfiguration(row);
+  const [issueZh, issueEn] = row.issue?.split(" / ") ?? [];
+  return (
+    <>
+      {configuration && (
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            {w("已匹配", "Matched")}
+          </span>
+          <span className="font-medium">{configuration}</span>
+        </div>
+      )}
+      {issueZh && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {w(issueZh, issueEn || issueZh)}
+        </p>
+      )}
+    </>
+  );
+}
+
 function BOMResult({
   result,
   value,
@@ -462,6 +492,7 @@ function BOMResult({
     (row) =>
       row.material || (row.device?.model_revision_id && row.device.purpose),
   ).length;
+  const matched = rows.filter(matchedConfiguration).length;
   const active = selected == null ? undefined : rows[selected];
   const editRow = (row: Row) =>
     setRows((current) =>
@@ -471,8 +502,8 @@ function BOMResult({
     <div className="space-y-4 p-4">
       <div className="text-sm" aria-live="polite">
         {w(
-          `${eligible} 条可加入 · ${rows.length - eligible} 条待核对`,
-          `${eligible} ready · ${rows.length - eligible} to review`,
+          `已匹配型号 ${matched} 条 · ${eligible} 条可加入 · ${rows.length - eligible} 条待核对`,
+          `${matched} models matched · ${eligible} ready to add · ${rows.length - eligible} to review`,
         )}
       </div>
       <div className="max-h-72 overflow-auto rounded-md border">
@@ -483,7 +514,7 @@ function BOMResult({
                 {w("型号 / 料号", "Model / part")}
               </th>
               <th scope="col">{w("数量", "Qty")}</th>
-              <th scope="col">{w("匹配", "Match")}</th>
+              <th scope="col">{w("型号匹配结果", "Model match result")}</th>
             </tr>
           </thead>
           <tbody>
@@ -522,24 +553,12 @@ function BOMResult({
                       {row.unresolved_quantity.role &&
                         roles[row.unresolved_quantity.role] &&
                         ` · ${w(...roles[row.unresolved_quantity.role])}`}
-                      <div className="text-xs text-muted-foreground">
-                        {row.unresolved_quantity.label}
-                      </div>
                     </div>
                   )}
                   {row.material_type && (
                     <div>{kindLabel(row.material_type)}</div>
                   )}
-                  <span className="text-xs text-muted-foreground">
-                    {row.issue
-                      ? w(
-                          ...([
-                            row.issue.split(" / ")[0] ?? row.issue,
-                            row.issue.split(" / ")[1] ?? row.issue,
-                          ] as const),
-                        )
-                      : (row.material?.label ?? row.device?.model_description)}
-                  </span>
+                  <BOMModelMatch row={row} w={w} />
                 </td>
               </tr>
             ))}
