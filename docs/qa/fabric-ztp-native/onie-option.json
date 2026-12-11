@@ -1,7 +1,0 @@
-{
-  "native_kea_config_test": true,
-  "option114_and_239_compatible": true,
-  "test_only": true,
-  "configuration_applied": false,
-  "image_installed": false
-}

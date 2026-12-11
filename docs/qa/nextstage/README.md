@@ -7,7 +7,7 @@
 | Fabric 设备工作区 | 现有详情路由、八个专题、名称分页和机柜筛选。Chrome 验证实际接口的稳定 CI、LLDP 成功空采集、精确 ChangeSet 以及历史。 [Fabric 验收](fabric/) |
 | Fleet 授权、分页和下钻 | 账号分别读取 3、4、1 台服务器与 1、2、1 个物理 GPU。跨范围游标返回 409、越权项目返回 403。Chrome 验证无范围直达提示、GPU CI 和 MIG 下钻、观测页。 总览 · Server 360 |
 | Provision 带外和 BIOS | 三台 BMC 验证身份和凭据。批读取连接、库存与 BIOS 共七个设备结果，写入三条项目审计。跨项目拒绝，重复 ID 拒绝。隔离集成验证回包丢失后的电源回读，以及 BIOS 待重启与生效回读。 BMC · BIOS |
-| 固件真实执行 | 真实 S3 上传并比对 SHA-256，第二账户审批。Kestra 原生 Flow 推进 1 台 Canary 和 2 台后续设备，三个 BIOS 组件均回读到 2.0.0，各生成一条已接受 CMDB 观测。独立故障用例覆盖版本未生效导致部分成功。 [逐台与引擎回执](provision-firmware-result.json) · 浏览器 · 浏览器请求 |
+| 固件真实执行 | 真实 S3 上传并比对 SHA-256，第二账户审批。Kestra 原生 Flow 推进 1 台 Canary 和 2 台后续设备，三个 BIOS 组件均回读到 2.0.0，各生成一条已接受 CMDB 观测。独立故障用例覆盖版本未生效导致部分成功。 逐台与引擎回执 · 浏览器 · 浏览器请求 |
 | 迁移及旧流程 | 空库迁移至 92，现有装机通过固定实际 Revision 和错误版本 409 回归。Fabric 使用独立 PostgreSQL 完成配置与回采的现有集成链。 |
 
 运行 SIM 及设置测试 CA、回调和秘密见 [隔离部署](../../../infra/dev/provision-redfish/README.md)。正式 API 使用 CMDB 1.12.0、Fabric 0.28.0 与 Provision 0.4.0。

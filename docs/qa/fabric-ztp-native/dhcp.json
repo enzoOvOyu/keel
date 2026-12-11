@@ -1,1 +1,0 @@
-{"dhcp_offer": true, "dhcp_ack": true, "assigned_ip": "198.18.75.110", "server": "198.18.75.1", "real_kea": true, "option239_configured": true, "note": "Real native Kea target reservation and Option239 validated"}

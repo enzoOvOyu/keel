@@ -18,8 +18,8 @@
 
 - 首轮按源方案、实际绑定的 Release／Revision 和 API 证据登记 82 个项目。24 个原工作区的 100 个范围通过候选与审查，含 35 条同版 SU／平面规划容量。其余 54 个有生成方案的项目见本页续测，4 个项目无可核查方案。 首轮项目清单
 - 65 节点 B300 项目 `37d711be` 的确认方案为 64＋1 节点。A／B 两平面的每 SU 跨 SU 容量上界均为 3,200 Gbps，每个 SU 可达另一 SU。续测已从固定 Fabric 方案读回。隔离过滤与 0 容量保留有代码回归。 SU 容量
-- 隔离项目 `d97e8ae8` 使用输入 r2 和方案 r3。新工件 r1 经独立审批后通过 Kestra 实际下发一台已完成拆分的模拟 Leaf 并回采，状态为 verified／applied。新 CMDB Revision 在 Topology 网络实施时态返回 200，读回 32 条端口配置、1 条路由、1 条 RoCE 和 1 条基础配置。该模拟未采集链路状态、BGP 会话和 RoCE 计数。 [新执行及交付回执](new-delivery-readback.json)
-- 隔离项目 `f40abd67` 浏览器对原失败目标发起重试，保留旧失败记录及固定纳管版本。Kea 成功发布新批次，模拟 Leaf 收到真实 DHCP ACK 与 Option 239，TFTP 取得新引导脚本并退出 0。后端通过隔离管理网连到该模拟器。其旧镜像的 SSH 服务只读取镜像预置密钥。本轮为本地模拟器启用可读取 ZTP 安装密钥的测试监听端口后，SSH 互信核查成功，设备进入已纳管。 [新批次与 Kea 回执](ztp-retry.json) · ZTP 入口
+- 隔离项目 `d97e8ae8` 使用输入 r2 和方案 r3。新工件 r1 经独立审批后通过 Kestra 实际下发一台已完成拆分的模拟 Leaf 并回采，状态为 verified／applied。新 CMDB Revision 在 Topology 网络实施时态返回 200，读回 32 条端口配置、1 条路由、1 条 RoCE 和 1 条基础配置。该模拟未采集链路状态、BGP 会话和 RoCE 计数。 新执行及交付回执
+- 隔离项目 `f40abd67` 浏览器对原失败目标发起重试，保留旧失败记录及固定纳管版本。Kea 成功发布新批次，模拟 Leaf 收到真实 DHCP ACK 与 Option 239，TFTP 取得新引导脚本并退出 0。后端通过隔离管理网连到该模拟器。其旧镜像的 SSH 服务只读取镜像预置密钥。本轮为本地模拟器启用可读取 ZTP 安装密钥的测试监听端口后，SSH 互信核查成功，设备进入已纳管。 新批次与 Kea 回执 · ZTP 入口
 
 ## 验收边界
 
@@ -31,4 +31,4 @@
 - F07 设备侧复用固定端接读取线速、光学总成及已登记的 GPU–NIC 引用。OEM 未选型和现场总成、序列的核对仍待逐对象验收。
 - F08 已验证 RoCE、普通 Ethernet、IB 及独立 OOB 的配置域分离。显式边界路由和全套参数仍需按真目标验收。
 - F09 新增带外上联审查和两个开局入口跳转。独立模拟设备的原失败任务已重试引导。整柜管理上联到现场回采仍待核查。
-- 对原 Cumulus 模拟交付做了 API 只读复查。两台设备的 changeset、Flows 批次、交付与实际 CMDB Revision 的 ID 相符。Topology 返回 HTTP 200，同版可读 4 条地址、48 条端口配置、各 2 条路由、RoCE 和 NOS，0 条邻接。此项属于旧版记录的复查。 [旧交付复查](existing-delivery-readback.json) · [原模拟执行](../fabric-completion/)
+- 对原 Cumulus 模拟交付做了 API 只读复查。两台设备的 changeset、Flows 批次、交付与实际 CMDB Revision 的 ID 相符。Topology 返回 HTTP 200，同版可读 4 条地址、48 条端口配置、各 2 条路由、RoCE 和 NOS，0 条邻接。此项属于旧版记录的复查。 旧交付复查 · [原模拟执行](../fabric-completion/)

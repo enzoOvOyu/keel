@@ -29,9 +29,9 @@
 - 确认方案的逐范围稳定端口核查
 - 各工作台查询结果 · 逐设备命令预览
 - 实施设备全量分页与稳定身份核查
-- [Excel 与 AI 验证样本](functional-sample.json)
+- Excel 与 AI 验证样本
 - 真实命令预览页面
-- [独立模拟执行与交付](../new-delivery-readback.json) · [独立模拟 ZTP](../ztp-retry.json)
+- 独立模拟执行与交付 · 独立模拟 ZTP
 
 ## 本轮修复
 

@@ -21,7 +21,7 @@
 | GB300 NVL72 | 310 | 310 | 288 | 144 | 0 |
 | B300 资料导入 | 1,120 | 0 | 0 | 0 | 0 |
 
-前三组可从 [规划源结果与固定项目](../kickoff-network-closure/projects.json) 复读。源端接、采购规格和快照对齐。490 条已选型线缆的型号版本全部传递，融合样例另有 4 条未确定 SKU。资料导入样例的规划 Revision 为 `97a22f31-920f-4da0-9da7-ebcd254d8de2`，其快照没有上述新增字段，端接和可用角色仍进入 Fabric 的计算网或带外范围。桌面复核覆盖 Plane B、Rail 5、Port 用途和 Bond 下钻。 Topology 规划成员 · Fabric 实施设备端接
+前三组可从 规划源结果与固定项目 复读。源端接、采购规格和快照对齐。490 条已选型线缆的型号版本全部传递，融合样例另有 4 条未确定 SKU。资料导入样例的规划 Revision 为 `97a22f31-920f-4da0-9da7-ebcd254d8de2`，其快照没有上述新增字段，端接和可用角色仍进入 Fabric 的计算网或带外范围。桌面复核覆盖 Plane B、Rail 5、Port 用途和 Bond 下钻。 Topology 规划成员 · Fabric 实施设备端接
 
 ## Fabric 回采到网络实施 Topology
 

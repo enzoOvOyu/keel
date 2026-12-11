@@ -166,7 +166,7 @@
 
 - 组网方案消费已核查本轮 82 个历史项目。78 个有生成结果，24 个现有工作区走现行 API 复核 116 个范围，报告保留实际绑定的生成版本。确认 16 个空计算实施范围以及 11 个 IB、2 个存储后端范围缺适用档案。已按场景归并消费适配顺序。 [全量项目与范围记录](docs/qa/kickoff-fabric-preflight/FABRIC-HISTORICAL-NETWORK-AUDIT.md) · [字段级断点](docs/qa/kickoff-fabric-preflight/FABRIC-CONSUMPTION-GAPS.md) · [Fabric 全功能补齐实施任务书](keel-v2-master-spec/Keel-Fabric-Network-Consumption-Completion-Taskbook.md)
 
-- 64 台独立 B300 走查项目 `f40abd67` 从 Release `d414059d-f0f6-42d6-b974-30a0fd571903` 接收 51 台网络设备。Excel 已保存 51 条管理地址与 48 条 Loopback。原失败 ZTP 批次保留，通过新版入口对单台重启引导，真实 Kea、TFTP 和回报成功，SSH 已纳管。该走查使用隔离管理网，后台原默认路由保持不变。 [批次证据](docs/qa/fabric-consumption-completion/ztp-retry.json)
+- 64 台独立 B300 走查项目 `f40abd67` 从 Release `d414059d-f0f6-42d6-b974-30a0fd571903` 接收 51 台网络设备。Excel 已保存 51 条管理地址与 48 条 Loopback。原失败 ZTP 批次保留，通过新版入口对单台重启引导，真实 Kea、TFTP 和回报成功，SSH 已纳管。该走查使用隔离管理网，后台原默认路由保持不变。 批次证据
 
 - 上述重规划 Revision `e10b489b-2a48-4fe7-884f-a036b8b64a37` 已从开局网络实施准备发布为 Release `fecfbc20-8f97-4052-bcc6-0c567fb34f68`，Fabric 工作区接收为输入 r2，显示 5 台网络设备及既有管理地址。走查停在 ZTP 管理网入口。浏览器探活显示 Kea 运行且 TFTP 可用，该项目尚未配置 Kea 管理子网；两台原走查交换机是 SSH/NVUE 模拟，无法执行设备侧 DHCP/引导。续测需为当前项目提供隔离 DHCP 子网和能走 DHCP Option 239 / TFTP 的模拟目标。新输入下后续命令、交付及 Topology 实施视角未继续。 [Kea 本地接入](infra/dev/kea/README.md)
 
@@ -238,7 +238,7 @@
 - Fleet 使用 `/fleet` 的总览、设备、GPU 与异常。CMDB 1.13.0 在同一授权读取范围内区分 GPU 主机、NVL72 整柜及成员、CPU 和存储设备。机柜主对象沿稳定父 CI 下钻，分别统计已登记、已观测、已交付计算托盘与物理 GPU。列表快速查看和分类型 360 复用正式 CMDB 数据及按设备授权读取的 Provision 实施结果。驾驶舱、项目页面与 Fleet 共享侧栏导航范围，Fleet 查询可独立切换为全部授权项目。 [Fleet 契约](contracts/openapi/cmdb-facts.yaml) · [验收](docs/qa/nextstage/)
 - Fleet 入口与驾驶舱之间复用所携带工作空间的会话和项目缓存。Fleet 查询范围可独立切换并随侧栏入口恢复，`/fleet` 直接渲染总览。最新浏览器复测记录了导航期间的应用壳、会话和范围请求。 [复测](docs/qa/nextstage/README.md#fleet-入口导航回归)
 - Provision 0.8.0 的固定 Revision 目标读取支持整柜托盘型号兼容和 GPU 预期数量。装机和已审批回采分别记录完成度。GPU 采集覆盖、实际数量及差异独立呈现，准确观测可先入库，存在差异的目标继续待核对。硬件管理沿原 BMC 绑定读取设备公布的 Redfish 资源，分别显示物理磁盘、逻辑卷、控制器、供电与可用性证据。批次带外核验复用已验证关系，需补充时按设备序列号验证端点并使用现有 SecretStore。 [HTTP 契约](contracts/openapi/provision.yaml) · [SIM 和启动配置](infra/dev/provision-redfish/README.md)
-- 固件升级从目标设备选择或上传固件，上传可按已验证的 Redfish 清单补全同类设备兼容属性并计算摘要。经 Kestra 受控编排，在批次逐台显示变更前、计划与实际回读版本及 CMDB 回执。既有隔离验收覆盖三台 SIM 的 Canary 和后续波次、独立审批、S3 上传及恢复。现场启用仍要求已验证的机型／BMC 版本和适用动作。 [执行回执](docs/qa/nextstage/provision-firmware-result.json) · [边界与验收](docs/qa/nextstage/README.md)
+- 固件升级从目标设备选择或上传固件，上传可按已验证的 Redfish 清单补全同类设备兼容属性并计算摘要。经 Kestra 受控编排，在批次逐台显示变更前、计划与实际回读版本及 CMDB 回执。既有隔离验收覆盖三台 SIM 的 Canary 和后续波次、独立审批、S3 上传及恢复。现场启用仍要求已验证的机型／BMC 版本和适用动作。 执行回执 · [边界与验收](docs/qa/nextstage/README.md)
 
 ## 生命周期比较与交付验收
 
