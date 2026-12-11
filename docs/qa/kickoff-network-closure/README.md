@@ -17,4 +17,4 @@
 - 端接及其他候选第一笔至最后一笔写入，共网 510 项 22.58 秒、专网 510 项 22.67 秒、CPU 混合 534 项 32.36 秒、NVL72 1,670 项 97.77 秒。本轮未跑同规模的 64 台性能复测。
 - 模型库已新增发布 GB300 双平面配置以及 MFA1A00 3／5／10／20／30 m 官方规格。旧型号发布版本继续可读。官方规格与实际项目的故障域、管理地址和现场施工条件独立。
 
-[项目和逐成员回执](projects.json) · [目录发布回执](catalog.json) · [Kickoff 桌面截图](review-1440.png) · [Fabric 桌面截图](fabric-1440.png) · [NVIDIA GB300 参考](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html) · [NVIDIA 100 GbE AOC 规格](https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf)
+[项目和逐成员回执](projects.json) · [目录发布回执](catalog.json) · Kickoff 桌面截图 · Fabric 桌面截图 · [NVIDIA GB300 参考](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html) · [NVIDIA 100 GbE AOC 规格](https://docs.nvidia.com/mfa1a00-xxxx-100gb-s-qsfp28-mmf-active-optical-cable-product-specifications.pdf)

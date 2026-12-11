@@ -1,9 +1,0 @@
-{
-  "checks": [
-    "Three remaining CMDB navigation entries visible",
-    "Removed relationships entry absent",
-    "Live overview rendered"
-  ],
-  "pageErrors": [],
-  "viewport": "1440x900"
-}

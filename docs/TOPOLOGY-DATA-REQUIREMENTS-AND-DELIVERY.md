@@ -1011,7 +1011,7 @@ Focused regression file:`tests/topology-rack.spec.ts` uses opt-in `TOPOLOGY_UI_F
 
 真实样例仍为 test-b300 固定 Revision `ae6d29df-5f7b-4470-a940-fc9ed708c818`：1120 Connection、2240 Port、64 Server、30 Switch。实际执行计划的关联查询约1847ms→54ms，Matrix轴页约142–206ms，9端口查询约107ms，集合和分母未缩减。用途索引优化后的完整关联查询约54ms。这里只记录本机样例实测，不宣称万级、并发或生产P95/SLO已达成。
 
-真实浏览器截图（1440×900及1920×1080）：[矩阵](qa/topology-cabling-trace/cabling-1440.png)、[BioFabric](qa/topology-cabling-trace/biofabric-1440.png)、[Port Panel](qa/topology-cabling-trace/ports-1920.png)、[Metro/Tree/Table](qa/topology-cabling-trace/trace-1920.png)。
+真实浏览器截图（1440×900及1920×1080）：矩阵、BioFabric、Port Panel、Metro/Tree/Table。
 
 保留缺项：合格FIB/VRF/AF/方向/时间窗口来源、明确patch-through、通用Freshness/Conflict投影、真实面板几何仍由所属领域后续补齐；当前样例 Cable 介质和 Port 能力未知不从料号推断。当前真实样例没有覆盖所有缺端/多候选/零连接组合，不把浏览器正常路径验证冒充所有源状态的现场验证。Fabric/Provision生产者尚未交付仅作依赖记录，不作为Planning绘制门禁。本轮不开发这两个未来周期。
 
@@ -1050,7 +1050,7 @@ API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Sc
 
 本轮验证：Go cmdb/httpapi编译/测试；独立Go Client实际生成并编译；23个Schema正反例；TypeScript、定向ESLint、生产构建；2个布局语义测试；真实Global/Network浏览器流程（含Sidebar跨视图成员、URL刷新）；已有Cabling/Trace的2个API/UI回归通过。修复末次目录落位标签遗漏后，用真实API单独核对实际rack_name及响应大小。旧的大JS chunk构建提示仍在，不作本轮全站拆包重构。
 
-真实浏览器证据：[Network1440](qa/topology-overviews/network-1440.png)、[Bipartite1920](qa/topology-overviews/network-members-1920.png)、[按柜展开](qa/topology-overviews/network-racks-1920.png)、[OOB](qa/topology-overviews/network-oob-1920.png)。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
+真实浏览器证据：Network1440、Bipartite1920、按柜展开、OOB。[HTTP字节/耗时、DOM/堆采样及SQL计划摘要](qa/topology-overviews/metrics.json)。堆采样是浏览器暴露的单时点值，不是峰值内存；当前未独立测量GPU绘制耗时或生产并发P95。
 
 目录真实12节点响应从约221KB降至26KB，同时补齐Captured Rack名称，避免已有落位被前端误显示为“未落位”。此优化不删除资产、不减少集合总量、不隐藏完整证据访问。
 
@@ -1072,7 +1072,7 @@ API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Sc
 
 验证：独立库`TestTopologyPreparationFrozenContract`覆盖Cable、已有部分端口仍缺来源端点、未确认/晚于快照的来源不参与建议、选择Global不增加未选择的关系任务、来源待入库/回执差集、能力项不阻断及计算/读取计数一致；原`TestReviewCommitTransaction`通过，覆盖采用/入库和持久补录任务；CMDB适用缺项单测通过。定向ESLint、TS检查、Vite构建通过，既有大chunk提示保留；测试库均清理。
 
-当前环境test-b300实际计算任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234个项目对象，固定Revision `e9963b2e-b472-47db-be54-ced40d4fea45`：人工项0、阻塞0、能力依赖3。只新增准备任务/不可变快照与检查记录，没有运行AI识别、采用或事实写入。1440×900、1920×1080真实浏览器验证刷新恢复、固定项目/Revision链接，无pageerror、HTTP失败或页面写请求；[截图1440](qa/kickoff-topology-preparation/ready-1440.png)、[截图1920](qa/kickoff-topology-preparation/ready-1920.png)、[证据](qa/kickoff-topology-preparation/evidence.json)。未发布Release；旧v4检查保留追溯，其他项目需显式重新计算生成v5，不覆盖历史。
+当前环境test-b300实际计算任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234个项目对象，固定Revision `e9963b2e-b472-47db-be54-ced40d4fea45`：人工项0、阻塞0、能力依赖3。只新增准备任务/不可变快照与检查记录，没有运行AI识别、采用或事实写入。1440×900、1920×1080真实浏览器验证刷新恢复、固定项目/Revision链接，无pageerror、HTTP失败或页面写请求；截图1440、截图1920、[证据](qa/kickoff-topology-preparation/evidence.json)。未发布Release；旧v4检查保留追溯，其他项目需显式重新计算生成v5，不覆盖历史。
 
 
 ## 20. Room 3D 已审核规划空间消费 — 2026-11-16

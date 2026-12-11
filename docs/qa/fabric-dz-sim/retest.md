@@ -13,7 +13,7 @@
 | 整页设备列表超时 | 同样的 `GET /fabric/devices?limit=100` 返回全部 51 台，实测 429 毫秒。首轮请求超过 35 秒，第二轮修复前 24 秒请求也超时。 |
 | Provision Input 缺项目配置 | 以专用测试工件建立项目配置，两台已入库服务器通过准备核查，发布 Provision Input。Provision 读取同一 Fabric 交付 Revision，冻结清单返回 HTTP 201。本轮验收止于输入与清单。 |
 
-Topology Chromium 1440×900 从 Planning 切换到二阶段，地址栏显示五条固定事实，包括 IPv6 Loopback 和 OOB 网关，返回恢复原 Planning。项目仍显示部分交付，2,160 条规划线缆和端接的分区哈希一致。OOB 的目标在只读回采时已满足，正式审阅选用单条查看命令确认，没有在 OOB 写 RoCE 或计算网路由。现场设备端口匹配、实际链路、BGP 邻居收敛和装机执行仍待真机验证。 [浏览器截图](topology-addresses-retest-1440.png)
+Topology Chromium 1440×900 从 Planning 切换到二阶段，地址栏显示五条固定事实，包括 IPv6 Loopback 和 OOB 网关，返回恢复原 Planning。项目仍显示部分交付，2,160 条规划线缆和端接的分区哈希一致。OOB 的目标在只读回采时已满足，正式审阅选用单条查看命令确认，没有在 OOB 写 RoCE 或计算网路由。现场设备端口匹配、实际链路、BGP 邻居收敛和装机执行仍待真机验证。 浏览器截图
 
 | 回执 | 固定标识 |
 | --- | --- |

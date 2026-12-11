@@ -27,3 +27,12 @@ playwright-report/
 /var/ztp-sources/
 
 /var/ztp-tftp/
+
+# Local QA captures and workbooks
+__pycache__/
+*.py[cod]
+/docs/qa/**/*.png
+/docs/qa/**/browser*.json
+/docs/qa/**/verification*.json
+/docs/B300-*.xlsx
+/docs/test.xlsx

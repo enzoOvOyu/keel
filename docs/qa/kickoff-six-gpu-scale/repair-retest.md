@@ -29,6 +29,6 @@
 - **计算定容。** H100／H200 的 127 台详细布线与 2,048 台公开规模档位分别呈现。UFM 从未满 SU 的同 Rail 余量分配。两组 255 台项目中，三个候选的全部 GPU 服务器均恢复 8 × 400G 单向接入。B200 大型 256 台满配叠加 UFM，仍有一台仅 4 × 400G，缺四个计算端口。GB300 28 柜超出 Spectrum-X 详细档位，预检取消固定 12 Spine 要求，按实际端接检查仍有 56 台 Leaf 上联容量缺口。224 个柜内电源架管理口缺型号端口证据，单独按型号修订与受影响柜聚合。柜内管理 TOR 和外部 OOB 汇聚各自报告。 [NVIDIA H100 规模](https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/dgx-superpod-architecture.html) · [NVIDIA H200 规模](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/dgx-superpod-architecture.html) · [NVIDIA GB300 Spectrum-X 档位](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-node-east-west-fabric-table)
 - **落位预检。** B300 大型项目的 GPU 组按已有柜位、电力预留和落位限制单独最多 252/256 台。页面在生成前指出此限制；三个候选整体还有 16／15／15 个未落位设备，其中还涉及其他设备占位和共享约束。复测沿用原工程输入。 [柜位预检](../../../services/api/internal/kickoff/planning/device_demand_power.go)
 - **AI 和知识检索。** 设备需求按计划 ID 保存审计，提案按版本保存检索来源、计数与排除原因。12 项 DDN 专题检索均返回 8 个片段，实际采用 0 个，当前发布包与索引仍需覆盖精确产品和适配依据。计算参考专题共返回 37 个片段，实际纳入 18 个。GB200 大型本次因 `AI_UNAVAILABLE` 回退到目录，该次 3 个计算参考片段的排除原因及 DDN 检索计数都保留。 [提案保存](../../../services/api/internal/kickoff/interactive.go)
-- **集中检查。** 在 1440×900 本地桌面浏览器，对新版 GB200 小型项目切换三个候选，选择和 URL 同步。进入存储设置可看到已选端口能力，过程中无页面错误和失败的规划详情请求。 [候选对比](review-comparison-1440.png)
+- **集中检查。** 在 1440×900 本地桌面浏览器，对新版 GB200 小型项目切换三个候选，选择和 URL 同步。进入存储设置可看到已选端口能力，过程中无页面错误和失败的规划详情请求。 候选对比
 
 Go Kickoff 子包测试、前端 TypeScript 检查和生成契约漂移检查通过。

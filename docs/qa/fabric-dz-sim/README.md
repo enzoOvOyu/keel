@@ -40,4 +40,4 @@ Planning 和交付 Revision 的 2,160 条线缆及 2,160 条端接的分区哈�
 | RoCE ChangeSet / Flows 批次 / Kestra 执行 | `dc4195bf-61df-56c6-8e91-57820b40e9ef` / `9b5ef146-c047-4e35-a136-9d04d855e3f7` / `7T0vRhdau3CixKSDXQSwZ6` |
 | Fabric Delivery / 实际 CMDB Revision | `7ba16c6c-f36f-5bda-b964-5d329f260760` / `71bc0d75-abc6-4721-903e-23ee53567144` |
 
-保留测试项目、三台 Docker 和项目限定的本地 SSH 执行配置。临时操作账号已停用。本次代码提交仅含验收文档和截图。 [二阶段浏览器验证](topology-network-implementation-1440.png) · [Fabric API 基线](../../../contracts/FABRIC-API-BASELINE.md) · [Topology 消费契约 §21](../../../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#21-fabric-qualified-network-implementation-consumption-2026-11-16)
+保留测试项目、三台 Docker 和项目限定的本地 SSH 执行配置。临时操作账号已停用。本次代码提交仅含验收文档和截图。 二阶段浏览器验证 · [Fabric API 基线](../../../contracts/FABRIC-API-BASELINE.md) · [Topology 消费契约 §21](../../../contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#21-fabric-qualified-network-implementation-consumption-2026-11-16)

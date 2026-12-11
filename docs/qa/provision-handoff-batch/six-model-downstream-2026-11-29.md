@@ -18,7 +18,7 @@
 
 ## 本轮修复
 
-- 装机 Revision 固定交付目标时同时固定必要的父装配和机柜上下文。NVL72 托盘的原整柜 CI 能在 Topology Installed 展开。整柜成员指向同一机柜时，Fleet 可按该机柜定位。两柜均绘出 48U 规划刻度，实际柜高和现场实装位置待测量。见[GB300 桌面画布](six-model-gb300-installed-1440.png)。
+- 装机 Revision 固定交付目标时同时固定必要的父装配和机柜上下文。NVL72 托盘的原整柜 CI 能在 Topology Installed 展开。整柜成员指向同一机柜时，Fleet 可按该机柜定位。两柜均绘出 48U 规划刻度，实际柜高和现场实装位置待测量。见GB300 桌面画布。
 - 配置拉齐与交付汇总读取 CMDB 最新身份裁决。待核对的身份明确显示，裁决完成即从待办清除。普通和 NVL72 目标均按原 CI 写回。
 - Linux 回采读取 SMBIOS Type 39 的具名电源模块，有可信序列号才登记实物。H100 管理节点补采读回两个 PSU，观测 ID 为 `7163620c-b4bd-402c-bc41-56af95c02b62`、`7fb227eb-d259-481f-a6af-bc83b5020e4a`。该补采发生于交付固定之后，原快照及表中计数保留。见 [DMTF SMBIOS](https://www.dmtf.org/sites/default/files/standards/documents/DSP0134_3.1.1.pdf)。
 

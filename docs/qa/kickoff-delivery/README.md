@@ -14,4 +14,4 @@ B300 的四平面分组、双平面两个接法、四平面独立 Rail 的生成
 
 “与确认时一致”核对设备、位置、型号修订、物理端点、参考映射、网络元数据和物料等字段。工程输入或算法版本变化时，集中核查显示重新核算。已知缺项仍按实际数量展示。一致性通过仅说明已确认内容得到了相应展开。
 
-[推荐页](recommendation.png) · [集中核查](review.png) · [B300 端口、速率与 MPO 的独立断言](../../../services/api/internal/kickoff/planning/hgx_ncp_test.go) · [Rubin Lane 通道与唯一性](../../../services/api/internal/kickoff/planning/rubin_wiring_test.go)
+推荐页 · 集中核查 · [B300 端口、速率与 MPO 的独立断言](../../../services/api/internal/kickoff/planning/hgx_ncp_test.go) · [Rubin Lane 通道与唯一性](../../../services/api/internal/kickoff/planning/rubin_wiring_test.go)

@@ -34,6 +34,6 @@
 
 三份回执累计 56,576 项字段值对齐，其中 32 台为同项目的独立历史交付记录。交互版、资料版、历史 Installed Delivery 分别是 `4798e40c-6f2f-5cfd-a4a2-2019e6213241`、`77eba588-7ed8-51a4-87fe-eb31ed507588`、`50051bb0-5b6a-5634-b503-31b1d07c90f5`。读错 Revision 或跨设备复用游标返回 409，交付外设备返回 404。现存三份 B300 的装机都走独立启动网。历史回执没有实际主机网口状态，新增采集写回由隔离集成验证。
 
-1440×900 桌面验证在 PXE 按目标 CI 打开配置，并从 Installed 按序列号打开 GPU 及 OS。浏览器从交互式项目 Installed 切到该规划的 Fabric 交付，再恢复原装机回执和 Revision。两次阶段查询均返回 200，无浏览器异常。 [PXE 目标详情](provision-device-1440.png) · [Installed 设备下钻](installed-device-1440.png)
+1440×900 桌面验证在 PXE 按目标 CI 打开配置，并从 Installed 按序列号打开 GPU 及 OS。浏览器从交互式项目 Installed 切到该规划的 Fabric 交付，再恢复原装机回执和 Revision。两次阶段查询均返回 200，无浏览器异常。 PXE 目标详情 · Installed 设备下钻
 
 隔离安装的固定 CMDB Revision 核对了 8 张 GPU、128 GiB DIMM 和已确认槽位文字、OS/Kernel 和 2 条实际接口，包含 100 Gbps、MAC、UP/DOWN 及原采集引用。DIMM 的实际安装关系保持独立。独立测试核对同设备接口改名复用 CI、重放及乱序回采。真机 DHCP / PXE、镜像写盘、现场落位和 NVL72 的现场硬件采集仍需要设备证据。

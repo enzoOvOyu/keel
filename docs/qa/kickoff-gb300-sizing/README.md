@@ -13,4 +13,4 @@
 
 2、4、8 柜使用 NVIDIA 公布的独立计算 Spine 档位。其他多柜规模用实际节点与端口容量布线。8 柜核查沿用样例输入中的 16 台 Leaf、8 台 Spine 时，实测提示再补 16 台 Leaf、4 台 Spine。 [NVIDIA 计算网参考](https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html#compute-node-east-west-fabric-table)
 
-1440×900 浏览器点击「核查并继续」发起真实核查，请求完成后结果出现在设备需求区，用户确认后进入规划生成。 [浏览器验收](preflight-1440.png)
+1440×900 浏览器点击「核查并继续」发起真实核查，请求完成后结果出现在设备需求区，用户确认后进入规划生成。 浏览器验收
