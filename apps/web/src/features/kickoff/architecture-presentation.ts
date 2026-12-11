@@ -9,7 +9,7 @@ export function architecturePresentation(choice: components["schemas"]["KickoffC
     const perHostLoss = ncp.rails_per_leaf * ncp.lane_gbps;
     return {
       title: w(`${ncp.tiers} 层 ${ncp.planes} 平面 · ${rails}`, `${ncp.tiers} tiers · ${ncp.planes} planes · ${rails}`),
-      detail: (ncp.published_scale_point === false ? w("按本期规模推算 · ", "Project sizing · ") : "") + w(`${ncp.nodes_per_su} 台／SU · ${path} · ${ncp.lane_gbps}G／Lane`, `${ncp.nodes_per_su} nodes/SU · ${path} · ${ncp.lane_gbps}G/lane`),
+      detail: (ncp.published_scale_point === false ? w("按本期规模推算 · ", "Project sizing · ") : "") + w(`本期 ${ncp.nodes} 台 · ${ncp.su_count} 个 SU · 每 SU 定容 ${ncp.nodes_per_su} 台 · ${path} · ${ncp.lane_gbps}G／Lane`, `${ncp.nodes} nodes · ${ncp.su_count} SUs · capacity ${ncp.nodes_per_su} nodes/SU · ${path} · ${ncp.lane_gbps}G/lane`),
       explanation: w(`单台 Leaf 故障最多影响 ${Math.min(ncp.nodes, ncp.nodes_per_su)} 台节点，每台损失 ${perHostLoss} Gb/s 单向接入能力。`, `One leaf outage affects up to ${Math.min(ncp.nodes, ncp.nodes_per_su)} nodes, each losing ${perHostLoss} Gb/s of one-way access capacity.`),
     };
   }

@@ -22,7 +22,7 @@ export function ComputeOpticalAccess({ choices, active, selectedId, recommendedI
   const selectedPath = active?.reference_sizing?.access_shuffle;
   const pathChoices = matched.filter(choice => choice.reference_sizing.access_shuffle === selectedPath);
   const otherChoices = choices.filter(choice => !choice.reference_sizing);
-  const badge = (id: string) => id === selectedId ? w("已选用", "Selected") : id === recommendedId ? w("推荐", "Recommended") : "";
+  const badge = (id: string) => id === recommendedId ? (id === selectedId ? w("推荐 · 已选用", "Recommended · Selected") : w("推荐", "Recommended")) : id === selectedId ? w("备选 · 已选用", "Alternative · Selected") : w("备选", "Alternative");
 
   function option(choice: Architecture) {
     const id = choice.architecture_id;
